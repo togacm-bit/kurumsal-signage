@@ -32,4 +32,27 @@ public sealed class RolePermissionsTests
         Assert.False(RolePermissions.Has(UserRole.Participant, Permission.ManageContent));
         Assert.False(RolePermissions.Has(UserRole.Participant, Permission.ManageUsers));
     }
+
+    [Fact]
+    public void SafetySpecialist_Permissions_AreAnExplicitAllowList()
+    {
+        // A newly added Permission must be assigned deliberately: this test fails until the
+        // allow-list and this expectation are updated together (default deny).
+        var granted = Enum.GetValues<Permission>()
+            .Where(permission => permission != Permission.None)
+            .Where(permission => RolePermissions.Has(UserRole.SafetySpecialist, permission))
+            .ToHashSet();
+
+        var expected = new HashSet<Permission>
+        {
+            Permission.ViewContent,
+            Permission.AnswerQuestions,
+            Permission.ManageContent,
+            Permission.ManageTraining,
+            Permission.ManageQuiz,
+            Permission.ManageSafetyCounter
+        };
+
+        Assert.Equal(expected, granted);
+    }
 }
