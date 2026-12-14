@@ -40,7 +40,9 @@ public sealed class FirstAdminTests : IdentityTestBase
         Factory = new SignageApiFactory(ConnectionString) { OmitBootstrapAdmin = true };
 
         var exception = Assert.ThrowsAny<Exception>(() => Factory.CreateApiClient());
-        Assert.Contains("BootstrapAdmin", Flatten(exception), StringComparison.Ordinal);
+        var messages = Flatten(exception);
+        Assert.Contains("BootstrapAdmin", messages, StringComparison.Ordinal);
+        Assert.Contains("yapılandırması", messages, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -50,7 +52,9 @@ public sealed class FirstAdminTests : IdentityTestBase
         Factory = new SignageApiFactory(ConnectionString) { InvalidBootstrapPassword = "short" };
 
         var exception = Assert.ThrowsAny<Exception>(() => Factory.CreateApiClient());
-        Assert.Contains("BootstrapAdmin", Flatten(exception), StringComparison.Ordinal);
+        var messages = Flatten(exception);
+        Assert.Contains("BootstrapAdmin", messages, StringComparison.Ordinal);
+        Assert.Contains("yapılandırması", messages, StringComparison.Ordinal);
     }
 
     private static string Flatten(Exception exception)
