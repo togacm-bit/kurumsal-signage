@@ -14,3 +14,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
+
+- **B-1** — Migration/seed hatası health uç noktasında görünmüyor; health yalnızca `SELECT 1` yaptığı için şema hazır değilken 200 döner, kimlik uçları 500 verebilir — Source: spec 0002, plan check round 1 (I-1) — Severity: Info — Recommendation: migration/seed durumunu health'e taşı veya operasyonel alarm ekle — Deferred by: human, 2026-12-14, kriter ihlali değil; operasyonel kör nokta.
