@@ -63,6 +63,18 @@ public sealed class UserManagementService
             return ServiceResult<UserSummary>.Failure(IdentityErrors.InvalidDisplayName());
         }
 
+        var normalizedUsername = SessionPolicy.NormalizeUsername(username);
+        if (normalizedUsername.Length > User.UsernameMaxLength)
+        {
+            return ServiceResult<UserSummary>.Failure(IdentityErrors.UsernameTooLong());
+        }
+
+        var trimmedDisplayName = displayName.Trim();
+        if (trimmedDisplayName.Length > User.DisplayNameMaxLength)
+        {
+            return ServiceResult<UserSummary>.Failure(IdentityErrors.DisplayNameTooLong());
+        }
+
         if (!Enum.IsDefined(role))
         {
             return ServiceResult<UserSummary>.Failure(IdentityErrors.InvalidRole());
@@ -73,7 +85,6 @@ public sealed class UserManagementService
             return ServiceResult<UserSummary>.Failure(IdentityErrors.WeakPassword());
         }
 
-        var normalizedUsername = SessionPolicy.NormalizeUsername(username);
         if (await _users.UsernameExistsAsync(normalizedUsername, cancellationToken))
         {
             return ServiceResult<UserSummary>.Failure(IdentityErrors.DuplicateUsername());
@@ -83,7 +94,7 @@ public sealed class UserManagementService
         var user = User.Create(
             Guid.CreateVersion7(),
             normalizedUsername,
-            displayName.Trim(),
+            trimmedDisplayName,
             _hasher.Hash(temporaryPassword),
             role,
             mustChangePassword: true,

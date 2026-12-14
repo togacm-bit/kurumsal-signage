@@ -13,8 +13,14 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasKey(user => user.Id).HasName("pk_users");
         builder.Property(user => user.Id).HasColumnName("id");
-        builder.Property(user => user.Username).HasColumnName("username").HasMaxLength(64).IsRequired();
-        builder.Property(user => user.DisplayName).HasColumnName("display_name").HasMaxLength(128).IsRequired();
+        builder.Property(user => user.Username)
+            .HasColumnName("username")
+            .HasMaxLength(User.UsernameMaxLength)
+            .IsRequired();
+        builder.Property(user => user.DisplayName)
+            .HasColumnName("display_name")
+            .HasMaxLength(User.DisplayNameMaxLength)
+            .IsRequired();
         builder.Property(user => user.PasswordHash).HasColumnName("password_hash").IsRequired();
         builder.Property(user => user.Role)
             .HasColumnName("role")

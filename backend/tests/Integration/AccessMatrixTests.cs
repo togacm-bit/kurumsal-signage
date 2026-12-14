@@ -13,9 +13,12 @@ public sealed class AccessMatrixTests : IdentityTestBase
     }
 
     [Fact]
-    public async Task ViewerParticipantInstructor_AreDeniedAdminEndpoints()
+    public async Task ViewerParticipantInstructor_AreDeniedEveryAdminMutation()
     {
         var admin = await CreateAdminClientAsync();
+        using var adminMe = await admin.GetAsync("/api/auth/me");
+        using var adminJson = await ReadJsonAsync(adminMe);
+        var adminId = adminJson.RootElement.GetProperty("id").GetGuid();
 
         foreach (var role in new[] { UserRole.SafetySpecialist, UserRole.Viewer, UserRole.Participant })
         {
@@ -24,8 +27,30 @@ public sealed class AccessMatrixTests : IdentityTestBase
             using var list = await client.GetAsync("/api/users");
             Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);
 
-            using var create = await CreateUserAsync(admin, $"matrix-target-{role}", UserRole.Viewer);
-            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            using var create = await CreateUserAsync(client, $"matrix-target-{role}", UserRole.Viewer);
+            Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
+
+            using var changeRole = await PatchAsync(
+                client,
+                $"/api/users/{adminId}/role",
+                new { role = "Viewer" });
+            Assert.Equal(HttpStatusCode.Forbidden, changeRole.StatusCode);
+
+            using var reset = await PostAsync(
+                client,
+                $"/api/users/{adminId}/reset-password",
+                new { temporaryPassword = "temporary-pass-123" });
+            Assert.Equal(HttpStatusCode.Forbidden, reset.StatusCode);
+
+            using var deactivate = await PostWithoutBodyAsync(
+                client,
+                $"/api/users/{adminId}/deactivate");
+            Assert.Equal(HttpStatusCode.Forbidden, deactivate.StatusCode);
+
+            using var revoke = await PostWithoutBodyAsync(
+                client,
+                $"/api/users/{adminId}/sessions/{Guid.NewGuid()}/revoke");
+            Assert.Equal(HttpStatusCode.Forbidden, revoke.StatusCode);
         }
     }
 

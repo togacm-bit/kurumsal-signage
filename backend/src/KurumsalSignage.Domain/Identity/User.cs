@@ -2,6 +2,9 @@ namespace KurumsalSignage.Domain.Identity;
 
 public sealed class User
 {
+    public const int UsernameMaxLength = 64;
+    public const int DisplayNameMaxLength = 128;
+
     private User()
     {
     }

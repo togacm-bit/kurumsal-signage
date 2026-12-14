@@ -73,8 +73,14 @@ public static class IdentityErrors
     public static ServiceError InvalidUsername() =>
         new("invalid_username", "Kullanıcı adı boş olamaz.");
 
+    public static ServiceError UsernameTooLong() =>
+        new("invalid_username", $"Kullanıcı adı en fazla {User.UsernameMaxLength} karakter olabilir.");
+
     public static ServiceError InvalidDisplayName() =>
         new("invalid_display_name", "Görünen ad boş olamaz.");
+
+    public static ServiceError DisplayNameTooLong() =>
+        new("invalid_display_name", $"Görünen ad en fazla {User.DisplayNameMaxLength} karakter olabilir.");
 
     public static ServiceError InvalidRole() =>
         new("invalid_role", "Geçersiz rol.");

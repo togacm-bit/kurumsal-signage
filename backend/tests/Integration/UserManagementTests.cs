@@ -16,6 +16,9 @@ public sealed class UserManagementTests : IdentityTestBase
     public async Task OnlyAdminCanManageUsers()
     {
         var admin = await CreateAdminClientAsync();
+        using var adminMe = await admin.GetAsync("/api/auth/me");
+        using var adminJson = await ReadJsonAsync(adminMe);
+        var adminId = adminJson.RootElement.GetProperty("id").GetGuid();
 
         foreach (var role in new[] { UserRole.SafetySpecialist, UserRole.Viewer, UserRole.Participant })
         {
@@ -24,9 +27,69 @@ public sealed class UserManagementTests : IdentityTestBase
             using var list = await client.GetAsync("/api/users");
             Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);
 
-            using var create = await CreateUserAsync(admin, $"other-{role}", UserRole.Viewer);
-            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            using var create = await CreateUserAsync(client, $"other-{role}", UserRole.Viewer);
+            Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
+
+            using var changeRole = await PatchAsync(
+                client,
+                $"/api/users/{adminId}/role",
+                new { role = "Viewer" });
+            Assert.Equal(HttpStatusCode.Forbidden, changeRole.StatusCode);
+
+            using var reset = await PostAsync(
+                client,
+                $"/api/users/{adminId}/reset-password",
+                new { temporaryPassword = "temporary-pass-123" });
+            Assert.Equal(HttpStatusCode.Forbidden, reset.StatusCode);
+
+            using var deactivate = await PostWithoutBodyAsync(
+                client,
+                $"/api/users/{adminId}/deactivate");
+            Assert.Equal(HttpStatusCode.Forbidden, deactivate.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task OverlongUsernameAndDisplayName_AreRejectedWithTurkishErrors()
+    {
+        var admin = await CreateAdminClientAsync();
+
+        using var longUsername = await CreateUserAsync(
+            admin,
+            new string('a', 65),
+            UserRole.Viewer);
+        Assert.Equal(HttpStatusCode.BadRequest, longUsername.StatusCode);
+        using var longUsernameJson = await ReadJsonAsync(longUsername);
+        Assert.Equal(
+            "Kullanıcı adı en fazla 64 karakter olabilir.",
+            longUsernameJson.RootElement.GetProperty("title").GetString());
+
+        using var longDisplayName = await CreateUserAsync(
+            admin,
+            "valid-name",
+            UserRole.Viewer,
+            displayName: new string('b', 129));
+        Assert.Equal(HttpStatusCode.BadRequest, longDisplayName.StatusCode);
+        using var longDisplayNameJson = await ReadJsonAsync(longDisplayName);
+        Assert.Equal(
+            "Görünen ad en fazla 128 karakter olabilir.",
+            longDisplayNameJson.RootElement.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task ChangePassword_WithEmptyCurrentPassword_ReturnsTurkishError()
+    {
+        var admin = await CreateAdminClientAsync();
+
+        using var change = await PostAsync(admin, "/api/auth/change-password", new
+        {
+            currentPassword = string.Empty,
+            newPassword = "another-pass-123"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, change.StatusCode);
+        using var json = await ReadJsonAsync(change);
+        Assert.Equal("Mevcut parola hatalı.", json.RootElement.GetProperty("title").GetString());
     }
 
     [Fact]
