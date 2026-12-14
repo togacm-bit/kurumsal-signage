@@ -30,7 +30,11 @@ public sealed class HealthEndpointTests : IAsyncLifetime
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:Default"] = _postgres.GetConnectionString()
+                        ["ConnectionStrings:Default"] = _postgres.GetConnectionString(),
+                        ["Identity:BootstrapAdmin:Username"] = "admin",
+                        ["Identity:BootstrapAdmin:DisplayName"] = "Sistem Yöneticisi",
+                        ["Identity:BootstrapAdmin:InitialPassword"] = "admin-pass-123",
+                        ["RateLimiting:Login:PermitLimit"] = "10000"
                     });
                 });
             });
@@ -54,7 +58,11 @@ public sealed class HealthEndpointTests : IAsyncLifetime
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:Default"] = "Host=127.0.0.1;Port=1;Database=invalid;Username=invalid;Password=invalid;Timeout=1"
+                        ["ConnectionStrings:Default"] = "Host=127.0.0.1;Port=1;Database=invalid;Username=invalid;Password=invalid;Timeout=1",
+                        ["Identity:BootstrapAdmin:Username"] = "admin",
+                        ["Identity:BootstrapAdmin:DisplayName"] = "Sistem Yöneticisi",
+                        ["Identity:BootstrapAdmin:InitialPassword"] = "admin-pass-123",
+                        ["RateLimiting:Login:PermitLimit"] = "10000"
                     });
                 });
             });
