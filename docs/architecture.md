@@ -19,6 +19,7 @@ Kurumsal Dijital Signage ve İSG Eğitim Uygulaması, **Modüler Monolit (Clean 
 - İstemci ↔ Sunucu: CRUD ve raporlama işlemleri **REST API (JSON / ProblemDetails)** üzerinden; canlı eğitim akışı, anlık uyarılar, signage güncellemeleri ve soru-cevap oturumları **SignalR Hub** üzerinden yürütülür.
 - Backend modülleri arası iletişim yalnızca `Application` katmanındaki açık servis/arayüz sözleşmeleri veya domain olayları üzerinden yapılır; bir modül başka bir modülün veritabanı tablolarına doğrudan erişemez.
 - Dış hava durumu servisine yalnızca `Infrastructure` içindeki sunucu tarafı zamanlanmış/önbellekli (cache) istemci erişir; `Görüntüleyici` (TV) istemcileri dış internete çıkmaz.
+- Kimlik oturumu `HttpOnly` çerez + sunucu tarafı `user_sessions` kaydıyla taşınır ve her istekte doğrulanır (ADR-0001). Personel oturumu 8 saat; görüntüleyici cihaz oturumu süresiz ve Yönetici tarafından iptal edilebilir.
 
 ## Forbidden dependencies (make them testable)
 - `Domain` katmanı `Application`, `Infrastructure`, `Api` katmanlarına veya herhangi bir ORM/framework paketine (EF Core, ASP.NET Core vb.) **bağımlı olamaz**.
