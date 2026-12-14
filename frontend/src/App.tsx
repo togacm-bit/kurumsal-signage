@@ -1,5 +1,53 @@
-import { HealthStatusPage } from './features/health/HealthStatusPage';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  AuthProvider,
+  ChangePasswordPage,
+  LoginPage,
+  RequireAuth,
+  RequireRole
+} from './features/auth';
+import { NoPermissionPage } from './features/errors/NoPermissionPage';
+import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
+import { RoleHomePage } from './features/home/RoleHomePage';
+import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
-  return <HealthStatusPage />;
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/change-password"
+            element={
+              <RequireAuth>
+                <ChangePasswordPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/no-permission" element={<NoPermissionPage />} />
+          <Route path="/session-expired" element={<SessionExpiredPage />} />
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <RoleHomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <RequireAuth>
+                <RequireRole role="Admin">
+                  <UserManagementPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
