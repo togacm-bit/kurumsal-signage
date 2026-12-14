@@ -16,5 +16,15 @@ public interface IUserSessionRepository
         Guid? exceptSessionId,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replaces every active session of a staff account with the given one, under a per-user
+    /// database lock so two concurrent logins cannot leave two active sessions behind.
+    /// </summary>
+    Task ReplaceStaffSessionAsync(
+        Guid userId,
+        UserSession session,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -33,6 +33,42 @@ public sealed class LockoutTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task FiveConcurrentFailedLogins_StillLockTheAccount()
+    {
+        var client = await CreateClientAndWaitAsync();
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(client);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>
+            SignageApiFactory.SendJsonAsync(
+                client,
+                HttpMethod.Post,
+                "/api/auth/login",
+                new { username = SignageApiFactory.AdminUsername, password = "wrong-password" },
+                token)));
+
+        try
+        {
+            foreach (var response in responses)
+            {
+                Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            }
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+
+        using var locked = await SignageApiFactory.LoginAsync(
+            client,
+            SignageApiFactory.AdminUsername,
+            SignageApiFactory.AdminPassword);
+        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+    }
+
+    [Fact]
     public async Task LockedAccount_WithCorrectPassword_ReturnsSameGenericMessage()
     {
         var client = await CreateClientAndWaitAsync();

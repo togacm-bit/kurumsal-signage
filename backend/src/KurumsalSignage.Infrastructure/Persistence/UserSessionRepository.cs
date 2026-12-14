@@ -44,6 +44,37 @@ public sealed class UserSessionRepository : IUserSessionRepository
         }
     }
 
+    public async Task ReplaceStaffSessionAsync(
+        Guid userId,
+        UserSession session,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Serialize concurrent staff logins for the same account. The advisory lock is released
+        // automatically when the transaction ends.
+        await _db.Database
+            .SqlQuery<int>($"""
+                WITH lock AS (SELECT pg_advisory_xact_lock(hashtextextended({userId.ToString()}, 0)))
+                SELECT 1 AS "Value" FROM lock
+                """)
+            .SingleAsync(cancellationToken);
+
+        var active = await _db.UserSessions
+            .Where(existing => existing.UserId == userId && existing.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var existing in active)
+        {
+            existing.Revoke(now);
+        }
+
+        await _db.UserSessions.AddAsync(session, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) =>
         _db.SaveChangesAsync(cancellationToken);
 }

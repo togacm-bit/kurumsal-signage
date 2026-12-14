@@ -40,29 +40,29 @@ public sealed class AuthenticationService
         var user = await _users.FindByUsernameAsync(normalizedUsername, cancellationToken);
         if (user is null || !user.IsActive)
         {
+            _hasher.VerifyDummy(password);
             return LoginResult.Failure(IdentityErrors.InvalidCredentials());
         }
 
         var now = _clock.GetUtcNow();
-        user.ClearExpiredLockout(now);
         if (user.IsLockedOut(now))
         {
+            _hasher.VerifyDummy(password);
             return LoginResult.Failure(IdentityErrors.InvalidCredentials());
         }
 
         if (!_hasher.Verify(password, user.PasswordHash))
         {
-            user.RegisterFailedLogin(now, LockoutThreshold, LockoutDuration);
-            await _users.SaveChangesAsync(cancellationToken);
+            await _users.RegisterFailedLoginAsync(
+                user.Id,
+                now,
+                LockoutThreshold,
+                LockoutDuration,
+                cancellationToken);
             return LoginResult.Failure(IdentityErrors.InvalidCredentials());
         }
 
-        user.RegisterSuccessfulLogin();
-
-        if (SessionPolicy.IsStaff(user.Role))
-        {
-            await _sessions.RevokeAllForUserAsync(user.Id, now, exceptSessionId: null, cancellationToken);
-        }
+        await _users.RegisterSuccessfulLoginAsync(user.Id, cancellationToken);
 
         var session = UserSession.Create(
             Guid.CreateVersion7(),
@@ -71,8 +71,15 @@ public sealed class AuthenticationService
             now,
             SessionPolicy.ExpiresAt(user.Role, now));
 
-        await _sessions.AddAsync(session, cancellationToken);
-        await _users.SaveChangesAsync(cancellationToken);
+        if (SessionPolicy.IsStaff(user.Role))
+        {
+            await _sessions.ReplaceStaffSessionAsync(user.Id, session, now, cancellationToken);
+        }
+        else
+        {
+            await _sessions.AddAsync(session, cancellationToken);
+            await _users.SaveChangesAsync(cancellationToken);
+        }
 
         return LoginResult.Success(ToCurrentUser(user), session.Id);
     }
@@ -126,7 +133,8 @@ public sealed class AuthenticationService
             return ServiceResult.Failure(IdentityErrors.Forbidden());
         }
 
-        if (!_hasher.Verify(currentPassword, user.PasswordHash))
+        if (string.IsNullOrEmpty(currentPassword)
+            || !_hasher.Verify(currentPassword, user.PasswordHash))
         {
             return ServiceResult.Failure(IdentityErrors.InvalidCurrentPassword());
         }
