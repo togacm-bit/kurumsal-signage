@@ -21,8 +21,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The bootstrap workflow may add toolchain setup steps here (e.g. setup-java, setup-node)
-      # to match the commands it writes into scripts/check.conf.
+      # Toolchain matches scripts/check.conf: .NET 10 (backend-) and Node 24 (frontend-).
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # check.conf builds with --no-restore and tests with --no-build: restore and install once here.
+      - name: Restore backend packages
+        run: dotnet restore backend/KurumsalSignage.sln
+      - name: Install frontend packages
+        run: npm ci --prefix frontend
       # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
       - name: Verification contract
         run: |

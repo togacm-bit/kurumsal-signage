@@ -1,25 +1,32 @@
 # Architecture
 
-> **Template — filled during bootstrap.** Describe the architecture you *decided on*, not an
-> aspiration. Agents read this file before planning; vague answers here become vague code.
-
 ## System overview
-<!-- 3–6 sentences: what the system is, its architectural style (monolith / modular monolith /
-services / etc.), and the one-line reason for that choice (link the ADR). -->
+Kurumsal Dijital Signage ve İSG Eğitim Uygulaması, **Modüler Monolit (Clean Architecture katmanlı)** yapıda tasarlanmıştır. Backend tarafında **.NET 10 (ASP.NET Core Web API + SignalR)** ve **PostgreSQL 17 (EF Core 10)**, frontend tarafında ise **React 19 + TypeScript + Vite + Tailwind CSS** kullanılır. İlk etapta tek on-prem fabrika sunucusunda ~10 signage ekranı ve ~60 eşzamanlı eğitim kullanıcısına düşük operasyonel karmaşıklıkla hizmet vermek üzere bu stil seçilmiştir.
 
 ## Modules / components and ownership
-<!-- One row per module: single responsibility + the data it owns (conceptual, not table-level). -->
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| | | |
+| `Identity` | Yerel kullanıcı kimlik doğrulama, oturum ve rol/yetki (RBAC) yönetimi (`IAuthProvider` arayüzü arkasında) | Kullanıcılar, roller, oturum/token kayıtları |
+| `Signage` | Dijital bilgilendirme içerikleri (görüntü, video, slayt, PDF, metin, web), ekran yönü (yatay/dikey), kazasız gün sayacı ve hava durumu | Medya metadata'sı, playlist/zamanlama, ekran ayarları, kazasız gün sayacı |
+| `Training` | Canlı toolbox/İSG eğitim oturumları, ekipman seçimi, gerçek zamanlı slayt/içerik senkronizasyonu ve katılım süresi takibi | Eğitim oturumları, oturum-ekipman eşleşmesi, katılım kayıtları |
+| `Quiz` | Kahoot tarzı sınavlar, anlık tekli sorular, Excel şablon indirme / içe aktarma ve yanıt toplama | Sorular, sınavlar, katılımcı yanıtları |
+| `Reporting` | Eğitim katılım süresi ve sınav yanıt raporlarının üretilmesi | Salt-okunur rapor projeksiyonları ve dışa aktarım |
+| `Audit` | KVKK açık rıza kayıtları ve ISO 27001 denetim logları | `ConsentLog`, `AuditLog` (append-only) |
+| `Frontend` | Rol bazlı tek SPA: Masaüstü Yönetim/Eğitmen paneli, Yatay/Dikey TV Görüntüleyici, Mobil Responsive Katılımcı arayüzü | UI durumu, SignalR istemci senkronizasyonu |
 
 ## Communication rules
-<!-- When is a direct call allowed, when an event/message, when is it forbidden? -->
+- İstemci ↔ Sunucu: CRUD ve raporlama işlemleri **REST API (JSON / ProblemDetails)** üzerinden; canlı eğitim akışı, anlık uyarılar, signage güncellemeleri ve soru-cevap oturumları **SignalR Hub** üzerinden yürütülür.
+- Backend modülleri arası iletişim yalnızca `Application` katmanındaki açık servis/arayüz sözleşmeleri veya domain olayları üzerinden yapılır; bir modül başka bir modülün veritabanı tablolarına doğrudan erişemez.
+- Dış hava durumu servisine yalnızca `Infrastructure` içindeki sunucu tarafı zamanlanmış/önbellekli (cache) istemci erişir; `Görüntüleyici` (TV) istemcileri dış internete çıkmaz.
 
 ## Forbidden dependencies (make them testable)
-<!-- Concrete prohibitions an architecture test could assert, e.g.
-"Module A never accesses Module B's internal types or storage — only its public interface." -->
+- `Domain` katmanı `Application`, `Infrastructure`, `Api` katmanlarına veya herhangi bir ORM/framework paketine (EF Core, ASP.NET Core vb.) **bağımlı olamaz**.
+- `Application` katmanı `Infrastructure` veya `Api` katmanlarına **bağımlı olamaz** (yalnızca `Domain` ve arayüzlere bağımlıdır).
+- `Frontend` içinde `src/features/<A>` modülü başka bir `src/features/<B>` modülünün iç dosyalarını doğrudan import edemez; yalnızca `src/shared/` veya modülün açık `index.ts` arayüzü kullanılabilir.
+- `Görüntüleyici` (`Viewer`) rolü ve uçları hiçbir zaman sınav yanıtı gönderme veya yönetim mutasyonu içeremez (sunucu tarafı rol/politika zorunludur).
 
 ## Deliberately out of scope
-<!-- Conscious non-goals for the current version. -->
+- İlk etapta Active Directory / Domain Controller senkronizasyonu ve kurumsal SSO (yerel kullanıcılarla başlanır; `IAuthProvider` ileride genişletilebilir).
+- Çoklu fabrika / multi-tenant mimari.
+- Harici bulut medya/SFU/TURN sunucusu kurulumu.

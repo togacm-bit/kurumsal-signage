@@ -1,39 +1,39 @@
 # Conventions
 
-> **Template — filled during bootstrap.** Only rules that are real: every rule here should be
-> either enforced by tooling (preferred) or checked in review. Aspirations don't belong here.
-
 ## Language
-<!-- Set at bootstrap (step 0) and mirrored in AGENTS.md. Changing it later is allowed — edit both
-     places; existing documents are not translated retroactively. -->
-- Chat language (interviews, sessions): <!-- e.g. Turkish -->
-- Document language (docs/, specs, plans, ADRs, review and verify reports): <!-- e.g. Turkish -->
+- Chat language (interviews, sessions): Turkish (`tr`)
+- Document language (docs/, specs, plans, ADRs, review and verify reports): Turkish (`tr`)
 - Always English (protocol, not prose): ANEW core files, template headings and field labels,
   `Status:` values (Draft / Approved / In progress / Shipped), `Approved by / on:`, `Source:`.
-- Code identifiers, branch names, commit messages: <!-- default English; decide consciously -->
+- Code identifiers, branch names, commit messages: English
 - Agent messages (handoff summaries, refusals, `Next:` lines): chat language; command names, file
   paths and protocol fields verbatim.
 
 ## Language & framework versions
-<!-- Pin what matters. -->
+- Backend: **.NET 10.0 LTS** (ASP.NET Core Web API + SignalR)
+- Database & ORM: **PostgreSQL 17** (on-prem) + **EF Core 10** (Npgsql)
+- Frontend: **Node.js 24 LTS**, **React 19**, **TypeScript 5.x**, **Vite**, **Tailwind CSS**
 
 ## Naming
-<!-- Files, types, tests, branches — whatever the team must keep consistent. -->
+- C#: `PascalCase` (tipler, metotlar, property'ler), özel alanlar `_camelCase`, arayüzler `I...`.
+- TypeScript / React: bileşenler `PascalCase.tsx`, hook'lar `use...ts`, değişkenler/fonksiyonlar `camelCase`.
+- PostgreSQL: `snake_case` tablo ve sütun adları.
+- Kullanıcıya dönük tüm UI metinleri ve doğrulama/hata mesajları **Türkçe** yazılır.
 
 ## Error handling
-<!-- The one blessed pattern. What never leaks to users. -->
+- API hataları standart **RFC 9457 `ProblemDetails`** formatında döner.
+- Beklenmeyen sistem hatalarında istemciye yalnızca korelasyon kimliği (`traceId`) ve genel Türkçe mesaj döndürülür; stack trace veya iç sistem detayı sızdırılmaz.
+- İş kuralı hataları istisna (exception) fırlatarak akış yönetmek yerine `Result` / tipli domain hatası olarak modellenir.
 
 ## Data rules
-<!-- e.g. money/percentages use decimal types; timestamps are UTC; IDs are ... -->
+- **Kimlikler:** Tüm varlıklarda zaman sıralı `Guid.CreateVersion7()`.
+- **Zaman:** Veritabanı ve API sözleşmelerinde tüm tarih/saatler **UTC** (`DateTimeOffset` / ISO-8601); istemci arayüzünde fabrika saat dilimi (`Europe/Istanbul`) ile gösterilir.
+- **Dosya & Excel:** Yüklenen içeriklerde hem MIME hem magic-byte ve boyut sınırı kontrol edilir; Excel içe aktarımında şablon sürümü ve başlıklar doğrulanır.
 
 ## Known traps
-<!-- Starts empty. One line per trap of this stack that a builder can know up front:
-     "<trap> — <what to do instead> — from <spec/finding>". A line is added when triage marks a
-     finding real and the reviewer says a build-time rule would have caught it; the human
-     approves it at triage as Amendment A-n and the Developer writes it in the fix round.
-     Builders read this section before the first plan step.
-     A trap that tooling can catch moves to "Enforced by tooling" instead. -->
+- Windows ortamında PowerShell yürütme ilkesi `npm.ps1`'i engelleyebilir — komutlarda `npm.cmd` kullanın — from bootstrap
+- SignalR bağlantısı fabrika ağında kesilip yeniden bağlandığında istemci aktif slayt/soru durumunu sunucudan yeniden çekmelidir (`state resync`) — from bootstrap
+- 7/24 açık kalan signage ekranlarında video/slayt geçişlerinde medya nesneleri ve zamanlayıcılar temizlenmezse tarayıcı belleği şişer — from bootstrap
 
 ## Enforced by tooling
-<!-- List what the compiler/linter/analyzers already enforce, so review doesn't re-litigate it.
-Wire new rules into `scripts/check` whenever possible — prose is advice, tooling is law. -->
+- TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

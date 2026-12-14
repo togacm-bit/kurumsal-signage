@@ -1,24 +1,34 @@
 # Domain
 
-> **Template — filled during bootstrap.** The shared language between business, humans, and agents.
-> If a term isn't here, expect the AI to invent its own meaning for it.
-
 ## Ubiquitous language
-<!-- One row per term. Same word = same meaning, everywhere: code, specs, conversation. -->
 
 | Term | Meaning | Notes / not to be confused with |
 |---|---|---|
-| | | |
+| `Yönetici` | Sistemdeki tüm ayar, kullanıcı, rol ve loglara tam erişimi olan persona | `İSG Sorumlusu` ile karıştırılmamalı |
+| `İSG Sorumlusu` | Bilgilendirici içerik ekleyen, eğitim/sınav hazırlayıp sunan, anlık soru soran ve kazasız gün sayacını yöneten persona | Eğitici akışının ana aktörü |
+| `Görüntüleyici` | Dinlenme odalarındaki TV/ekranlara yayınlanan salt-okunur ekran/cihaz rolü | Soru görür ama **cevap veremez** |
+| `Katılımcı` | Mobil veya web üzerinden eğitime katılan ve soruları yanıtlayan kullanıcı | Yönetim/signage ayarı yapamaz |
+| `Signage Ekranı` | Yatay veya dikey yerleşimde içerik, kazasız gün sayacı, saat ve hava durumu gösteren bilgilendirme ekranı | Canlı eğitim sırasında eğitim/soru yayınına da geçebilir |
+| `Kazasız Gün Sayacı` | Son iş kazasından bu yana geçen gün sayısını gösteren sayaç | `Europe/Istanbul` takvim gününe göre hesaplanır |
+| `Toolbox / Canlı Eğitim` | İSG Sorumlusu tarafından ekipman seçilerek başlatılan, katılımcıların canlı takip ettiği etkileşimli oturum | Pasif signage yayınından farklıdır |
+| `Sınav (Quiz)` | Çoktan seçmeli sorulardan oluşan, Excel'den içe aktarılabilen veya tek tek sorulabilen Kahoot tarzı değerlendirme | — |
+| `Rıza Kaydı (ConsentLog)` | Ses veya görüntü işlenecek alanlarda katılımcıdan alınan açık KVKK onayının değişmez kaydı | Genel işlem logu (`AuditLog`) ile karıştırılmamalı |
+| `Denetim Kaydı (AuditLog)` | ISO 27001 / KVKK uyumu için kritik sistem aksiyonlarının değişmez kaydı | `ConsentLog`'dan ayrıdır |
 
 ## Business rules
-<!-- Numbered, testable statements. e.g. "BR-3: An order in status Delivered is immutable." -->
+- **BR-1:** Sisteme ilk etapta yerel kullanıcı adı ve parola ile giriş yapılır (DC/AD senkronizasyonu kapsam dışıdır).
+- **BR-2:** `Görüntüleyici` rolündeki ekranlar içerikleri ve sorulan soruları gösterir ancak hiçbir mutasyon veya soru yanıtı gönderemez.
+- **BR-3:** `Signage Ekranı` yatay ve dikey yönlendirmeyi destekler; kenar alanında `Kazasız Gün Sayacı`, saat ve `İSG Sorumlusu` tarafından seçilen hava durumu detayları yer alır.
+- **BR-4:** `İSG Sorumlusu` yüklediği içeriklerin (görüntü, video, slayt, PDF, metin, web sayfası) görüntülenme zamanını/hızını ayarlayabilir ve anlık uyarı gönderebilir.
+- **BR-5:** Sınavlar hazır indirilebilir Excel şablonu üzerinden sisteme aktarılabilir; eğitim sonunda katılımcı bazlı katılım süresi ve soru-cevap raporu alınır.
+- **BR-6:** Ses veya görüntü işlenecek her akış öncesinde kullanıcıdan açık rıza alınır ve `ConsentLog` olarak kaydedilir; rıza olmadan medya işlenemez.
+- **BR-7:** Hava durumu verisi yalnızca sunucu üzerinden periyodik önbelleklenerek alınır; TV ekranları dış ağa çıkmaz.
 
 ## Key domain invariants
-<!-- Things that must NEVER be violated, regardless of feature pressure. -->
+- `ConsentLog` ve `AuditLog` kayıtları **append-only** (ekle-yalnızca) yapısındadır; hiçbir rol tarafından silinemez veya güncellenemez.
+- `Görüntüleyici` oturumu hiçbir koşulda soru yanıtı gönderemez.
+- `Kazasız Gün Sayacı` ve katılım süreleri sunucu tarafında UTC olarak saklanan olaylardan, fabrika yerel saat dilimi (`Europe/Istanbul`) baz alınarak tutarlı hesaplanır.
 
 ## Sensitive areas
-<!-- Where a mistake costs money, access or legal standing (e.g. payments, identity, personal
-     data). A spec that touches one says so in Constraints (`Sensitive area: <name>`); there the
-     clarify gate is asked in lite too, every gate stays the human's (no Approvals: auto),
-     every fix round but a documents-only one is re-reviewed, and every criterion is proven red by one deliberate break
-     (workflows/README.md, Modes). "None" is a valid answer. -->
+- **`auth-rbac`:** Yerel kimlik doğrulama, parola saklama, oturum/token yönetimi ve rol/yetki sınırları (`Yönetici`, `İSG Sorumlusu`, `Görüntüleyici`, `Katılımcı`).
+- **`kvkk-audit`:** KVKK kapsamındaki ses/görüntü açık rıza kayıtları (`ConsentLog`), kişisel veri içeren katılım/sınav raporları ve ISO 27001 denetim logları (`AuditLog`).
