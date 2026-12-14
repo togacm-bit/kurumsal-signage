@@ -7,9 +7,12 @@ public sealed class SignageDbContextFactory : IDesignTimeDbContextFactory<Signag
 {
     public SignageDbContext CreateDbContext(string[] args)
     {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__Default")
-            ?? "Host=localhost;Port=5432;Database=kurumsal_signage;Username=postgres;Password=postgres";
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Default");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings__Default ortam değişkeni gerekli: design-time veritabanı bağlantısı yapılandırılmamış (varsayılan kimlik bilgisi kullanılmaz).");
+        }
 
         var options = new DbContextOptionsBuilder<SignageDbContext>()
             .UseNpgsql(connectionString)
