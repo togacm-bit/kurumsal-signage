@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider } from '../auth/AuthContext';
+import { AuthProvider } from '../auth';
 import { RoleHomePage } from './RoleHomePage';
 
 function jsonResponse(body: unknown, status = 200): Response {

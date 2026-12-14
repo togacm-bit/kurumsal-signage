@@ -1,9 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NoPermissionPage } from '../errors/NoPermissionPage';
-import { SessionExpiredPage } from '../errors/SessionExpiredPage';
-import { RoleHomePage } from '../home/RoleHomePage';
+import { NoPermissionPage, SessionExpiredPage } from '../errors';
+import { RoleHomePage } from '../home';
 import { AuthProvider } from './AuthContext';
 import { LoginPage } from './LoginPage';
 import { RequireAuth, RequireRole } from './RequireAuth';
