@@ -1,0 +1,72 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Testcontainers.PostgreSql;
+
+namespace KurumsalSignage.IntegrationTests;
+
+[Trait("Category", "Integration")]
+public sealed class HealthEndpointTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        .WithDatabase("kurumsal_signage_test")
+        .WithUsername("postgres")
+        .WithPassword("postgres")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    [Fact]
+    public async Task GetHealth_ReturnsHealthy_WhenDatabaseIsReachable()
+    {
+        await using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureAppConfiguration((_, config) =>
+                {
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:Default"] = _postgres.GetConnectionString()
+                    });
+                });
+            });
+
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("healthy", payload.GetProperty("status").GetString());
+        Assert.True(payload.TryGetProperty("timestampUtc", out _));
+    }
+
+    [Fact]
+    public async Task GetHealth_Returns503ProblemDetails_WhenDatabaseIsUnreachable()
+    {
+        await using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureAppConfiguration((_, config) =>
+                {
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:Default"] = "Host=127.0.0.1;Port=1;Database=invalid;Username=invalid;Password=invalid;Timeout=1"
+                    });
+                });
+            });
+
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/health");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        var payload = JsonDocument.Parse(body).RootElement;
+        Assert.Equal("Sistem geçici olarak kullanılamıyor", payload.GetProperty("title").GetString());
+        Assert.DoesNotContain("Npgsql", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", body, StringComparison.OrdinalIgnoreCase);
+    }
+}
