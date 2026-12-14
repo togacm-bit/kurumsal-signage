@@ -1,6 +1,7 @@
 using System.Net;
 using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.IntegrationTests.Fixtures;
+using Npgsql;
 
 namespace KurumsalSignage.IntegrationTests;
 
@@ -105,6 +106,95 @@ public sealed class SessionTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task Logout_RevokesTheSessionOnTheServer()
+    {
+        var admin = await CreateAdminClientAsync();
+        var sessionId = await ActiveSessionIdAsync("admin");
+
+        using var logout = await PostWithoutBodyAsync(admin, "/api/auth/logout");
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT revoked_at_utc FROM user_sessions WHERE id = @id",
+            connection);
+        command.Parameters.AddWithValue("id", sessionId);
+
+        var revokedAt = await command.ExecuteScalarAsync();
+        Assert.NotNull(revokedAt);
+        Assert.IsNotType<DBNull>(revokedAt);
+    }
+
+    [Fact]
+    public async Task ExpiredSession_ReturnsSessionExpiredCode()
+    {
+        var admin = await CreateAdminClientAsync();
+
+        Clock.Advance(TimeSpan.FromHours(9));
+
+        using var me = await admin.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
+
+        using var json = await ReadJsonAsync(me);
+        Assert.Equal(
+            "session_expired",
+            json.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task ConcurrentStaffLogins_LeaveExactlyOneActiveSession()
+    {
+        var first = await CreateClientAndWaitAsync();
+        var second = await CreateClientAndWaitAsync();
+        var firstToken = await SignageApiFactory.GetAntiforgeryTokenAsync(first);
+        var secondToken = await SignageApiFactory.GetAntiforgeryTokenAsync(second);
+
+        var results = await Task.WhenAll(
+            SignageApiFactory.SendJsonAsync(
+                first,
+                HttpMethod.Post,
+                "/api/auth/login",
+                new { username = SignageApiFactory.AdminUsername, password = SignageApiFactory.AdminPassword },
+                firstToken),
+            SignageApiFactory.SendJsonAsync(
+                second,
+                HttpMethod.Post,
+                "/api/auth/login",
+                new { username = SignageApiFactory.AdminUsername, password = SignageApiFactory.AdminPassword },
+                secondToken));
+
+        foreach (var result in results)
+        {
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            result.Dispose();
+        }
+
+        using var firstCheck = await first.GetAsync("/api/auth/me");
+        var active = firstCheck.StatusCode == HttpStatusCode.OK ? first : second;
+
+        // The first login must change the bootstrap password before browsing admin endpoints.
+        using var change = await PostAsync(active, "/api/auth/change-password", new
+        {
+            currentPassword = SignageApiFactory.AdminPassword,
+            newPassword = "admin-new-pass-123"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+
+        using var me = await active.GetAsync("/api/auth/me");
+        using var meJson = await ReadJsonAsync(me);
+        var userId = meJson.RootElement.GetProperty("id").GetGuid();
+
+        using var sessions = await active.GetAsync($"/api/users/{userId}/sessions");
+        Assert.Equal(HttpStatusCode.OK, sessions.StatusCode);
+        using var sessionsJson = await ReadJsonAsync(sessions);
+        var activeCount = sessionsJson.RootElement
+            .EnumerateArray()
+            .Count(session => session.GetProperty("isActive").GetBoolean());
+        Assert.Equal(1, activeCount);
+    }
+
+    [Fact]
     public async Task NewStaffLogin_ClosesPreviousSession()
     {
         var first = await CreateAdminClientAsync();
@@ -118,5 +208,22 @@ public sealed class SessionTests : IdentityTestBase
 
         using var secondMe = await second.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.OK, secondMe.StatusCode);
+    }
+
+    private async Task<Guid> ActiveSessionIdAsync(string username)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT id FROM user_sessions
+            WHERE revoked_at_utc IS NULL
+              AND user_id = (SELECT id FROM users WHERE username = @username)
+            ORDER BY created_at_utc DESC
+            LIMIT 1
+            """,
+            connection);
+        command.Parameters.AddWithValue("username", username);
+        return (Guid)(await command.ExecuteScalarAsync())!;
     }
 }
