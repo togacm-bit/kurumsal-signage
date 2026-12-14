@@ -8,11 +8,15 @@
 - The whole suite runs inside `scripts/check` — one command, everywhere.
 
 ## Frameworks & layout
-<!-- Test framework(s), where tests live, naming pattern. -->
+- **Backend Birim Testleri:** `xUnit` + `FluentAssertions` (`backend/tests/Unit/`), `[fast]` profilinde çalışır (`Category!=Integration`).
+- **Backend Entegrasyon Testleri:** `WebApplicationFactory` + Docker PostgreSQL / Testcontainers (`backend/tests/Integration/`), `full` profilinde çalışır (`Category=Integration`).
+- **Frontend Bileşen Testleri:** `Vitest` + `React Testing Library` (`frontend/src/**/*.test.tsx`), `[fast]` profilinde çalışır (`vitest run` ile tek seferlik).
+- **Deterministik Test Modu:** Testlerde `TimeProvider` ile sabit saat (`Europe/Istanbul` zaman dilimi), sabit locale (`tr-TR`), sabit seed ve CSS `prefers-reduced-motion: reduce` / animasyon kapalı bayrağı kullanılır.
 
 ## What must be tested
-<!-- e.g. every business rule (BR-n), every boundary/forbidden dependency; the e2e journeys and
-     budget, if the project has e2e at all (Test layers). -->
+- Tüm iş kuralları (`BR-1`…`BR-7`), domain değişmezleri (özellikle `Görüntüleyici` mutasyon reddi, `ConsentLog` / `AuditLog` append-only davranışı, `Kazasız Gün Sayacı` hesaplaması) ve yasak bağımlılık kuralları.
+- UI kabul kriterleri bileşen testleriyle kanıtlanır (signage yatay/dikey yerleşim, mobil katılımcı soru yanıtlama, KVKK onay akışı).
+- İlk etapta E2E testi yoktur; ileride yalnızca 1-2 kritik yolculuk için bütçeli Playwright duman testi eklenebilir.
 
 ## Test layers
 1. **The cheapest test that proves the criterion.** Unit first, then component or integration
