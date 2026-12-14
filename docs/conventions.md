@@ -34,7 +34,7 @@
 - Windows ortamında PowerShell yürütme ilkesi `npm.ps1`'i engelleyebilir — komutlarda `npm.cmd` kullanın — from bootstrap
 - SignalR bağlantısı fabrika ağında kesilip yeniden bağlandığında istemci aktif slayt/soru durumunu sunucudan yeniden çekmelidir (`state resync`) — from bootstrap
 - 7/24 açık kalan signage ekranlarında video/slayt geçişlerinde medya nesneleri ve zamanlayıcılar temizlenmezse tarayıcı belleği şişer — from bootstrap
-- Kullanıcı adı normalizasyonunda kültüre duyarlı `ToLower()` kullanmayın: Türkçe `I` harfi `ı` üretirken PostgreSQL `lower()` `i` üretir. `ToLowerInvariant` kullanın (veritabanında `lower(username)` unique index ve check constraint vardır).
+- Kullanıcı adı normalizasyonunda kültüre duyarlı `ToLower()` kullanmayın: Türkçe `I` harfi `ı` üretirken PostgreSQL `lower()` `i` üretir. `ToLowerInvariant` kullanın (veritabanında `username` üzerinde unique index ve `username = lower(username)` check constraint vardır).
 
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
