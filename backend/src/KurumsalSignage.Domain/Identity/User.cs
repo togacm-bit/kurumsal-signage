@@ -66,29 +66,6 @@ public sealed class User
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEndUtc is not null && LockoutEndUtc > now;
 
-    public void ClearExpiredLockout(DateTimeOffset now)
-    {
-        if (LockoutEndUtc is null || LockoutEndUtc > now)
-        {
-            return;
-        }
-
-        LockoutEndUtc = null;
-        AccessFailedCount = 0;
-    }
-
-    public void RegisterFailedLogin(DateTimeOffset now, int threshold, TimeSpan lockoutFor)
-    {
-        AccessFailedCount++;
-        LockoutEndUtc = AccessFailedCount >= threshold ? now + lockoutFor : null;
-    }
-
-    public void RegisterSuccessfulLogin()
-    {
-        AccessFailedCount = 0;
-        LockoutEndUtc = null;
-    }
-
     public void ChangePassword(string passwordHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);

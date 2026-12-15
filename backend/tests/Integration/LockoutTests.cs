@@ -1,5 +1,6 @@
 using System.Net;
 using KurumsalSignage.IntegrationTests.Fixtures;
+using Npgsql;
 
 namespace KurumsalSignage.IntegrationTests;
 
@@ -90,6 +91,31 @@ public sealed class LockoutTests : IdentityTestBase
         Assert.Equal(
             wrongJson.RootElement.GetProperty("title").GetString(),
             lockedJson.RootElement.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task FailedLoginAfterLockoutExpiry_CountsTheAttemptAsOne()
+    {
+        var client = await CreateClientAndWaitAsync();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var failed = await SignageApiFactory.LoginAsync(client, "admin", "wrong-password");
+            Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+        }
+
+        Clock.Advance(TimeSpan.FromMinutes(16));
+
+        using var afterExpiry = await SignageApiFactory.LoginAsync(client, "admin", "wrong-password");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterExpiry.StatusCode);
+
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT access_failed_count FROM users WHERE username = @username",
+            connection);
+        command.Parameters.AddWithValue("username", SignageApiFactory.AdminUsername);
+        Assert.Equal(1, (int)(await command.ExecuteScalarAsync())!);
     }
 
     [Fact]
