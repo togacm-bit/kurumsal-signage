@@ -23,7 +23,11 @@ public abstract class IdentityTestBase : IAsyncLifetime
         Factory = CreateFactory();
     }
 
-    public virtual async Task DisposeAsync() => await Factory.DisposeAsync();
+    public virtual async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+        await Postgres.DropDatabaseAsync(ConnectionString);
+    }
 
     protected virtual SignageApiFactory CreateFactory() => new(ConnectionString);
 
