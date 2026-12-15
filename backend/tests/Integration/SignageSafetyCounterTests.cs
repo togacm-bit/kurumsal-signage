@@ -142,19 +142,31 @@ public sealed class SignageSafetyCounterTests : IdentityTestBase
         Assert.Equal(HttpStatusCode.OK, screen.StatusCode);
     }
 
-    [Fact]
-    public async Task AccidentManagement_OnlySafetyCounterRoles_CanAddAndList()
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.SafetySpecialist)]
+    public async Task AccidentManagement_OnlySafetyCounterRoles_CanAddAndList(UserRole managerRole)
     {
         var admin = await CreateAdminClientAtFixedTimeAsync();
+        HttpClient manager;
+        if (managerRole == UserRole.Admin)
+        {
+            manager = admin;
+        }
+        else
+        {
+            var (client, _) = await CreateActiveUserAsync(admin, $"accident-manager-{managerRole}", managerRole);
+            manager = client;
+        }
 
-        using var safety = await PostAsync(admin, "/api/signage/accidents", new
+        using var safety = await PostAsync(manager, "/api/signage/accidents", new
         {
             date = "2026-12-10",
             description = "Kayma sonucu düşme"
         });
         Assert.Equal(HttpStatusCode.Created, safety.StatusCode);
 
-        using var list = await admin.GetAsync("/api/signage/accidents");
+        using var list = await manager.GetAsync("/api/signage/accidents");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         using var listJson = await ReadJsonAsync(list);
         Assert.Equal(1, listJson.RootElement.GetArrayLength());
