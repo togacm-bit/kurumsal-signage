@@ -65,6 +65,12 @@ public abstract class IdentityTestBase : IAsyncLifetime
         return await SignageApiFactory.SendJsonAsync(client, HttpMethod.Patch, url, body, token);
     }
 
+    protected async Task<HttpResponseMessage> PutAsync(HttpClient client, string url, object body)
+    {
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(client);
+        return await SignageApiFactory.SendJsonAsync(client, HttpMethod.Put, url, body, token);
+    }
+
     protected async Task<HttpResponseMessage> PostWithoutBodyAsync(HttpClient client, string url)
     {
         var token = await SignageApiFactory.GetAntiforgeryTokenAsync(client);
