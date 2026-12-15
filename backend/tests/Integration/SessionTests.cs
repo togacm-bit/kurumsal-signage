@@ -170,6 +170,22 @@ public sealed class SessionTests : IdentityTestBase
             result.Dispose();
         }
 
+        // The race is only proven here: count the server-side sessions directly, right after the
+        // concurrent logins and before change-password revokes anything.
+        await using (var connection = new NpgsqlConnection(ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                """
+                SELECT count(*) FROM user_sessions
+                WHERE revoked_at_utc IS NULL
+                  AND user_id = (SELECT id FROM users WHERE username = @username)
+                """,
+                connection);
+            command.Parameters.AddWithValue("username", SignageApiFactory.AdminUsername);
+            Assert.Equal(1L, (long)(await command.ExecuteScalarAsync())!);
+        }
+
         using var firstCheck = await first.GetAsync("/api/auth/me");
         var active = firstCheck.StatusCode == HttpStatusCode.OK ? first : second;
 
