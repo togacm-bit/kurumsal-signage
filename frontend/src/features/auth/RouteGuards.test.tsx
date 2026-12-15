@@ -23,6 +23,20 @@ const viewer = {
   mustChangePassword: false
 };
 
+const safetySpecialist = {
+  id: '3',
+  username: 'isg',
+  displayName: 'İSG Sorumlusu',
+  role: 'SafetySpecialist',
+  mustChangePassword: false
+};
+
+const screenPayload = {
+  counterConfigured: false,
+  daysWithoutAccident: null,
+  infoText: ''
+};
+
 function renderRoutes(initialPath: string) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -53,6 +67,16 @@ function renderRoutes(initialPath: string) {
               <RequireAuth>
                 <RequireRole roles={['Admin']}>
                   <h1>Kullanıcı yönetimi</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/safety-counter"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Kazasız Gün Sayacı Yönetimi</h1>
                 </RequireRole>
               </RequireAuth>
             }
@@ -185,7 +209,7 @@ describe('route guards', () => {
               mustChangePassword: false
             });
           }
-          return jsonResponse({ status: 'healthy' });
+          return jsonResponse(screenPayload);
         })
       );
 
@@ -199,5 +223,34 @@ describe('route guards', () => {
       expect(await expectations[role]()).toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it('lets a listed role through a multi-role guard and denies others', async () => {
+    // Çok rollü guard'ın pozitif yolu: İSG Sorumlusu /safety-counter içeriğini görür...
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialist = renderRoutes('/safety-counter');
+    expect(
+      await screen.findByRole('heading', { name: 'Kazasız Gün Sayacı Yönetimi' })
+    ).toBeInTheDocument();
+    specialist.unmount();
+
+    // ...Görüntüleyici ise /no-permission'a düşer.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/safety-counter');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
   });
 });
