@@ -1,0 +1,36 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { texts } from '../../shared/texts';
+import { roleLabel, useAuth } from '../auth';
+import { HealthIndicator } from '../health';
+
+export function RoleHomePage() {
+  const { state, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  if (state.kind !== 'authenticated') {
+    return null;
+  }
+
+  async function handleLogout() {
+    await signOut();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem', color: '#111827' }}>
+      <h1>{texts.appTitle}</h1>
+      <p role="status">
+        Hoş geldiniz, <strong>{state.user.displayName}</strong> ({roleLabel(state.user.role)})
+      </p>
+      <HealthIndicator />
+      {state.user.role === 'Admin' && (
+        <p>
+          <Link to="/admin/users">{texts.usersTitle}</Link>
+        </p>
+      )}
+      <button type="button" onClick={handleLogout}>
+        {texts.logoutButton}
+      </button>
+    </main>
+  );
+}

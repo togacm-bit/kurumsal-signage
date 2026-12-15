@@ -1,0 +1,46 @@
+import type { ReactElement } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import type { Role } from '../../shared/api/client';
+import { texts } from '../../shared/texts';
+import { useAuth } from './AuthContext';
+
+export function RequireAuth({ children }: { children: ReactElement }) {
+  const { state } = useAuth();
+  const location = useLocation();
+
+  if (state.kind === 'loading') {
+    return <p role="status">{texts.loading}</p>;
+  }
+
+  if (state.kind === 'expired') {
+    return <Navigate to="/session-expired" replace />;
+  }
+
+  if (state.kind === 'anonymous') {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  if (state.user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+
+  return children;
+}
+
+export function RequireRole({ role, children }: { role: Role; children: ReactElement }) {
+  const { state } = useAuth();
+
+  if (state.kind === 'expired') {
+    return <Navigate to="/session-expired" replace />;
+  }
+
+  if (state.kind !== 'authenticated') {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (state.user.role !== role) {
+    return <Navigate to="/no-permission" replace />;
+  }
+
+  return children;
+}

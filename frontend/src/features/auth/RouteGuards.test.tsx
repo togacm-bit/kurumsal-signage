@@ -1,0 +1,189 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NoPermissionPage, SessionExpiredPage } from '../errors';
+import { RoleHomePage } from '../home';
+import { AuthProvider } from './AuthContext';
+import { LoginPage } from './LoginPage';
+import { RequireAuth, RequireRole } from './RequireAuth';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
+const viewer = {
+  id: '2',
+  username: 'viewer',
+  displayName: 'Ekran',
+  role: 'Viewer',
+  mustChangePassword: false
+};
+
+function renderRoutes(initialPath: string) {
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <RoleHomePage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/no-permission" element={<NoPermissionPage />} />
+          <Route path="/session-expired" element={<SessionExpiredPage />} />
+          <Route
+            path="/admin/users"
+            element={
+              <RequireAuth>
+                <RequireRole role="Admin">
+                  <h1>Kullanıcı yönetimi</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
+
+describe('route guards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    window.localStorage.removeItem('ks.hadSession');
+  });
+
+  it('redirects anonymous users and shows Turkish no-permission', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 401)));
+    const first = renderRoutes('/');
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+    renderRoutes('/admin/users');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('shows Turkish session-expired and returns to login', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+    expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Giriş sayfasına dön' })).toHaveAttribute('href', '/login');
+  });
+
+  it('shows the expired state for an explicit session_expired 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return jsonResponse({ title: 'Oturum sona erdi', code: 'session_expired' }, 401);
+        }
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
+  });
+
+  it('shows the expired state when a marker exists and /me returns 401', async () => {
+    window.localStorage.setItem('ks.hadSession', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse({ title: '' }, 401);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
+  });
+
+  it('does not show the expired state when /me fails with a server error', async () => {
+    window.localStorage.setItem('ks.hadSession', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse({ title: '' }, 500);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Oturumunuz sona erdi' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('redirects each role to its home after login', async () => {
+    for (const role of ['Admin', 'Viewer'] as const) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.endsWith('/api/auth/me')) return jsonResponse({}, 401);
+          if (url.endsWith('/api/auth/antiforgery')) return jsonResponse({ token: 'token' });
+          if (url.endsWith('/api/auth/login')) {
+            return jsonResponse({
+              user: {
+                id: '1',
+                username: role.toLowerCase(),
+                displayName: role,
+                role,
+                mustChangePassword: false
+              },
+              mustChangePassword: false
+            });
+          }
+          return jsonResponse({ status: 'healthy' });
+        })
+      );
+
+      const view = renderRoutes('/login');
+      fireEvent.change(await screen.findByLabelText('Kullanıcı adı'), {
+        target: { value: role }
+      });
+      fireEvent.change(screen.getByLabelText('Parola'), { target: { value: 'password-123' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
+        })
+      ).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+});
