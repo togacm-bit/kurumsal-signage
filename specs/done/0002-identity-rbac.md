@@ -1,6 +1,6 @@
 # Spec 0002 — identity-rbac
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -51,24 +51,24 @@ Yönetici, tesisin kendi sunucusunda çalışan sistemde yerel kullanıcı adı 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Doğru kullanıcı adı ve parolayla giriş yapan kullanıcı, rolüne uygun ana ekrana yönlendirilir.
-- [ ] AC-2 — Hatalı kullanıcı adı ve hatalı parola aynı Türkçe hata mesajını üretir; mesaj kullanıcı adının varlığını sızdırmaz.
-- [ ] AC-3 — Art arda 5 hatalı denemeden sonra hesap 15 dakika kilitlenir; kilit süresince doğru parola reddedilir; süre dolunca giriş başarılı olur ve sayaç sıfırlanır.
-- [ ] AC-4 — Parolalar geri döndürülemez biçimde saklanır; depoda veya yanıtta düz metin parola bulunmaz; 8 karakterden kısa parola Türkçe hatayla reddedilir.
-- [ ] AC-5 — İlk `Yönetici` yapılandırmadan oluşur; ilk girişte parola değişikliği zorunludur ve değiştirilene kadar diğer işlemler engellenir; yapılandırma yoksa uygulama Türkçe açık hatayla başlamaz.
-- [ ] AC-6 — Yalnızca `Yönetici` kullanıcı oluşturabilir, rol atayabilir, parola sıfırlayabilir ve pasifleştirebilir; diğer roller reddedilir; kullanıcı adı benzersiz, rol dört sabit rolden biri, aksi Türkçe hatayla reddedilir.
-- [ ] AC-7 — Pasifleştirilen kullanıcı giriş yapamaz ve mevcut oturumu anında geçersiz olur.
-- [ ] AC-8 — Rol sınırları sunucuda uygulanır: `Görüntüleyici` hiçbir mutasyon veya soru yanıtı gönderemez; `Katılımcı` yönetim mutasyonu yapamaz; `İSG Sorumlusu` kullanıcı/rol yönetemez; yetkisiz istekler veri sızdırmadan reddedilir.
-- [ ] AC-9 — Personel oturumu 8 saat sonra, görüntüleyici oturumu `Yönetici` iptal edince, katılımcı oturumu eğitim bitince (eğitim yokken 8 saat) sona erer; çıkış oturumu anında geçersiz kılar; personel yeni girişte önceki oturum kapanır.
-- [ ] AC-10 — Giriş yapmamış kullanıcı giriş sayfasına yönlendirilir; yetkisiz kullanıcı Türkçe "yetkiniz yok" durumunu görür; hata ve oturum durumlarında teknik ayrıntı gösterilmez.
+- [x] AC-1 — Doğru kullanıcı adı ve parolayla giriş yapan kullanıcı, rolüne uygun ana ekrana yönlendirilir.
+- [x] AC-2 — Hatalı kullanıcı adı ve hatalı parola aynı Türkçe hata mesajını üretir; mesaj kullanıcı adının varlığını sızdırmaz.
+- [x] AC-3 — Art arda 5 hatalı denemeden sonra hesap 15 dakika kilitlenir; kilit süresince doğru parola reddedilir; süre dolunca giriş başarılı olur ve sayaç sıfırlanır.
+- [x] AC-4 — Parolalar geri döndürülemez biçimde saklanır; depoda veya yanıtta düz metin parola bulunmaz; 8 karakterden kısa parola Türkçe hatayla reddedilir.
+- [x] AC-5 — İlk `Yönetici` yapılandırmadan oluşur; ilk girişte parola değişikliği zorunludur ve değiştirilene kadar diğer işlemler engellenir; yapılandırma yoksa uygulama Türkçe açık hatayla başlamaz.
+- [x] AC-6 — Yalnızca `Yönetici` kullanıcı oluşturabilir, rol atayabilir, parola sıfırlayabilir ve pasifleştirebilir; diğer roller reddedilir; kullanıcı adı benzersiz, rol dört sabit rolden biri, aksi Türkçe hatayla reddedilir.
+- [x] AC-7 — Pasifleştirilen kullanıcı giriş yapamaz ve mevcut oturumu anında geçersiz olur.
+- [x] AC-8 — Rol sınırları sunucuda uygulanır: `Görüntüleyici` hiçbir mutasyon veya soru yanıtı gönderemez; `Katılımcı` yönetim mutasyonu yapamaz; `İSG Sorumlusu` kullanıcı/rol yönetemez; yetkisiz istekler veri sızdırmadan reddedilir.
+- [x] AC-9 — Personel oturumu 8 saat sonra, görüntüleyici oturumu `Yönetici` iptal edince, katılımcı oturumu eğitim bitince (eğitim yokken 8 saat) sona erer; çıkış oturumu anında geçersiz kılar; personel yeni girişte önceki oturum kapanır.
+- [x] AC-10 — Giriş yapmamış kullanıcı giriş sayfasına yönlendirilir; yetkisiz kullanıcı Türkçe "yetkiniz yok" durumunu görür; hata ve oturum durumlarında teknik ayrıntı gösterilmez.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
