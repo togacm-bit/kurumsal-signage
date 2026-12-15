@@ -58,6 +58,7 @@ describe('route guards', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    window.localStorage.removeItem('ks.hadSession');
   });
 
   it('redirects anonymous users and shows Turkish no-permission', async () => {
@@ -95,6 +96,55 @@ describe('route guards', () => {
 
     expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Giriş sayfasına dön' })).toHaveAttribute('href', '/login');
+  });
+
+  it('shows the expired state for an explicit session_expired 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return jsonResponse({ title: 'Oturum sona erdi', code: 'session_expired' }, 401);
+        }
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
+  });
+
+  it('shows the expired state when a marker exists and /me returns 401', async () => {
+    window.localStorage.setItem('ks.hadSession', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse({ title: '' }, 401);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })).toBeInTheDocument();
+  });
+
+  it('does not show the expired state when /me fails with a server error', async () => {
+    window.localStorage.setItem('ks.hadSession', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse({ title: '' }, 500);
+        return jsonResponse({ status: 'healthy' });
+      })
+    );
+
+    renderRoutes('/');
+
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Oturumunuz sona erdi' })
+    ).not.toBeInTheDocument();
   });
 
   it('redirects each role to its home after login', async () => {

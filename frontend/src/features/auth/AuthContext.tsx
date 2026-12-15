@@ -68,17 +68,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (epoch !== requestEpoch.current) {
         return;
       }
+      rememberSession(true);
       setState({ kind: 'authenticated', user });
     } catch (error) {
       if (epoch !== requestEpoch.current) {
         return;
       }
-      // A rejected session cookie says so explicitly; a cookie the browser already dropped is
-      // recognized from the marker set at sign-in. Either way the user sees the expired state.
-      const expired =
-        (error instanceof ApiError && error.code === 'session_expired') || hadSession();
-      if (expired) {
-        rememberSession(false);
+      // Only a rejected session cookie (401) means the session expired: the explicit code, or a
+      // cookie the browser already dropped, recognized from the marker set at sign-in. A 500,
+      // a 503 or a network failure is not an expiry: the user is simply not authenticated.
+      let expired = false;
+      if (error instanceof ApiError && error.status === 401) {
+        expired = error.code === 'session_expired' || hadSession();
+        if (expired) {
+          rememberSession(false);
+        }
       }
       setState({ kind: expired ? 'expired' : 'anonymous' });
     }
