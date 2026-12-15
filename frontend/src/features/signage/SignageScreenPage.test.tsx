@@ -56,6 +56,15 @@ describe('SignageScreenPage', () => {
     expect(screen.getByTestId('screen-clock')).toHaveTextContent('13:30');
   });
 
+  it('shows the loading state while the screen data is being fetched', () => {
+    // Yanıt gelmeden önce: açık yükleme durumu (plan 0003, I-2 — spec'in listelediği state).
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+
+    render(<SignageScreenPage />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
+  });
+
   it('shows the unconfigured state when the counter is not set up', async () => {
     vi.stubGlobal(
       'fetch',
