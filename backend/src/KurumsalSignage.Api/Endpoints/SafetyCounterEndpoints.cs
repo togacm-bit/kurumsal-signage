@@ -61,6 +61,16 @@ public static class SafetyCounterEndpoints
             })
             .AddEndpointFilter<AntiforgeryEndpointFilter>();
 
+        signage.MapGet("/settings", async (
+                HttpContext httpContext,
+                SafetyCounterService safetyCounter) =>
+            {
+                var result = await safetyCounter.GetSettingsAsync(
+                    Actor(httpContext), httpContext.RequestAborted);
+
+                return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
+            });
+
         signage.MapPut("/settings", async (
                 UpdateSignageSettingsRequest request,
                 HttpContext httpContext,

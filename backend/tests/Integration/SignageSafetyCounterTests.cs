@@ -256,6 +256,29 @@ public sealed class SignageSafetyCounterTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task Settings_GetReturnsCurrentValues_ForManagerRolesOnly()
+    {
+        var admin = await CreateAdminClientAtFixedTimeAsync();
+
+        using var update = await PutAsync(admin, "/api/signage/settings", new
+        {
+            counterStartDate = "2026-12-01",
+            infoText = "Mevcut duyuru"
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        using var get = await admin.GetAsync("/api/signage/settings");
+        Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+        using var json = await ReadJsonAsync(get);
+        Assert.Equal("2026-12-01", json.RootElement.GetProperty("counterStartDate").GetString());
+        Assert.Equal("Mevcut duyuru", json.RootElement.GetProperty("infoText").GetString());
+
+        var (viewer, _) = await CreateActiveUserAsync(admin, "settings-viewer", UserRole.Viewer);
+        using var viewerGet = await viewer.GetAsync("/api/signage/settings");
+        Assert.Equal(HttpStatusCode.Forbidden, viewerGet.StatusCode);
+    }
+
+    [Fact]
     public async Task Settings_InfoTextEditableBySafetySpecialist_EmptyTextIsValid()
     {
         var admin = await CreateAdminClientAtFixedTimeAsync();

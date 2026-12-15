@@ -193,6 +193,10 @@ export function addAccident(input: {
   return apiRequest<AccidentSummary>('/api/signage/accidents', { method: 'POST', body: input });
 }
 
+export function getSignageSettings(): Promise<SignageSettingsState> {
+  return apiRequest<SignageSettingsState>('/api/signage/settings');
+}
+
 export function updateSignageSettings(input: {
   counterStartDate?: string | null;
   infoText: string;

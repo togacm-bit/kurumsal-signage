@@ -51,7 +51,7 @@ function renderRoutes(initialPath: string) {
             path="/admin/users"
             element={
               <RequireAuth>
-                <RequireRole role="Admin">
+                <RequireRole roles={['Admin']}>
                   <h1>Kullanıcı yönetimi</h1>
                 </RequireRole>
               </RequireAuth>

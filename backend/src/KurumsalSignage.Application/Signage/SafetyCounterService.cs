@@ -47,6 +47,20 @@ public sealed class SafetyCounterService
         return ServiceResult<SignageScreenState>.Success(state);
     }
 
+    public async Task<ServiceResult<SignageSettingsState>> GetSettingsAsync(
+        UserRole actorRole,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<SignageSettingsState>.Failure(SignageErrors.Forbidden());
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        return ServiceResult<SignageSettingsState>.Success(
+            new SignageSettingsState(settings?.CounterStartDate, settings?.InfoText ?? string.Empty));
+    }
+
     public async Task<ServiceResult<IReadOnlyList<AccidentSummary>>> ListAccidentsAsync(
         UserRole actorRole,
         CancellationToken cancellationToken)
