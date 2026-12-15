@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NoPermissionPage, SessionExpiredPage } from '../errors';
 import { RoleHomePage } from '../home';
+import { SignageScreenPage } from '../signage';
 import { AuthProvider } from './AuthContext';
 import { LoginPage } from './LoginPage';
 import { RequireAuth, RequireRole } from './RequireAuth';
@@ -33,6 +34,14 @@ function renderRoutes(initialPath: string) {
             element={
               <RequireAuth>
                 <RoleHomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/screen"
+            element={
+              <RequireAuth>
+                <SignageScreenPage />
               </RequireAuth>
             }
           />
@@ -148,6 +157,15 @@ describe('route guards', () => {
   });
 
   it('redirects each role to its home after login', async () => {
+    // Admin rol evine (RoleHomePage), Görüntüleyici signage ekranına (/screen) yönelir.
+    const expectations: Record<string, () => Promise<HTMLElement>> = {
+      Admin: async () =>
+        screen.findByRole('heading', {
+          name: 'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
+        }),
+      Viewer: async () => screen.findByText('Sayaç yapılandırılmadı')
+    };
+
     for (const role of ['Admin', 'Viewer'] as const) {
       vi.stubGlobal(
         'fetch',
@@ -178,11 +196,7 @@ describe('route guards', () => {
       fireEvent.change(screen.getByLabelText('Parola'), { target: { value: 'password-123' } });
       fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
 
-      expect(
-        await screen.findByRole('heading', {
-          name: 'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
-        })
-      ).toBeInTheDocument();
+      expect(await expectations[role]()).toBeInTheDocument();
       view.unmount();
     }
   });

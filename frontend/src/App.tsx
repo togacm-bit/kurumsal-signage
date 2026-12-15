@@ -9,6 +9,7 @@ import {
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
+import { SignageScreenPage } from './features/signage';
 import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
@@ -32,6 +33,14 @@ export function App() {
             element={
               <RequireAuth>
                 <RoleHomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/screen"
+            element={
+              <RequireAuth>
+                <SignageScreenPage />
               </RequireAuth>
             }
           />

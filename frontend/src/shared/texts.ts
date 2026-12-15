@@ -36,5 +36,20 @@ export const texts = {
   roleSafetySpecialist: 'İSG Sorumlusu',
   roleViewer: 'Görüntüleyici',
   roleParticipant: 'Katılımcı',
-  requestFailed: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+  requestFailed: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+  signageScreenTitle: 'Signage Ekranı',
+  signageDaysWithoutAccident: 'Kazasız Gün',
+  signageCounterUnconfigured: 'Sayaç yapılandırılmadı',
+  signageClockLabel: 'Saat',
+  signageLoadError: 'Ekran bilgileri alınamadı, yeniden deneniyor.',
+  safetyCounterTitle: 'Kazasız Gün Sayacı Yönetimi',
+  safetyCounterSubtitle: 'Kaza kaydı ekleyin, başlangıç gününü ve ekran bilgi metnini düzenleyin.',
+  accidentDate: 'Kaza tarihi',
+  accidentDescription: 'Açıklama (isteğe bağlı)',
+  addAccident: 'Kaza kaydı ekle',
+  accidentsTitle: 'Kaza kayıtları',
+  counterStartDate: 'Başlangıç günü',
+  infoText: 'Ekran bilgi metni',
+  saveSettings: 'Ayarları kaydet',
+  noAccidents: 'Henüz kaza kaydı yok.'
 } as const;
