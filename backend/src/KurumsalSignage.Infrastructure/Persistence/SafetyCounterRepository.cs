@@ -13,6 +13,8 @@ public sealed class SafetyCounterRepository : ISafetyCounterRepository
     public Task<SignageSettings?> FindSettingsAsync(CancellationToken cancellationToken) =>
         _db.SignageSettings.FirstOrDefaultAsync(settings => settings.Id == SignageSettings.SingletonId, cancellationToken);
 
+    public void AddSettings(SignageSettings settings) => _db.SignageSettings.Add(settings);
+
     public Task AddAccidentAsync(AccidentRecord record, CancellationToken cancellationToken) =>
         _db.AccidentRecords.AddAsync(record, cancellationToken).AsTask();
 

@@ -6,6 +6,8 @@ public interface ISafetyCounterRepository
 {
     Task<SignageSettings?> FindSettingsAsync(CancellationToken cancellationToken);
 
+    void AddSettings(SignageSettings settings);
+
     Task AddAccidentAsync(AccidentRecord record, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AccidentRecord>> ListAccidentsAsync(CancellationToken cancellationToken);
