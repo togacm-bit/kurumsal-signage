@@ -1,3 +1,4 @@
+using System.Globalization;
 using KurumsalSignage.Api.Auth;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Signage;
@@ -108,7 +109,12 @@ public static class SafetyCounterEndpoints
             : UserRole.Participant;
 
     private static bool TryParseDate(string value, out DateOnly date) =>
-        DateOnly.TryParse(value, out date);
+        DateOnly.TryParseExact(
+            value,
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out date);
 
     private static IResult MapError(ServiceError error) => error.Code switch
     {
