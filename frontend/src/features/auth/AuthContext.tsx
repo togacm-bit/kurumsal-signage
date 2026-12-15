@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode
 } from 'react';
@@ -56,12 +57,22 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ kind: 'loading' });
   const navigate = useNavigate();
+  // Every /me request carries an epoch; a later sign-in moves it on so a response that was
+  // already in flight can no longer overwrite the state the sign-in just set.
+  const requestEpoch = useRef(0);
 
   const load = useCallback(async () => {
+    const epoch = ++requestEpoch.current;
     try {
       const user = await fetchCurrentUser();
+      if (epoch !== requestEpoch.current) {
+        return;
+      }
       setState({ kind: 'authenticated', user });
     } catch (error) {
+      if (epoch !== requestEpoch.current) {
+        return;
+      }
       // A rejected session cookie says so explicitly; a cookie the browser already dropped is
       // recognized from the marker set at sign-in. Either way the user sees the expired state.
       const expired =
@@ -89,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (username: string, password: string) => {
     const result = await loginRequest(username, password);
+    requestEpoch.current += 1;
     rememberSession(true);
     setState({ kind: 'authenticated', user: result.user });
     return result;
