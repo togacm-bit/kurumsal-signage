@@ -13,11 +13,14 @@ public sealed class SignageSettings
     {
     }
 
-    private SignageSettings(DateOnly? counterStartDate, string infoText)
+    private SignageSettings(Guid id, DateOnly? counterStartDate, string infoText)
     {
+        Id = id;
         CounterStartDate = counterStartDate;
         InfoText = infoText;
     }
+
+    public Guid Id { get; private set; }
 
     /// <summary>Kaza kaydı yokken sayacın saymaya başladığı gün; null = sayaç yapılandırılmadı.</summary>
     public DateOnly? CounterStartDate { get; private set; }
@@ -36,7 +39,7 @@ public sealed class SignageSettings
             throw new ArgumentException($"Bilgi metni en fazla {InfoTextMaxLength} karakter olabilir.", nameof(infoText));
         }
 
-        return new SignageSettings(counterStartDate, infoText);
+        return new SignageSettings(SingletonId, counterStartDate, infoText);
     }
 
     public void Update(DateOnly? counterStartDate, string infoText)
