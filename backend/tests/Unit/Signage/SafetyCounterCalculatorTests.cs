@@ -53,9 +53,8 @@ public sealed class SafetyCounterCalculatorTests
     }
 
     [Fact]
-    public void DaysSinceLastAccident_IndependentOfServerTimeZone()
+    public void DaysSinceLastAccident_CountsAcrossMonthBoundary()
     {
-        // Hesap UTC anından fabrika takvimine yapılır; sunucu TZ'si değişse de sonuç aynıdır.
         var lastAccident = new DateOnly(2026, 10, 31);
 
         var days = SafetyCounterCalculator.DaysSinceLastAccident(lastAccident, null, Now);
