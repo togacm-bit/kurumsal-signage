@@ -130,4 +130,20 @@ describe('SignageScreenPage', () => {
     });
     expect(screen.getByTestId('days-without-accident')).toHaveTextContent('43');
   });
+
+  it('stops polling when the screen is unmounted', async () => {
+    // Unmount sonrası interval temizlenir; ilerleyen zaman artık fetch tetiklemez
+    // (plan 0003, I-3 — 7/24 açık ekranda bellek/fetch şişmesi, plan I-6).
+    const fetchMock = stubScreenFetch();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = render(<SignageScreenPage />);
+    expect(await screen.findByTestId('days-without-accident')).toHaveTextContent('42');
+    view.unmount();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
