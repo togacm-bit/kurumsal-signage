@@ -69,6 +69,16 @@ public sealed class SignageWeatherTests : IdentityTestBase
     }
 
     [Fact]
+    public void WeatherHttpClient_HasTenSecondTimeout()
+    {
+        var httpClientFactory = Factory.Services.GetRequiredService<IHttpClientFactory>();
+
+        using var client = httpClientFactory.CreateClient(OpenMeteoWeatherProvider.ClientName);
+
+        Assert.Equal(TimeSpan.FromSeconds(10), client.Timeout);
+    }
+
+    [Fact]
     public async Task ScreenEndpoint_DoesNotWaitForUpstreamFetch()
     {
         Clock.Set(Now);
