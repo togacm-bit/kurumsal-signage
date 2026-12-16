@@ -132,6 +132,7 @@ public sealed class WeatherRefreshTests
         var provider = new TestWeatherProvider();
         provider.Enqueue(new WeatherReading("Açık", 20));
         provider.EnqueueFailure(new TaskCanceledException("timeout", new TimeoutException()));
+        provider.Enqueue((WeatherReading?)null);
         provider.Enqueue(new WeatherReading("Yağmurlu", 14));
         var clock = FixedClock();
         var cache = new WeatherCache(clock);
@@ -150,7 +151,7 @@ public sealed class WeatherRefreshTests
         await loop.RunAsync((_, cancellationToken) =>
         {
             seenAfterEachRefresh.Add(cache.GetCurrent()?.Description);
-            if (seenAfterEachRefresh.Count >= 3)
+            if (seenAfterEachRefresh.Count >= 4)
             {
                 cts.Cancel();
                 return Task.FromCanceled(cancellationToken);
@@ -159,8 +160,8 @@ public sealed class WeatherRefreshTests
             return Task.CompletedTask;
         }, cts.Token);
 
-        Assert.Equal(3, provider.CallCount);
-        Assert.Equal(new string?[] { "Açık", "Açık", "Yağmurlu" }, seenAfterEachRefresh);
+        Assert.Equal(4, provider.CallCount);
+        Assert.Equal(new string?[] { "Açık", "Açık", "Açık", "Yağmurlu" }, seenAfterEachRefresh);
         Assert.Equal("Yağmurlu", cache.GetCurrent()!.Description);
         Assert.Equal(14, cache.GetCurrent()!.TemperatureC);
     }
