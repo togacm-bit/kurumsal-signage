@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NoPermissionPage, SessionExpiredPage } from '../errors';
 import { RoleHomePage } from '../home';
+import { SignageScreenPage } from '../signage';
 import { AuthProvider } from './AuthContext';
 import { LoginPage } from './LoginPage';
 import { RequireAuth, RequireRole } from './RequireAuth';
@@ -22,6 +23,20 @@ const viewer = {
   mustChangePassword: false
 };
 
+const safetySpecialist = {
+  id: '3',
+  username: 'isg',
+  displayName: 'İSG Sorumlusu',
+  role: 'SafetySpecialist',
+  mustChangePassword: false
+};
+
+const screenPayload = {
+  counterConfigured: false,
+  daysWithoutAccident: null,
+  infoText: ''
+};
+
 function renderRoutes(initialPath: string) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -36,14 +51,32 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/screen"
+            element={
+              <RequireAuth>
+                <SignageScreenPage />
+              </RequireAuth>
+            }
+          />
           <Route path="/no-permission" element={<NoPermissionPage />} />
           <Route path="/session-expired" element={<SessionExpiredPage />} />
           <Route
             path="/admin/users"
             element={
               <RequireAuth>
-                <RequireRole role="Admin">
+                <RequireRole roles={['Admin']}>
                   <h1>Kullanıcı yönetimi</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/safety-counter"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Kazasız Gün Sayacı Yönetimi</h1>
                 </RequireRole>
               </RequireAuth>
             }
@@ -148,6 +181,15 @@ describe('route guards', () => {
   });
 
   it('redirects each role to its home after login', async () => {
+    // Admin rol evine (RoleHomePage), Görüntüleyici signage ekranına (/screen) yönelir.
+    const expectations: Record<string, () => Promise<HTMLElement>> = {
+      Admin: async () =>
+        screen.findByRole('heading', {
+          name: 'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
+        }),
+      Viewer: async () => screen.findByText('Sayaç yapılandırılmadı')
+    };
+
     for (const role of ['Admin', 'Viewer'] as const) {
       vi.stubGlobal(
         'fetch',
@@ -167,7 +209,7 @@ describe('route guards', () => {
               mustChangePassword: false
             });
           }
-          return jsonResponse({ status: 'healthy' });
+          return jsonResponse(screenPayload);
         })
       );
 
@@ -178,12 +220,37 @@ describe('route guards', () => {
       fireEvent.change(screen.getByLabelText('Parola'), { target: { value: 'password-123' } });
       fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
 
-      expect(
-        await screen.findByRole('heading', {
-          name: 'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
-        })
-      ).toBeInTheDocument();
+      expect(await expectations[role]()).toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it('lets a listed role through a multi-role guard and denies others', async () => {
+    // Çok rollü guard'ın pozitif yolu: İSG Sorumlusu /safety-counter içeriğini görür...
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialist = renderRoutes('/safety-counter');
+    expect(
+      await screen.findByRole('heading', { name: 'Kazasız Gün Sayacı Yönetimi' })
+    ).toBeInTheDocument();
+    specialist.unmount();
+
+    // ...Görüntüleyici ise /no-permission'a düşer.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/safety-counter');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
   });
 });

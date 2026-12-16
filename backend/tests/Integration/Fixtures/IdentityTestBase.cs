@@ -23,7 +23,11 @@ public abstract class IdentityTestBase : IAsyncLifetime
         Factory = CreateFactory();
     }
 
-    public virtual async Task DisposeAsync() => await Factory.DisposeAsync();
+    public virtual async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+        await Postgres.DropDatabaseAsync(ConnectionString);
+    }
 
     protected virtual SignageApiFactory CreateFactory() => new(ConnectionString);
 
@@ -63,6 +67,12 @@ public abstract class IdentityTestBase : IAsyncLifetime
     {
         var token = await SignageApiFactory.GetAntiforgeryTokenAsync(client);
         return await SignageApiFactory.SendJsonAsync(client, HttpMethod.Patch, url, body, token);
+    }
+
+    protected async Task<HttpResponseMessage> PutAsync(HttpClient client, string url, object body)
+    {
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(client);
+        return await SignageApiFactory.SendJsonAsync(client, HttpMethod.Put, url, body, token);
     }
 
     protected async Task<HttpResponseMessage> PostWithoutBodyAsync(HttpClient client, string url)

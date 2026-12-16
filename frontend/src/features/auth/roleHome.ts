@@ -14,6 +14,6 @@ export function roleLabel(role: Role): string {
   }
 }
 
-export function roleHomePath(_role: Role): string {
-  return '/';
+export function roleHomePath(role: Role): string {
+  return role === 'Viewer' ? '/screen' : '/';
 }

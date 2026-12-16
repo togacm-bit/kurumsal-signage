@@ -159,3 +159,50 @@ export function changeUserRole(userId: string, role: Role): Promise<UserSummary>
     body: { role }
   });
 }
+
+export interface SignageScreenState {
+  counterConfigured: boolean;
+  daysWithoutAccident: number | null;
+  infoText: string;
+}
+
+export interface AccidentSummary {
+  id: string;
+  date: string;
+  description: string | null;
+  recordedAtUtc: string;
+}
+
+export interface SignageSettingsState {
+  counterStartDate: string | null;
+  infoText: string;
+}
+
+export function fetchSignageScreen(): Promise<SignageScreenState> {
+  return apiRequest<SignageScreenState>('/api/signage/screen');
+}
+
+export function listAccidents(): Promise<AccidentSummary[]> {
+  return apiRequest<AccidentSummary[]>('/api/signage/accidents');
+}
+
+export function addAccident(input: {
+  date: string;
+  description?: string | null;
+}): Promise<AccidentSummary> {
+  return apiRequest<AccidentSummary>('/api/signage/accidents', { method: 'POST', body: input });
+}
+
+export function getSignageSettings(): Promise<SignageSettingsState> {
+  return apiRequest<SignageSettingsState>('/api/signage/settings');
+}
+
+export function updateSignageSettings(input: {
+  counterStartDate?: string | null;
+  infoText: string;
+}): Promise<SignageSettingsState> {
+  return apiRequest<SignageSettingsState>('/api/signage/settings', {
+    method: 'PUT',
+    body: input
+  });
+}

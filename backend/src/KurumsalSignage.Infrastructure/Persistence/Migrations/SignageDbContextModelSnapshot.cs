@@ -123,6 +123,64 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                     b.ToTable("user_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Signage.AccidentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_accident_records");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("ix_accident_records_date");
+
+                    b.ToTable("accident_records", (string)null);
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Signage.SignageSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("CounterStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("counter_start_date");
+
+                    b.Property<string>("InfoText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("info_text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_signage_settings");
+
+                    b.ToTable("signage_settings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-000000000001"),
+                            InfoText = ""
+                        });
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Identity.UserSession", b =>
                 {
                     b.HasOne("KurumsalSignage.Domain.Identity.User", null)

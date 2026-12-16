@@ -27,7 +27,7 @@ export function RequireAuth({ children }: { children: ReactElement }) {
   return children;
 }
 
-export function RequireRole({ role, children }: { role: Role; children: ReactElement }) {
+export function RequireRole({ roles, children }: { roles: Role[]; children: ReactElement }) {
   const { state } = useAuth();
 
   if (state.kind === 'expired') {
@@ -38,7 +38,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactEle
     return <Navigate to="/login" replace />;
   }
 
-  if (state.user.role !== role) {
+  if (!roles.includes(state.user.role)) {
     return <Navigate to="/no-permission" replace />;
   }
 

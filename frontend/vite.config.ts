@@ -12,5 +12,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     globals: true,
+    // Saat testi makine diliminden bağımsız olsun (plan 0003, I-1); kanıt yolu ./scripts/check
+    // frontend-test adımında TZ=UTC'i süreç başında da sabitler.
+    env: { TZ: 'UTC' },
   },
 });

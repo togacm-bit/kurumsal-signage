@@ -7,6 +7,8 @@ using KurumsalSignage.Api.Startup;
 using KurumsalSignage.Application.Health;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Identity.Abstractions;
+using KurumsalSignage.Application.Signage;
+using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
 using KurumsalSignage.Infrastructure.Persistence;
@@ -33,6 +35,8 @@ builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<IdentitySeeder>();
+builder.Services.AddScoped<ISafetyCounterRepository, SafetyCounterRepository>();
+builder.Services.AddScoped<SafetyCounterService>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
 builder.Services
@@ -123,6 +127,7 @@ app.MapGet("/api/health", async (IHealthCheckService healthCheckService, Cancell
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapSafetyCounterEndpoints();
 
 app.Run();
 

@@ -1,0 +1,158 @@
+using KurumsalSignage.Application.Identity;
+using KurumsalSignage.Application.Signage.Abstractions;
+using KurumsalSignage.Domain.Identity;
+using KurumsalSignage.Domain.Signage;
+
+namespace KurumsalSignage.Application.Signage;
+
+/// <summary>
+/// Kazasız gün sayacı ve signage ayarlarının uygulama servisi (spec 0003). Yetki kapısı burada,
+/// servis düzeyinde zorlanır: mutasyonlar <see cref="Permission.ManageSafetyCounter"/>, ekran
+/// payload'u <see cref="Permission.ViewContent"/> ister (plan 0003, 4. adım).
+/// </summary>
+public sealed class SafetyCounterService
+{
+    private readonly ISafetyCounterRepository _repository;
+    private readonly TimeProvider _clock;
+
+    public SafetyCounterService(ISafetyCounterRepository repository, TimeProvider clock)
+    {
+        _repository = repository;
+        _clock = clock;
+    }
+
+    public async Task<ServiceResult<SignageScreenState>> GetScreenStateAsync(
+        UserRole actorRole,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ViewContent))
+        {
+            return ServiceResult<SignageScreenState>.Failure(SignageErrors.Forbidden());
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        var lastAccident = await _repository.FindLastAccidentDateAsync(cancellationToken);
+        var now = _clock.GetUtcNow();
+
+        var days = SafetyCounterCalculator.DaysSinceLastAccident(
+            lastAccident,
+            settings?.CounterStartDate,
+            now);
+
+        var state = new SignageScreenState(
+            CounterConfigured: days is not null,
+            DaysWithoutAccident: days,
+            InfoText: settings?.InfoText ?? string.Empty);
+
+        return ServiceResult<SignageScreenState>.Success(state);
+    }
+
+    public async Task<ServiceResult<SignageSettingsState>> GetSettingsAsync(
+        UserRole actorRole,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<SignageSettingsState>.Failure(SignageErrors.Forbidden());
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        return ServiceResult<SignageSettingsState>.Success(
+            new SignageSettingsState(settings?.CounterStartDate, settings?.InfoText ?? string.Empty));
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<AccidentSummary>>> ListAccidentsAsync(
+        UserRole actorRole,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<IReadOnlyList<AccidentSummary>>.Failure(SignageErrors.Forbidden());
+        }
+
+        var records = await _repository.ListAccidentsAsync(cancellationToken);
+        var summaries = records
+            .Select(record => new AccidentSummary(record.Id, record.Date, record.Description, record.RecordedAtUtc))
+            .ToList();
+
+        return ServiceResult<IReadOnlyList<AccidentSummary>>.Success(summaries);
+    }
+
+    public async Task<ServiceResult<AccidentSummary>> AddAccidentAsync(
+        UserRole actorRole,
+        DateOnly date,
+        string? description,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<AccidentSummary>.Failure(SignageErrors.Forbidden());
+        }
+
+        var trimmedDescription = description?.Trim();
+        if (trimmedDescription?.Length > 0 && trimmedDescription.Length > AccidentRecord.DescriptionMaxLength)
+        {
+            return ServiceResult<AccidentSummary>.Failure(SignageErrors.DescriptionTooLong());
+        }
+
+        var today = SafetyCounterCalculator.LocalDate(_clock.GetUtcNow());
+        if (date > today)
+        {
+            return ServiceResult<AccidentSummary>.Failure(SignageErrors.FutureAccidentDate());
+        }
+
+        var record = AccidentRecord.Create(
+            Guid.NewGuid(),
+            date,
+            string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
+            _clock.GetUtcNow());
+        await _repository.AddAccidentAsync(record, cancellationToken);
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<AccidentSummary>.Success(
+            new AccidentSummary(record.Id, record.Date, record.Description, record.RecordedAtUtc));
+    }
+
+    public async Task<ServiceResult<SignageSettingsState>> UpdateSettingsAsync(
+        UserRole actorRole,
+        DateOnly? counterStartDate,
+        string infoText,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<SignageSettingsState>.Failure(SignageErrors.Forbidden());
+        }
+
+        var trimmedInfoText = (infoText ?? string.Empty).Trim();
+        if (trimmedInfoText.Length > SignageSettings.InfoTextMaxLength)
+        {
+            return ServiceResult<SignageSettingsState>.Failure(SignageErrors.InfoTextTooLong());
+        }
+
+        if (counterStartDate is not null)
+        {
+            var today = SafetyCounterCalculator.LocalDate(_clock.GetUtcNow());
+            if (counterStartDate > today)
+            {
+                return ServiceResult<SignageSettingsState>.Failure(SignageErrors.FutureStartDate());
+            }
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        if (settings is null)
+        {
+            settings = SignageSettings.Create(counterStartDate, trimmedInfoText);
+            _repository.AddSettings(settings);
+        }
+        else
+        {
+            settings.Update(counterStartDate, trimmedInfoText);
+        }
+
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<SignageSettingsState>.Success(
+            new SignageSettingsState(settings.CounterStartDate, settings.InfoText));
+    }
+}

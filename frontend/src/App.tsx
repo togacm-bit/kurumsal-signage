@@ -9,6 +9,7 @@ import {
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
+import { SafetyCounterAdminPage, SignageScreenPage } from './features/signage';
 import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
@@ -36,10 +37,28 @@ export function App() {
             }
           />
           <Route
+            path="/screen"
+            element={
+              <RequireAuth>
+                <SignageScreenPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/safety-counter"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <SafetyCounterAdminPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
             path="/admin/users"
             element={
               <RequireAuth>
-                <RequireRole role="Admin">
+                <RequireRole roles={['Admin']}>
                   <UserManagementPage />
                 </RequireRole>
               </RequireAuth>
