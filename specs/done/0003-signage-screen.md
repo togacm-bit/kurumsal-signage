@@ -1,6 +1,6 @@
 # Spec 0003 — signage-screen
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -39,34 +39,34 @@ Fabrikadaki dinlenme odası TV/ekranlarına yayın yapacak **Görüntüleyici** 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Görüntüleyici` rolü giriş yaptığında signage ekranına yönlendirilir; ekran kenar alanında kazasız gün sayacını ve saati, orta alanda bilgi metnini gösterir.
-- [ ] AC-2 — Sayaç, en son kaza kaydından (kaza yoksa başlangıç gününden) geçen tam takvim günü sayısını `Europe/Istanbul` takvimine göre gösterir; hesap sunucudan gelir; bugün verilen başlangıç günü sayaçta 0 gösterir.
-- [ ] AC-3 — Aynı takvim günü içinde sayaç değeri değişmez; açık kalan ekran yeni takvim günü başladığında sayacı kendiliğinden yeniler.
-- [ ] AC-4 — Kaza kaydı eklemek yalnızca `İSG Sorumlusu` ve `Yönetici` tarafından yapılabilir; `Görüntüleyici` ve `Katılımcı` reddedilir ve reddin mesajı kayıt varlığını sızdırmaz.
-- [ ] AC-5 — Kaza kayıtları silinemez ve düzenlenemez; denemeler reddedilir.
-- [ ] AC-6 — Gelecek tarihli kaza kaydı veya başlangıç günü reddedilir ve Türkçe hata mesajı gösterilir.
-- [ ] AC-7 — Başlangıç günü ve kaza kaydı yokken ekran "sayaç yapılandırılmadı" durumunu gösterir; başlangıç günü girildiğinde sayaç görünür olur.
-- [ ] AC-8 — Ekrandaki saat `Europe/Istanbul` yerel saatinde gösterilir.
-- [ ] AC-9 — Ekran yatay ve dikey yönlendirmede okunabilir yerleşim sunar; her iki yön de bileşen görünürlüğü testleriyle ve ship galerisi ekran görüntüleriyle kanıtlanır.
-- [ ] AC-10 — Bilgi metnini yalnızca `İSG Sorumlusu` ve `Yönetici` düzenleyebilir; `Görüntüleyici` düzenleyemez. Boş metin kaydedilebilir ve orta alan o zaman boş kalır.
-- [ ] AC-11 — Hava durumu verisi yokken hava widget'ı gösterilmez ve yer kaplamaz.
-- [ ] AC-12 — Sayaç/panel verisi alınamadığında ekran açık bir hata durumu gösterir; sessiz boş ekran olmaz.
-- [ ] AC-13 — `Görüntüleyici` oturumu signage deneyimi altında hiçbir mutasyon gönderemez.
+- [x] AC-1 — `Görüntüleyici` rolü giriş yaptığında signage ekranına yönlendirilir; ekran kenar alanında kazasız gün sayacını ve saati, orta alanda bilgi metnini gösterir.
+- [x] AC-2 — Sayaç, en son kaza kaydından (kaza yoksa başlangıç gününden) geçen tam takvim günü sayısını `Europe/Istanbul` takvimine göre gösterir; hesap sunucudan gelir; bugün verilen başlangıç günü sayaçta 0 gösterir.
+- [x] AC-3 — Aynı takvim günü içinde sayaç değeri değişmez; açık kalan ekran yeni takvim günü başladığında sayacı kendiliğinden yeniler.
+- [x] AC-4 — Kaza kaydı eklemek yalnızca `İSG Sorumlusu` ve `Yönetici` tarafından yapılabilir; `Görüntüleyici` ve `Katılımcı` reddedilir ve reddin mesajı kayıt varlığını sızdırmaz.
+- [x] AC-5 — Kaza kayıtları silinemez ve düzenlenemez; denemeler reddedilir.
+- [x] AC-6 — Gelecek tarihli kaza kaydı veya başlangıç günü reddedilir ve Türkçe hata mesajı gösterilir.
+- [x] AC-7 — Başlangıç günü ve kaza kaydı yokken ekran "sayaç yapılandırılmadı" durumunu gösterir; başlangıç günü girildiğinde sayaç görünür olur.
+- [x] AC-8 — Ekrandaki saat `Europe/Istanbul` yerel saatinde gösterilir.
+- [x] AC-9 — Ekran yatay ve dikey yönlendirmede okunabilir yerleşim sunar; her iki yön de bileşen görünürlüğü testleriyle ve ship galerisi ekran görüntüleriyle kanıtlanır.
+- [x] AC-10 — Bilgi metnini yalnızca `İSG Sorumlusu` ve `Yönetici` düzenleyebilir; `Görüntüleyici` düzenleyemez. Boş metin kaydedilebilir ve orta alan o zaman boş kalır.
+- [x] AC-11 — Hava durumu verisi yokken hava widget'ı gösterilmez ve yer kaplamaz.
+- [x] AC-12 — Sayaç/panel verisi alınamadığında ekran açık bir hata durumu gösterir; sessiz boş ekran olmaz.
+- [x] AC-13 — `Görüntüleyici` oturumu signage deneyimi altında hiçbir mutasyon gönderemez.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 9 / 2 / 0 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
