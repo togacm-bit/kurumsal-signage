@@ -127,6 +127,56 @@ public sealed class WeatherRefreshTests
     }
 
     [Fact]
+    public async Task WeatherCache_ConcurrentUpdatesAndReadsReturnConsistentReadings()
+    {
+        const int iterations = 200_000;
+        var clock = FixedClock();
+        var cache = new WeatherCache(clock);
+        var clear = new WeatherReading("Açık", 20);
+        var rainy = new WeatherReading("Yağmurlu", 14);
+        cache.Update(clear, clock.GetUtcNow());
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var readers = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            await start.Task.ConfigureAwait(false);
+            var observed = 0;
+            for (var i = 0; i < iterations; i++)
+            {
+                var current = cache.GetCurrent();
+                if (current is null)
+                {
+                    continue;
+                }
+
+                observed++;
+                var consistent =
+                    (current.Description == clear.Description && current.TemperatureC == clear.TemperatureC)
+                    || (current.Description == rainy.Description && current.TemperatureC == rainy.TemperatureC);
+                Assert.True(
+                    consistent,
+                    $"Tutarsız okuma: {current.Description} / {current.TemperatureC}");
+            }
+
+            return observed;
+        })).ToArray();
+
+        var writer = Task.Run(async () =>
+        {
+            await start.Task.ConfigureAwait(false);
+            for (var i = 0; i < iterations; i++)
+            {
+                cache.Update(i % 2 == 0 ? clear : rainy, clock.GetUtcNow());
+            }
+        });
+
+        start.SetResult();
+        await Task.WhenAll(readers.Append(writer));
+
+        Assert.All(readers, reader => Assert.Equal(iterations, reader.Result));
+    }
+
+    [Fact]
     public async Task FailedRefresh_KeepsPreviousReadingAndRetriesNextPeriod()
     {
         var provider = new TestWeatherProvider();

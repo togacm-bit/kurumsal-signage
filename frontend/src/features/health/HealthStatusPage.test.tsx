@@ -33,6 +33,47 @@ describe('HealthStatusPage', () => {
     );
   });
 
+  it('renders the last check time in Europe/Istanbul local time', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ status: 'healthy', timestampUtc: '2026-12-14T08:30:00Z' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    render(<HealthStatusPage />);
+
+    expect(await screen.findByText('Son kontrol: 14.12.2026 11:30')).toBeInTheDocument();
+    expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/2026-12-14T08:30:00Z/)).not.toBeInTheDocument();
+  });
+
+  it('hides the last check line for a missing, empty, invalid or null timestamp', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const payloads: Record<string, unknown>[] = [
+      { status: 'healthy' },
+      { status: 'healthy', timestampUtc: '' },
+      { status: 'healthy', timestampUtc: '   ' },
+      { status: 'healthy', timestampUtc: 'not-a-date' },
+      { status: 'healthy', timestampUtc: null }
+    ];
+
+    for (const payload of payloads) {
+      fetchSpy.mockResolvedValue(
+        new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      );
+
+      const { unmount } = render(<HealthStatusPage />);
+
+      expect(await screen.findByText('Sistem Hazır')).toBeInTheDocument();
+      expect(screen.queryByText(/Son kontrol/)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('renders Turkish error message when backend returns 503', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
