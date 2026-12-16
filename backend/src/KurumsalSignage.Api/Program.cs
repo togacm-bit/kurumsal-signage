@@ -12,6 +12,7 @@ using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
 using KurumsalSignage.Infrastructure.Persistence;
+using KurumsalSignage.Infrastructure.Weather;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,16 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddSingleton(provider =>
     BootstrapAdminOptions.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton(sp =>
+    WeatherOptions.FromConfiguration(sp.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton<WeatherCache>();
+builder.Services.AddSingleton<IWeatherReader>(sp => sp.GetRequiredService<WeatherCache>());
+builder.Services.AddHttpClient(OpenMeteoWeatherProvider.ClientName, client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IWeatherProvider, OpenMeteoWeatherProvider>();
+builder.Services.AddSingleton<WeatherRefresher>();
+builder.Services.AddSingleton<WeatherRefreshLoop>();
+builder.Services.AddHostedService<WeatherRefreshService>();
 
 builder.Services.AddDbContext<SignageDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default") ?? string.Empty));

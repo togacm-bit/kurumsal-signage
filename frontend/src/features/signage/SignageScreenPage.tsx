@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchSignageScreen, type SignageScreenState } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
-import { WeatherWidget, type WeatherData } from './WeatherWidget';
+import { WeatherWidget } from './WeatherWidget';
 
 /** Dakikalık ekran yenileme (plan 0003 R-1): yeni takvim gününde sayaç kendiliğinden güncellenir. */
 const SCREEN_REFRESH_INTERVAL_MS = 60_000;
@@ -45,7 +45,7 @@ function useIstanbulClock(): string {
   }).format(now);
 }
 
-export function SignageScreenPage({ weather = null }: { weather?: WeatherData | null }) {
+export function SignageScreenPage() {
   const [screen, setScreen] = useState<SignageScreenState | null>(null);
   const [failed, setFailed] = useState(false);
   const orientation = useOrientation();
@@ -118,7 +118,7 @@ export function SignageScreenPage({ weather = null }: { weather?: WeatherData | 
         <div aria-label={texts.signageClockLabel} style={{ fontSize: '2rem' }} data-testid="screen-clock">
           {clock}
         </div>
-        <WeatherWidget weather={weather} />
+        <WeatherWidget weather={screen?.weather ?? null} />
       </aside>
       <section
         aria-label="Ekran bilgi metni"

@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using KurumsalSignage.Application.Signage.Abstractions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -27,6 +28,12 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
     public bool OmitBootstrapAdmin { get; init; }
 
     public string? InvalidBootstrapPassword { get; init; }
+
+    /// <summary>İlk istemci oluşturulmadan önce ayarlanan <c>Weather:*</c> yapılandırması.</summary>
+    public Dictionary<string, string?>? WeatherSettings { get; set; }
+
+    /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte hava durumu sağlayıcısı.</summary>
+    public TestWeatherProvider? WeatherProvider { get; set; }
 
     public HttpClient CreateApiClient() =>
         CreateClient(new WebApplicationFactoryClientOptions
@@ -136,6 +143,14 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
                 values["Identity:BootstrapAdmin:InitialPassword"] = string.Empty;
             }
 
+            if (WeatherSettings is not null)
+            {
+                foreach (var (key, value) in WeatherSettings)
+                {
+                    values[key] = value;
+                }
+            }
+
             configuration.AddInMemoryCollection(values);
         });
 
@@ -143,6 +158,12 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            if (WeatherProvider is not null)
+            {
+                services.RemoveAll<IWeatherProvider>();
+                services.AddSingleton<IWeatherProvider>(WeatherProvider);
+            }
         });
     }
 }

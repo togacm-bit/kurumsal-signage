@@ -3,11 +3,15 @@ using KurumsalSignage.Domain.Signage;
 
 namespace KurumsalSignage.Application.Signage;
 
-/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7).</summary>
+/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1).</summary>
 public sealed record SignageScreenState(
     bool CounterConfigured,
     int? DaysWithoutAccident,
-    string InfoText);
+    string InfoText,
+    SignageWeather? Weather);
+
+/// <summary>Ekranda gösterilen hava durumu (kısa Türkçe açıklama + tam sayı °C).</summary>
+public sealed record SignageWeather(string Description, int TemperatureC);
 
 public sealed record AccidentSummary(
     Guid Id,

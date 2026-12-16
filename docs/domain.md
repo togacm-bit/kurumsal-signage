@@ -18,7 +18,7 @@
 ## Business rules
 - **BR-1:** Sisteme ilk etapta yerel kullanıcı adı ve parola ile giriş yapılır (DC/AD senkronizasyonu kapsam dışıdır).
 - **BR-2:** `Görüntüleyici` rolündeki ekranlar içerikleri ve sorulan soruları gösterir ancak hiçbir mutasyon veya soru yanıtı gönderemez.
-- **BR-3:** `Signage Ekranı` yatay ve dikey yönlendirmeyi destekler; kenar alanında `Kazasız Gün Sayacı`, saat ve `İSG Sorumlusu` tarafından seçilen hava durumu detayları yer alır.
+- **BR-3:** `Signage Ekranı` yatay ve dikey yönlendirmeyi destekler; kenar alanında `Kazasız Gün Sayacı`, saat ve sunucu tarafında yapılandırılmış servisten önbelleklenen hava durumu detayları yer alır.
 - **BR-4:** `İSG Sorumlusu` yüklediği içeriklerin (görüntü, video, slayt, PDF, metin, web sayfası) görüntülenme zamanını/hızını ayarlayabilir ve anlık uyarı gönderebilir.
 - **BR-5:** Sınavlar hazır indirilebilir Excel şablonu üzerinden sisteme aktarılabilir; eğitim sonunda katılımcı bazlı katılım süresi ve soru-cevap raporu alınır.
 - **BR-6:** Ses veya görüntü işlenecek her akış öncesinde kullanıcıdan açık rıza alınır ve `ConsentLog` olarak kaydedilir; rıza olmadan medya işlenemez.

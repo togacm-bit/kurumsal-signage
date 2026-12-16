@@ -160,10 +160,16 @@ export function changeUserRole(userId: string, role: Role): Promise<UserSummary>
   });
 }
 
+export interface SignageWeather {
+  description: string;
+  temperatureC: number;
+}
+
 export interface SignageScreenState {
   counterConfigured: boolean;
   daysWithoutAccident: number | null;
   infoText: string;
+  weather: SignageWeather | null;
 }
 
 export interface AccidentSummary {

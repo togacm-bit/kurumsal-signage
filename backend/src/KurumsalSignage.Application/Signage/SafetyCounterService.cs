@@ -13,11 +13,16 @@ namespace KurumsalSignage.Application.Signage;
 public sealed class SafetyCounterService
 {
     private readonly ISafetyCounterRepository _repository;
+    private readonly IWeatherReader _weatherReader;
     private readonly TimeProvider _clock;
 
-    public SafetyCounterService(ISafetyCounterRepository repository, TimeProvider clock)
+    public SafetyCounterService(
+        ISafetyCounterRepository repository,
+        IWeatherReader weatherReader,
+        TimeProvider clock)
     {
         _repository = repository;
+        _weatherReader = weatherReader;
         _clock = clock;
     }
 
@@ -38,11 +43,15 @@ public sealed class SafetyCounterService
             lastAccident,
             settings?.CounterStartDate,
             now);
+        var cachedWeather = _weatherReader.GetCurrent();
 
         var state = new SignageScreenState(
             CounterConfigured: days is not null,
             DaysWithoutAccident: days,
-            InfoText: settings?.InfoText ?? string.Empty);
+            InfoText: settings?.InfoText ?? string.Empty,
+            Weather: cachedWeather is null
+                ? null
+                : new SignageWeather(cachedWeather.Description, cachedWeather.TemperatureC));
 
         return ServiceResult<SignageScreenState>.Success(state);
     }
