@@ -12,7 +12,7 @@ public sealed class WeatherCache : IWeatherReader
     private sealed record Snapshot(WeatherReading Reading, DateTimeOffset FetchedAtUtc);
 
     private readonly TimeProvider _timeProvider;
-    private Snapshot? _snapshot;
+    private volatile Snapshot? _snapshot;
 
     public WeatherCache(TimeProvider timeProvider)
     {
