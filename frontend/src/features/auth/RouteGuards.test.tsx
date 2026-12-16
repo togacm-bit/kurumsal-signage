@@ -34,7 +34,8 @@ const safetySpecialist = {
 const screenPayload = {
   counterConfigured: false,
   daysWithoutAccident: null,
-  infoText: ''
+  infoText: '',
+  weather: null
 };
 
 function renderRoutes(initialPath: string) {
