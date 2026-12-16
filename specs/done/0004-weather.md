@@ -1,6 +1,6 @@
 # Spec 0004 — weather
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -39,30 +39,30 @@ Fabrikadaki dinlenme odası ekranlarında, `Görüntüleyici` deneyiminin kenar 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Yapılandırma geçerli ve sunucu önbelleğinde 2 saatten yeni başarılı veri varken ekranın kenar alanında hava durumu widget'ı görünür; widget kısa Türkçe açıklamayı ve tam sayı sıcaklığı (°C) gösterir.
-- [ ] AC-2 — Sunucu açılışta ve ardından her yenileme periyodunda (varsayılan 30 dk) dış servisten hava durumu çeker ve önbelleğe alır; ekran yanıtı önbellekteki veriyi döner, dış servisi bekletmez.
-- [ ] AC-3 — Dış hava durumu çağrısı yalnızca sunucu tarafında yapılır; `Görüntüleyici` istemcisi hiçbir dış hava durumu adresine istek göndermez ve veriyi yalnızca kendi API yanıtından alır.
-- [ ] AC-4 — Yapılandırma yoksa veya geçersizse (boş servis adresi, aralık dışı enlem/boylam, 1 dakikadan kısa veya 2 saatten uzun periyot) uygulama hata vermeden çalışır, hava durumu devre dışıdır ve widget gösterilmez (yer kaplamaz); durum loglanır.
-- [ ] AC-5 — Dış servis ilk çekimde başarısız olur veya geçersiz/eksik yanıt dönerse widget gösterilmez ve yer kaplamaz (0003 AC-11 korunur).
-- [ ] AC-6 — Başarılı bir veriden sonra dış servis hata verirse veya geçersiz yanıt dönerse son başarılı veri korunur ve sonraki periyotta yeniden denenir; veri 2 saatten yeni olduğu sürece widget görünür, 2 saate ulaştığında geçersiz sayılır ve widget gizlenir.
-- [ ] AC-7 — Sağlayıcının koşul kodu kısa Türkçe açıklamaya eşlenir ve sıcaklık en yakın tam sayı °C'ye yuvarlanır (yarım değerler yukarı); bilinmeyen koşul kodu için genel bir Türkçe açıklama kullanılır ve veri gösterilmeye devam eder.
-- [ ] AC-8 — Hava durumu tüm kimlik doğrulamış rollerin ekran yanıtında yer alır; hava durumu için yeni mutasyon veya yönetim ucu yoktur ve yetki matrisi değişmez (`Görüntüleyici` yine hiçbir mutasyon gönderemez).
-- [ ] AC-9 — Açık kalan ekran, mevcut periyodik yenileme döngüsüyle güncellenen hava durumunu kendiliğinden alır; widget yatay ve dikey yerleşimde kenar alanda okunabilir kalır ve ship galerisinde hava durumu var/veri yok durumları ekran görüntüleriyle kanıtlanır.
+- [x] AC-1 — Yapılandırma geçerli ve sunucu önbelleğinde 2 saatten yeni başarılı veri varken ekranın kenar alanında hava durumu widget'ı görünür; widget kısa Türkçe açıklamayı ve tam sayı sıcaklığı (°C) gösterir.
+- [x] AC-2 — Sunucu açılışta ve ardından her yenileme periyodunda (varsayılan 30 dk) dış servisten hava durumu çeker ve önbelleğe alır; ekran yanıtı önbellekteki veriyi döner, dış servisi bekletmez.
+- [x] AC-3 — Dış hava durumu çağrısı yalnızca sunucu tarafında yapılır; `Görüntüleyici` istemcisi hiçbir dış hava durumu adresine istek göndermez ve veriyi yalnızca kendi API yanıtından alır.
+- [x] AC-4 — Yapılandırma yoksa veya geçersizse (boş servis adresi, aralık dışı enlem/boylam, 1 dakikadan kısa veya 2 saatten uzun periyot) uygulama hata vermeden çalışır, hava durumu devre dışıdır ve widget gösterilmez (yer kaplamaz); durum loglanır.
+- [x] AC-5 — Dış servis ilk çekimde başarısız olur veya geçersiz/eksik yanıt dönerse widget gösterilmez ve yer kaplamaz (0003 AC-11 korunur).
+- [x] AC-6 — Başarılı bir veriden sonra dış servis hata verirse veya geçersiz yanıt dönerse son başarılı veri korunur ve sonraki periyotta yeniden denenir; veri 2 saatten yeni olduğu sürece widget görünür, 2 saate ulaştığında geçersiz sayılır ve widget gizlenir.
+- [x] AC-7 — Sağlayıcının koşul kodu kısa Türkçe açıklamaya eşlenir ve sıcaklık en yakın tam sayı °C'ye yuvarlanır (yarım değerler yukarı); bilinmeyen koşul kodu için genel bir Türkçe açıklama kullanılır ve veri gösterilmeye devam eder.
+- [x] AC-8 — Hava durumu tüm kimlik doğrulamış rollerin ekran yanıtında yer alır; hava durumu için yeni mutasyon veya yönetim ucu yoktur ve yetki matrisi değişmez (`Görüntüleyici` yine hiçbir mutasyon gönderemez).
+- [x] AC-9 — Açık kalan ekran, mevcut periyodik yenileme döngüsüyle güncellenen hava durumunu kendiliğinden alır; widget yatay ve dikey yerleşimde kenar alanda okunabilir kalır ve ship galerisinde hava durumu var/veri yok durumları ekran görüntüleriyle kanıtlanır.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (fix-3; plan-check düzeltmeleri hariç) |
+| Review findings: real / noise / deferred | 1 / 2 / 2 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
