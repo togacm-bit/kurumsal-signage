@@ -3,11 +3,31 @@ import { texts } from '../../shared/texts';
 
 type HealthViewState =
   | { kind: 'loading' }
-  | { kind: 'healthy'; timestampUtc?: string }
+  | { kind: 'healthy'; timestampUtc?: string | null }
   | { kind: 'error'; message: string };
+
+const istanbulFormatter = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Istanbul',
+  dateStyle: 'short',
+  timeStyle: 'short'
+});
+
+function formatIstanbulTimestamp(timestampUtc: unknown): string | null {
+  if (typeof timestampUtc !== 'string' || timestampUtc.trim() === '') {
+    return null;
+  }
+
+  const date = new Date(timestampUtc);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return istanbulFormatter.format(date);
+}
 
 export function HealthIndicator() {
   const [state, setState] = useState<HealthViewState>({ kind: 'loading' });
+  const lastCheck = state.kind === 'healthy' ? formatIstanbulTimestamp(state.timestampUtc) : null;
 
   useEffect(() => {
     let active = true;
@@ -18,7 +38,7 @@ export function HealthIndicator() {
         if (!active) return;
 
         if (response.ok) {
-          const data = (await response.json()) as { timestampUtc?: string };
+          const data = (await response.json()) as { timestampUtc?: string | null };
           if (!active) return;
           setState({ kind: 'healthy', timestampUtc: data.timestampUtc });
           return;
@@ -46,7 +66,7 @@ export function HealthIndicator() {
           <p>
             <strong>{texts.healthReady}</strong>
           </p>
-          {state.timestampUtc && <p>Son kontrol (UTC): {state.timestampUtc}</p>}
+          {lastCheck && <p>Son kontrol: {lastCheck}</p>}
         </section>
       )}
 
