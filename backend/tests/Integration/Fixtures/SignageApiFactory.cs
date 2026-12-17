@@ -18,8 +18,14 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
     public const string AdminDisplayName = "Sistem Yöneticisi";
 
     private readonly string _connectionString;
+    private readonly string _storagePath =
+        Path.Combine(Path.GetTempPath(), "ks-signage-tests", Guid.NewGuid().ToString("N"));
+    private int _disposed;
 
     public SignageApiFactory(string connectionString) => _connectionString = connectionString;
+
+    /// <summary>Bu fabrikaya ait benzersiz geçici içerik deposu dizini (web kökü dışında).</summary>
+    public string StoragePath => _storagePath;
 
     public MutableTimeProvider Clock { get; } = new();
 
@@ -31,6 +37,9 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
 
     /// <summary>İlk istemci oluşturulmadan önce ayarlanan <c>Weather:*</c> yapılandırması.</summary>
     public Dictionary<string, string?>? WeatherSettings { get; set; }
+
+    /// <summary>İlk istemci oluşturulmadan önce ayarlanan <c>Signage:*</c> yapılandırması (limit override'ı).</summary>
+    public Dictionary<string, string?>? SignageSettings { get; set; }
 
     /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte hava durumu sağlayıcısı.</summary>
     public TestWeatherProvider? WeatherProvider { get; set; }
@@ -127,8 +136,17 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
             var values = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = _connectionString,
-                ["RateLimiting:Login:PermitLimit"] = LoginPermitLimit.ToString()
+                ["RateLimiting:Login:PermitLimit"] = LoginPermitLimit.ToString(),
+                ["Signage:StoragePath"] = _storagePath
             };
+
+            if (SignageSettings is not null)
+            {
+                foreach (var (key, value) in SignageSettings)
+                {
+                    values[key] = value;
+                }
+            }
 
             if (!OmitBootstrapAdmin)
             {
@@ -165,5 +183,43 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
                 services.AddSingleton<IWeatherProvider>(WeatherProvider);
             }
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            CleanupStorageDirectory();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        CleanupStorageDirectory();
+    }
+
+    private void CleanupStorageDirectory()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Directory.Exists(_storagePath))
+            {
+                Directory.Delete(_storagePath, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // Geçici dizin temizliği en iyi çabadır; test sonucunu değiştirmez.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }

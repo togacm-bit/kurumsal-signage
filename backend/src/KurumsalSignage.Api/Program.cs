@@ -1,25 +1,31 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using KurumsalSignage.Api.Auth;
 using KurumsalSignage.Api.Configuration;
 using KurumsalSignage.Api.Endpoints;
+using KurumsalSignage.Api.ErrorHandling;
 using KurumsalSignage.Api.Startup;
 using KurumsalSignage.Application.Health;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Identity.Abstractions;
 using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
+using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
 using KurumsalSignage.Infrastructure.Persistence;
+using KurumsalSignage.Infrastructure.Storage;
 using KurumsalSignage.Infrastructure.Weather;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<RequestBodyLimitExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -48,6 +54,24 @@ builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<IdentitySeeder>();
 builder.Services.AddScoped<ISafetyCounterRepository, SafetyCounterRepository>();
 builder.Services.AddScoped<SafetyCounterService>();
+builder.Services.AddSingleton(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var defaults = SignageContentLimits.Default;
+    var section = configuration.GetSection("Signage:Content");
+    return new SignageContentLimits(
+        ImageMaxBytes: ReadMegabytes(section, "ImageMaxMb", defaults.ImageMaxBytes),
+        VideoMaxBytes: ReadMegabytes(section, "VideoMaxMb", defaults.VideoMaxBytes),
+        PdfMaxBytes: ReadMegabytes(section, "PdfMaxMb", defaults.PdfMaxBytes));
+});
+builder.Services.AddOptions<FormOptions>().Configure<SignageContentLimits>((options, limits) =>
+    options.MultipartBodyLengthLimit = limits.MultipartBodyLengthLimit);
+builder.Services.AddSingleton(provider =>
+    ContentStorageOptions.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton<IContentFileStorage, LocalContentFileStorage>();
+builder.Services.AddScoped<ISignageContentRepository, SignageContentRepository>();
+builder.Services.AddScoped<SignageContentService>();
+builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
 builder.Services
@@ -139,7 +163,24 @@ app.MapGet("/api/health", async (IHealthCheckService healthCheckService, Cancell
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapSafetyCounterEndpoints();
+app.MapSignageContentEndpoints();
 
 app.Run();
+
+static long ReadMegabytes(IConfigurationSection section, string key, long fallbackBytes)
+{
+    var raw = section[key];
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return fallbackBytes;
+    }
+
+    if (!long.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var megabytes) || megabytes <= 0)
+    {
+        throw new InvalidOperationException($"Signage:Content:{key} pozitif bir tam sayı olmalıdır.");
+    }
+
+    return megabytes * SignageContentLimits.OneMegabyte;
+}
 
 public partial class Program;
