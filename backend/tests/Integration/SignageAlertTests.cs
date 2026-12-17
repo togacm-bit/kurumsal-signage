@@ -118,6 +118,26 @@ public sealed class SignageAlertTests : IdentityTestBase
         Assert.Equal(HttpStatusCode.BadRequest, longDuration.StatusCode);
         Assert.Contains("300", await ReadTitleAsync(longDuration));
 
+        // Ondalık ve taşkın süre değerleri İngilizce bağlama hatası değil Türkçe mesajla reddedilir.
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(admin);
+        using var decimalDuration = await SignageApiFactory.SendJsonAsync(
+            admin,
+            HttpMethod.Post,
+            AlertUrl,
+            new { level = "Info", title = "Başlık", message = "Mesaj", durationSeconds = 12.5 },
+            token);
+        Assert.Equal(HttpStatusCode.BadRequest, decimalDuration.StatusCode);
+        Assert.Equal("Süre 10 ile 300 saniye arasında olmalıdır.", await ReadTitleAsync(decimalDuration));
+
+        using var overflowDuration = await SignageApiFactory.SendJsonAsync(
+            admin,
+            HttpMethod.Post,
+            AlertUrl,
+            new { level = "Info", title = "Başlık", message = "Mesaj", durationSeconds = 99999999999L },
+            token);
+        Assert.Equal(HttpStatusCode.BadRequest, overflowDuration.StatusCode);
+        Assert.Equal("Süre 10 ile 300 saniye arasında olmalıdır.", await ReadTitleAsync(overflowDuration));
+
         // Hiçbir geçersiz istek aktif uyarı oluşturmaz.
         using var activeEmpty = await admin.GetAsync(ActiveAlertUrl);
         using var activeEmptyJson = await ReadJsonAsync(activeEmpty);

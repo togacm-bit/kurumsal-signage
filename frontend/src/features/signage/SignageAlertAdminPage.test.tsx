@@ -236,6 +236,31 @@ describe('SignageAlertAdminPage', () => {
     expect(activeCalls).toBe(2);
   });
 
+  it('rejects non-integer duration in Turkish without calling the API', async () => {
+    const fetchMock = stubApi({ active: () => jsonResponse({ alert: null }) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageAlertAdminPage />);
+    await screen.findByText('Aktif uyarı yok');
+
+    fireEvent.change(screen.getByLabelText('Başlık'), { target: { value: 'Başlık' } });
+    fireEvent.change(screen.getByLabelText('Mesaj'), { target: { value: 'Mesaj' } });
+    fireEvent.change(screen.getByLabelText('Ekranda kalma süresi (saniye)'), {
+      target: { value: '12.5' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Uyarı gönder' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Süre 10 ile 300 saniye arasında bir tam sayı olmalıdır.'
+    );
+    expect(screen.getByLabelText('Ekranda kalma süresi (saniye)')).toHaveValue(12.5);
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) => String(input).endsWith('/api/signage/alerts') && init?.method === 'POST'
+      )
+    ).toBe(false);
+  });
+
   it('has labeled fields and announces validation errors', async () => {
     vi.stubGlobal(
       'fetch',

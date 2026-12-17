@@ -82,6 +82,13 @@ export function SignageAlertAdminPage() {
     event.preventDefault();
     setFormError(null);
     setStatusMessage(null);
+
+    const parsedDuration = Number(durationSeconds);
+    if (!Number.isInteger(parsedDuration)) {
+      setFormError(texts.alertDurationInvalid);
+      return;
+    }
+
     setSending(true);
 
     try {
@@ -89,7 +96,7 @@ export function SignageAlertAdminPage() {
         level,
         title,
         message,
-        durationSeconds: Number(durationSeconds)
+        durationSeconds: parsedDuration
       });
       setActiveAlert(saved);
       setRemaining(saved.remainingSeconds);

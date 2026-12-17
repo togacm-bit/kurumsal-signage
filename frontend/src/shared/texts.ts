@@ -107,5 +107,6 @@ export const texts = {
   alertActiveTitle: 'Aktif uyarı',
   alertRemainingLabel: 'Kalan süre (saniye)',
   alertSent: 'Uyarı gönderildi.',
-  alertCancelled: 'Uyarı kaldırıldı.'
+  alertCancelled: 'Uyarı kaldırıldı.',
+  alertDurationInvalid: 'Süre 10 ile 300 saniye arasında bir tam sayı olmalıdır.'
 } as const;

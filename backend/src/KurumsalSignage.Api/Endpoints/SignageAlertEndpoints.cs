@@ -10,7 +10,7 @@ public sealed record SendSignageAlertRequest(
     string? Level,
     string? Title,
     string? Message,
-    int? DurationSeconds);
+    double? DurationSeconds);
 
 public static class SignageAlertEndpoints
 {
@@ -36,11 +36,25 @@ public static class SignageAlertEndpoints
                     return MapError(SignageErrors.InvalidAlertLevel());
                 }
 
+                int? durationSeconds = null;
+                if (request.DurationSeconds is not null)
+                {
+                    var rawDuration = request.DurationSeconds.Value;
+                    if (rawDuration != Math.Floor(rawDuration)
+                        || rawDuration < int.MinValue
+                        || rawDuration > int.MaxValue)
+                    {
+                        return MapError(SignageErrors.InvalidAlertDuration());
+                    }
+
+                    durationSeconds = (int)rawDuration;
+                }
+
                 var input = new SignageAlertInput(
                     ParseLevel(request.Level),
                     request.Title,
                     request.Message,
-                    request.DurationSeconds);
+                    durationSeconds);
                 var result = await service.SendAsync(Actor(httpContext), input, httpContext.RequestAborted);
                 return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
             })
