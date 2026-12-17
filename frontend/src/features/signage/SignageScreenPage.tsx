@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createSignageAlertConnection } from '../../shared/api/alertHub';
 import {
   fetchSignageScreen,
+  type SignageAlertLevel,
+  type SignageScreenAlert,
   type SignageScreenContent,
   type SignageScreenState
 } from '../../shared/api/client';
@@ -10,6 +13,18 @@ import { WeatherWidget } from './WeatherWidget';
 /** Dakikalık ekran yenileme (plan 0003 R-1): yeni takvim gününde sayaç kendiliğinden güncellenir. */
 const SCREEN_REFRESH_INTERVAL_MS = 60_000;
 const CLOCK_TICK_MS = 1_000;
+
+const alertLevelLabels: Record<SignageAlertLevel, string> = {
+  Info: texts.alertLevelInfo,
+  Warning: texts.alertLevelWarning,
+  Critical: texts.alertLevelCritical
+};
+
+const alertStyles: Record<SignageAlertLevel, { backgroundColor: string; color: string; border: string }> = {
+  Info: { backgroundColor: '#dbeafe', color: '#1e3a8a', border: '#1d4ed8' },
+  Warning: { backgroundColor: '#fef3c7', color: '#78350f', border: '#b45309' },
+  Critical: { backgroundColor: '#fee2e2', color: '#7f1d1d', border: '#b91c1c' }
+};
 
 function useOrientation(): 'landscape' | 'portrait' {
   const query = '(orientation: portrait)';
@@ -49,25 +64,58 @@ function useIstanbulClock(): string {
   }).format(now);
 }
 
+interface PausedContent {
+  contentId: string;
+  remainingMs: number;
+}
+
 export function SignageScreenPage() {
   const [screen, setScreen] = useState<SignageScreenState | null>(null);
   const [failed, setFailed] = useState(false);
   const [failedContentIds, setFailedContentIds] = useState<ReadonlySet<string>>(() => new Set());
   const [currentContentId, setCurrentContentId] = useState<string | null>(null);
+  const [alert, setAlert] = useState<SignageScreenAlert | null>(null);
   const orientation = useOrientation();
   const clock = useIstanbulClock();
 
+  const alertRef = useRef<SignageScreenAlert | null>(null);
+  const lastClearedSentAtUtcRef = useRef<string | null>(null);
+  const alertEventVersionRef = useRef(0);
+  const loadRef = useRef<() => Promise<void>>(async () => {});
+  const pausedContentRef = useRef<PausedContent | null>(null);
+  const contentEndsAtRef = useRef<number | null>(null);
+
+  function setCurrentAlert(next: SignageScreenAlert | null) {
+    alertRef.current = next;
+    setAlert(next);
+  }
+
+  // Ekran verisi: ilk yükleme + 60 sn poll. Uyarı durumu, fetch sırasında gelen hub olayından
+  // eskiyse (in-flight guard) veya kimliği son gizlenen uyarıyla aynıysa yok sayılır (plan 0007 R-3).
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      const versionAtStart = alertEventVersionRef.current;
       try {
         const state = await fetchSignageScreen();
-        if (!cancelled) {
-          setScreen(state);
-          setFailed(false);
-          // Her başarılı poll yeniden denemeye izin verir (plan 0006 A-6).
-          setFailedContentIds(new Set());
+        if (cancelled) {
+          return;
+        }
+
+        setScreen(state);
+        setFailed(false);
+        // Her başarılı poll yeniden denemeye izin verir (plan 0006 A-6).
+        setFailedContentIds(new Set());
+
+        if (versionAtStart === alertEventVersionRef.current) {
+          const payloadAlert = state.alert ?? null;
+          if (payloadAlert === null) {
+            setCurrentAlert(null);
+          } else if (lastClearedSentAtUtcRef.current !== payloadAlert.sentAtUtc) {
+            lastClearedSentAtUtcRef.current = null;
+            setCurrentAlert(payloadAlert);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -76,6 +124,7 @@ export function SignageScreenPage() {
       }
     }
 
+    loadRef.current = load;
     void load();
     // Zamanlayıcı unmount'ta temizlenir — 7/24 açık ekranlarda bellek şişmesin
     // (docs/conventions.md, Known traps; plan 0003 I-6).
@@ -84,7 +133,55 @@ export function SignageScreenPage() {
       cancelled = true;
       window.clearInterval(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yükleme yardımcıları ref tabanlıdır
   }, []);
+
+  // Anlık uyarı kanalı: ilk bağlantı ve her yeniden bağlanmada ekran verisi resync edilir.
+  useEffect(() => {
+    const connection = createSignageAlertConnection({
+      onAlertChanged: (payload) => {
+        alertEventVersionRef.current += 1;
+        if (payload === null) {
+          if (alertRef.current) {
+            lastClearedSentAtUtcRef.current = alertRef.current.sentAtUtc;
+          }
+
+          setCurrentAlert(null);
+          return;
+        }
+
+        if (lastClearedSentAtUtcRef.current === payload.sentAtUtc) {
+          return;
+        }
+
+        lastClearedSentAtUtcRef.current = null;
+        setCurrentAlert(payload);
+      },
+      onReconnected: () => {
+        void loadRef.current();
+      }
+    });
+    void connection.start();
+    return () => {
+      void connection.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yardımcılar ref tabanlıdır
+  }, []);
+
+  // Yerel geri sayım: sunucu saatine güvenilmez; remainingSeconds kadar sonra uyarı gizlenir.
+  useEffect(() => {
+    if (!alert) {
+      return;
+    }
+
+    const expires = alert;
+    const timer = window.setTimeout(() => {
+      lastClearedSentAtUtcRef.current = expires.sentAtUtc;
+      setCurrentAlert(null);
+    }, Math.max(0, expires.remainingSeconds) * 1000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız yeni uyarı nesnesi timer'ı sıfırlar
+  }, [alert]);
 
   const contents = screen?.contents ?? [];
   const playable = contents.filter((content) => !failedContentIds.has(content.id));
@@ -93,25 +190,45 @@ export function SignageScreenPage() {
     playable.find((content) => content.id === currentContentId) ?? playable[0] ?? null;
   const currentId = current?.id ?? null;
   const currentDuration = current?.durationSeconds ?? 0;
+  const alertActive = alert !== null;
 
   // Rotasyon yalnız oynatılabilir liste değiştiğinde ilerler; aynı imzayla gelen 60 sn poll
-  // timer'ı başa almaz (plan 0006 R-4). Süre dolunca sıradaki içeriğe geçilir.
+  // timer'ı başa almaz (plan 0006 R-4). Uyarı görünürken duraklar; kalkınca kalan süreyle devam eder.
   useEffect(() => {
     if (currentId === null || playable.length <= 1) {
       return;
     }
 
+    if (alertActive) {
+      if (contentEndsAtRef.current !== null) {
+        pausedContentRef.current = {
+          contentId: currentId,
+          remainingMs: Math.max(0, contentEndsAtRef.current - Date.now())
+        };
+        contentEndsAtRef.current = null;
+      }
+
+      return;
+    }
+
+    const paused = pausedContentRef.current;
+    const delayMs =
+      paused && paused.contentId === currentId ? paused.remainingMs : currentDuration * 1000;
+    pausedContentRef.current = null;
+    contentEndsAtRef.current = Date.now() + delayMs;
+
     const ids = playableSignature.split(',');
     const timer = window.setTimeout(() => {
+      contentEndsAtRef.current = null;
       setCurrentContentId((previous) => {
         const position = ids.indexOf(previous ?? currentId);
         return ids[(position + 1) % ids.length];
       });
-    }, currentDuration * 1000);
+    }, delayMs);
 
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız içerik/süre değişimi timer'ı sıfırlar
-  }, [currentId, currentDuration, playableSignature]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız içerik/süre/uyarı değişimi timer'ı sıfırlar
+  }, [currentId, currentDuration, playableSignature, alertActive]);
 
   function handleMediaError(contentId: string) {
     if (failedContentIds.has(contentId)) {
@@ -131,6 +248,50 @@ export function SignageScreenPage() {
       }
     }
     // Oynatılabilir içerik kalmadı: fallback bilgi metni gösterilir.
+  }
+
+  function renderAlert(activeAlert: SignageScreenAlert) {
+    const style = alertStyles[activeAlert.level];
+    return (
+      <div
+        role="alert"
+        data-testid="screen-alert"
+        data-level={activeAlert.level}
+        style={{
+          border: `4px solid ${style.border}`,
+          backgroundColor: style.backgroundColor,
+          color: style.color,
+          padding: '2rem',
+          borderRadius: '1rem',
+          maxWidth: '90%',
+          textAlign: 'center'
+        }}
+      >
+        <p style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
+          {alertLevelLabels[activeAlert.level]}
+        </p>
+        <h2
+          style={{
+            fontSize: '2.5rem',
+            margin: '0.5rem 0',
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere'
+          }}
+        >
+          {activeAlert.title}
+        </h2>
+        <p
+          style={{
+            fontSize: '1.75rem',
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere',
+            margin: 0
+          }}
+        >
+          {activeAlert.message}
+        </p>
+      </div>
+    );
   }
 
   function renderContent(content: SignageScreenContent) {
@@ -270,7 +431,9 @@ export function SignageScreenPage() {
             {texts.signageLoadError}
           </p>
         )}
-        {current ? (
+        {alert ? (
+          renderAlert(alert)
+        ) : current ? (
           renderContent(current)
         ) : (
           <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{screen?.infoText ?? ''}</p>

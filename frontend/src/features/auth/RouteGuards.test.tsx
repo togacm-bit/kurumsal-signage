@@ -8,6 +8,13 @@ import { AuthProvider } from './AuthContext';
 import { LoginPage } from './LoginPage';
 import { RequireAuth, RequireRole } from './RequireAuth';
 
+vi.mock('../../shared/api/alertHub', () => ({
+  createSignageAlertConnection: vi.fn(() => ({
+    start: vi.fn(async () => {}),
+    stop: vi.fn(async () => {})
+  }))
+}));
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -36,7 +43,8 @@ const screenPayload = {
   daysWithoutAccident: null,
   infoText: '',
   weather: null,
-  contents: []
+  contents: [],
+  alert: null
 };
 
 function renderRoutes(initialPath: string) {
