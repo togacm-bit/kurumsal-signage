@@ -9,6 +9,7 @@
 | `Görüntüleyici` | Dinlenme odalarındaki TV/ekranlara yayınlanan salt-okunur ekran/cihaz rolü | Soru görür ama **cevap veremez** |
 | `Katılımcı` | Mobil veya web üzerinden eğitime katılan ve soruları yanıtlayan kullanıcı | Yönetim/signage ayarı yapamaz |
 | `Signage Ekranı` | Yatay veya dikey yerleşimde içerik, kazasız gün sayacı, saat ve hava durumu gösteren bilgilendirme ekranı | Canlı eğitim sırasında eğitim/soru yayınına da geçebilir |
+| `Anlık Uyarı` | `İSG Sorumlusu`/`Yönetici`'nin tüm signage ekranlarına gönderdiği, kısa süreli (Bilgi/Uyarı/Acil) belirgin uyarı kartı | Aynı anda tek aktiftir; yeni gönderim öncekini ezer |
 | `Kazasız Gün Sayacı` | Son iş kazasından bu yana geçen gün sayısını gösteren sayaç | `Europe/Istanbul` takvim gününe göre hesaplanır |
 | `Toolbox / Canlı Eğitim` | İSG Sorumlusu tarafından ekipman seçilerek başlatılan, katılımcıların canlı takip ettiği etkileşimli oturum | Pasif signage yayınından farklıdır |
 | `Sınav (Quiz)` | Çoktan seçmeli sorulardan oluşan, Excel'den içe aktarılabilen veya tek tek sorulabilen Kahoot tarzı değerlendirme | — |
@@ -19,7 +20,7 @@
 - **BR-1:** Sisteme ilk etapta yerel kullanıcı adı ve parola ile giriş yapılır (DC/AD senkronizasyonu kapsam dışıdır).
 - **BR-2:** `Görüntüleyici` rolündeki ekranlar içerikleri ve sorulan soruları gösterir ancak hiçbir mutasyon veya soru yanıtı gönderemez.
 - **BR-3:** `Signage Ekranı` yatay ve dikey yönlendirmeyi destekler; kenar alanında `Kazasız Gün Sayacı`, saat ve sunucu tarafında yapılandırılmış servisten önbelleklenen hava durumu detayları yer alır.
-- **BR-4:** `İSG Sorumlusu` yüklediği içeriklerin (görüntü, video, slayt, PDF, metin, web sayfası) görüntülenme zamanını/hızını ayarlayabilir ve anlık uyarı gönderebilir.
+- **BR-4:** `İSG Sorumlusu` yüklediği içeriklerin (görüntü, video, slayt, PDF, metin, web sayfası) görüntülenme zamanını/hızını ayarlayabilir ve anlık uyarı gönderebilir. Anlık uyarı seviye (Bilgi/Uyarı/Acil), başlık, mesaj ve 10–300 saniye (varsayılan 30) görünme süresi taşır; aynı anda tek aktif uyarı vardır, yeni gönderim öncekini ezer, süre bitince veya gönderen kaldırınca ekranlardan kalkar (spec 0007).
 - **BR-5:** Sınavlar hazır indirilebilir Excel şablonu üzerinden sisteme aktarılabilir; eğitim sonunda katılımcı bazlı katılım süresi ve soru-cevap raporu alınır.
 - **BR-6:** Ses veya görüntü işlenecek her akış öncesinde kullanıcıdan açık rıza alınır ve `ConsentLog` olarak kaydedilir; rıza olmadan medya işlenemez.
 - **BR-7:** Hava durumu verisi yalnızca sunucu üzerinden periyodik önbelleklenerek alınır; TV ekranları dış ağa çıkmaz. İstisna: kullanıcı tanımlı `Web sayfası` içeriği ekranda yalnız `http/https` adresle, izin bayrağı olmayan `sandbox` iframe ve sıkı CSP içinde gösterilir (spec 0006 R-3).
