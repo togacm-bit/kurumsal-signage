@@ -93,6 +93,16 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/signage/alert"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Anlık uyarı</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -290,6 +300,31 @@ describe('route guards', () => {
     );
 
     renderRoutes('/signage/content');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('blocks non-managers from the alert page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialist = renderRoutes('/signage/alert');
+    expect(await screen.findByRole('heading', { name: 'Anlık uyarı' })).toBeInTheDocument();
+    specialist.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/signage/alert');
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
   });
 });
