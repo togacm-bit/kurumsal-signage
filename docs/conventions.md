@@ -38,6 +38,8 @@
 - Dış servis URL'lerinde ve sayısal config ayrıştırmada kültürden bağımsız olun: `CultureInfo.InvariantCulture` kullanın; `tr-TR` ondalık ayırıcı olarak virgül üretir.
 - Minimal API'de `multipart/form-data` gövdeleri özel bir antiforgery filtresiyle doğrulanıyorsa uç `.DisableAntiforgery()` ile built-in doğrulamayı kapatmalı, form okumayı handler içinde yapmalıdır (filtreler gövde ayrıştırılmadan önce çalışsın; plan 0006).
 - `index.html` CSP'si inline style'ları korumak için `style-src 'self' 'unsafe-inline'` içerir; Vite dev sunucusu inline script enjekte ettiği için `script-src 'self'` ile uyumsuzdur — CSP altında doğrulama üretim build'i (`vite build` + `vite preview`) ile yapılır.
+- Signage anlık uyarılarında kalan süre sunucudan `remainingSeconds` olarak gelir; ekran yerel `setTimeout` kullanır (istemci saati sunucudan kaysa da süre doğru biter). Bayat screen payload'ı, fetch sırasında hub olayı geldiyse veya `sentAtUtc` kimliği son gizlenen uyarıyla aynıysa yok sayılır; `expiresAtUtc` uyarılar arası sıralama için kullanılmaz (erken kaldırma daha kısa süreli yeni uyarı üretebilir; plan 0007).
+- Vite dev/preview proxy'sinde SignalR için `/hubs` girdisi `ws: true` ile tanımlı olmalıdır; yalnız `/api` proxy'si hub bağlantısını taşımaz (`frontend/vite.config.ts`).
 
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

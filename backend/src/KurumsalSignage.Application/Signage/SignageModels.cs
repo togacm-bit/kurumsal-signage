@@ -3,13 +3,41 @@ using KurumsalSignage.Domain.Signage;
 
 namespace KurumsalSignage.Application.Signage;
 
-/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1; 0006 R-6).</summary>
+/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1; 0006 R-6; 0007 R-3).</summary>
 public sealed record SignageScreenState(
     bool CounterConfigured,
     int? DaysWithoutAccident,
     string InfoText,
     SignageWeather? Weather,
-    IReadOnlyList<SignageScreenContent> Contents);
+    IReadOnlyList<SignageScreenContent> Contents,
+    SignageScreenAlert? Alert);
+
+/// <summary>Ekranın gösterdiği aktif anlık uyarı (spec 0007 R-3, R-4): kalan süre sunucu saatinden.</summary>
+public sealed record SignageScreenAlert(
+    SignageAlertLevel Level,
+    string Title,
+    string Message,
+    DateTimeOffset SentAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    int RemainingSeconds);
+
+/// <summary>Yönetim arayüzüne dönen aktif uyarı görünümü (kalan süre dahil).</summary>
+public sealed record SignageAlertView(
+    SignageAlertLevel Level,
+    string Title,
+    string Message,
+    DateTimeOffset SentAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    int RemainingSeconds);
+
+public sealed record SignageActiveAlertResponse(SignageAlertView? Alert);
+
+/// <summary>Uyarı gönderme girdisi; <see cref="Level"/> endpoint'te ayrıştırılır, süre boşsa 30 sn.</summary>
+public sealed record SignageAlertInput(
+    SignageAlertLevel? Level,
+    string? Title,
+    string? Message,
+    int? DurationSeconds);
 
 /// <summary>Ekranın döngüde göstereceği aktif içerik özeti (sıra numarasına göre).</summary>
 public sealed record SignageScreenContent(
@@ -149,4 +177,25 @@ public static class SignageErrors
 
     public static ServiceError InvalidActiveState() =>
         new("invalid_active_state", "Aktiflik değeri true veya false olmalıdır.");
+
+    public static ServiceError InvalidAlertLevel() =>
+        new("invalid_alert_level", "Geçersiz uyarı seviyesi.");
+
+    public static ServiceError AlertTitleRequired() =>
+        new("alert_title_required", "Uyarı başlığı zorunludur.");
+
+    public static ServiceError AlertTitleTooLong() =>
+        new("alert_title_too_long", $"Uyarı başlığı en fazla {SignageAlert.TitleMaxLength} karakter olabilir.");
+
+    public static ServiceError AlertMessageRequired() =>
+        new("alert_message_required", "Uyarı mesajı zorunludur.");
+
+    public static ServiceError AlertMessageTooLong() =>
+        new("alert_message_too_long", $"Uyarı mesajı en fazla {SignageAlert.MessageMaxLength} karakter olabilir.");
+
+    public static ServiceError InvalidAlertDuration() =>
+        new("invalid_alert_duration", $"Süre {SignageAlert.MinDurationSeconds} ile {SignageAlert.MaxDurationSeconds} saniye arasında olmalıdır.");
+
+    public static ServiceError AlertNotFound() =>
+        new("alert_not_found", "Aktif uyarı yok.");
 }

@@ -1,6 +1,51 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignageScreenPage } from './SignageScreenPage';
+
+interface ScreenAlertPayload {
+  level: 'Info' | 'Warning' | 'Critical';
+  title: string;
+  message: string;
+  sentAtUtc: string;
+  expiresAtUtc: string;
+  remainingSeconds: number;
+}
+
+interface AlertHubHandlers {
+  onAlertChanged: (alert: ScreenAlertPayload | null) => void;
+  onReconnected?: () => void;
+}
+
+const alertHubMock = vi.hoisted(() => ({
+  handlers: null as AlertHubHandlers | null,
+  start: vi.fn(async () => {}),
+  stop: vi.fn(async () => {})
+}));
+
+vi.mock('../../shared/api/alertHub', () => ({
+  createSignageAlertConnection: vi.fn((handlers: AlertHubHandlers) => {
+    alertHubMock.handlers = handlers;
+    return { start: alertHubMock.start, stop: alertHubMock.stop };
+  })
+}));
+
+function emitAlert(alert: ScreenAlertPayload | null) {
+  act(() => {
+    alertHubMock.handlers?.onAlertChanged(alert);
+  });
+}
+
+function screenAlert(overrides: Partial<ScreenAlertPayload> = {}): ScreenAlertPayload {
+  return {
+    level: 'Warning',
+    title: 'Bakım uyarısı',
+    message: 'Hattında bakım yapılacak.',
+    sentAtUtc: '2026-12-15T10:30:00Z',
+    expiresAtUtc: '2026-12-15T10:31:00Z',
+    remainingSeconds: 30,
+    ...overrides
+  };
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -16,6 +61,7 @@ function screenPayload(overrides: Partial<Record<string, unknown>> = {}): Record
     infoText: 'Güvenli ve sağlıklı günler dileriz.',
     weather: null,
     contents: [],
+    alert: null,
     ...overrides
   };
 }
@@ -51,6 +97,9 @@ describe('SignageScreenPage', () => {
     // bileşen interval'leri advanceTimersByTimeAsync ile tetiklenir.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2026-12-15T10:30:00Z'));
+    alertHubMock.handlers = null;
+    alertHubMock.start.mockClear();
+    alertHubMock.stop.mockClear();
   });
 
   afterEach(() => {
@@ -574,5 +623,359 @@ describe('SignageScreenPage', () => {
     expect(await screen.findByLabelText('Bozuk video')).toBeInTheDocument();
     expect(screen.queryByText('Yedek bilgi metni')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows alert card with level, title and message over the content', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          infoText: 'Gizlenen bilgi metni',
+          weather: { description: 'Açık', temperatureC: 20 },
+          contents: [content({ id: 'a', title: 'İçerik', body: 'İçerik gövdesi' })],
+          alert: screenAlert({
+            level: 'Warning',
+            title: 'Bakım uyarısı',
+            message: 'Hattında bakım yapılacak.'
+          })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const card = await screen.findByTestId('screen-alert');
+    expect(card).toHaveAttribute('role', 'alert');
+    expect(card).toHaveAttribute('data-level', 'Warning');
+    expect(within(card).getByText('Uyarı')).toBeInTheDocument();
+    expect(within(card).getByText('Bakım uyarısı')).toBeInTheDocument();
+    expect(within(card).getByText('Hattında bakım yapılacak.')).toBeInTheDocument();
+    expect(screen.queryByText('İçerik gövdesi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Gizlenen bilgi metni')).not.toBeInTheDocument();
+
+    // Kenar alan (sayaç, saat, hava durumu) değişmeden görünür.
+    expect(screen.getByTestId('days-without-accident')).toHaveTextContent('42');
+    expect(screen.getByTestId('screen-clock')).toHaveTextContent('13:30');
+    expect(screen.getByRole('group', { name: 'Hava durumu' })).toHaveTextContent('Açık · 20°C');
+  });
+
+  it('renders alert text as plain text without interpreting HTML', async () => {
+    const htmlMessage = '<b>kalın</b> <script>alert(1)</script>';
+    const htmlTitle = '<img src=x onerror=alert(1)>';
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          alert: screenAlert({ title: htmlTitle, message: htmlMessage })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const card = await screen.findByTestId('screen-alert');
+    expect(within(card).getByText(htmlTitle)).toBeInTheDocument();
+    expect(within(card).getByText(htmlMessage)).toBeInTheDocument();
+    expect(card.querySelector('b')).toBeNull();
+    expect(card.querySelector('script')).toBeNull();
+    expect(card.querySelector('img')).toBeNull();
+  });
+
+  it('shows a hub alert above the screen error state', async () => {
+    vi.stubGlobal('fetch', stubScreenFetch({}, 500));
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.')).toBeInTheDocument();
+
+    emitAlert(screenAlert({ level: 'Critical', title: 'Tahliye', message: 'Binayı terk edin.' }));
+
+    const card = await screen.findByTestId('screen-alert');
+    expect(within(card).getByText('Tahliye')).toBeInTheDocument();
+    expect(within(card).getByText('Acil')).toBeInTheDocument();
+    expect(screen.getByText('Ekran bilgileri alınamadı, yeniden deneniyor.')).toBeInTheDocument();
+  });
+
+  it('pauses content rotation during alert and resumes with remaining time', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          contents: [
+            content({ id: 'a', title: 'Birinci', body: 'Birinci gövde', durationSeconds: 10 }),
+            content({ id: 'b', title: 'İkinci', body: 'İkinci gövde', durationSeconds: 10 })
+          ]
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+
+    // 6 saniye geçer, 4 saniye kaldı; uyarı gelir ve döngü duraklar.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+    });
+    emitAlert(screenAlert({ title: 'Duraklatıcı', remainingSeconds: 20 }));
+    expect(await screen.findByTestId('screen-alert')).toBeInTheDocument();
+    expect(screen.queryByText('Birinci gövde')).not.toBeInTheDocument();
+
+    // Uyarı görünürken 10 saniye geçse de içerik süresi işlemez.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(screen.getByTestId('screen-alert')).toBeInTheDocument();
+    expect(screen.queryByText('İkinci gövde')).not.toBeInTheDocument();
+
+    // Erken kaldırma: aynı içerik kalan 4 saniyesiyle devam eder.
+    emitAlert(null);
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(screen.getByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText('İkinci gövde')).toBeInTheDocument();
+  });
+
+  it('resumes info text fallback when alert clears with no active content', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ infoText: 'Yedek bilgi metni', contents: [] }))
+    );
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Yedek bilgi metni')).toBeInTheDocument();
+
+    emitAlert(screenAlert({ title: 'Geçici uyarı', remainingSeconds: 10 }));
+    expect(await screen.findByTestId('screen-alert')).toBeInTheDocument();
+    expect(screen.queryByText('Yedek bilgi metni')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+
+    expect(await screen.findByText('Yedek bilgi metni')).toBeInTheDocument();
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+  });
+
+  it('hides the alert when its countdown ends and when cleared by hub', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ infoText: 'Normal akış', contents: [] }))
+    );
+
+    render(<SignageScreenPage />);
+    await screen.findByText('Normal akış');
+
+    emitAlert(screenAlert({ title: 'Kısa uyarı', remainingSeconds: 5 }));
+    expect(await screen.findByText('Kısa uyarı')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Normal akış')).toBeInTheDocument();
+
+    emitAlert(
+      screenAlert({
+        title: 'Kaldırılacak uyarı',
+        sentAtUtc: '2026-12-15T10:31:00Z',
+        remainingSeconds: 30
+      })
+    );
+    expect(await screen.findByText('Kaldırılacak uyarı')).toBeInTheDocument();
+
+    emitAlert(null);
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Normal akış')).toBeInTheDocument();
+  });
+
+  it('ignores a stale screen payload after the alert is cleared', async () => {
+    const clearedAlert = screenAlert({
+      title: 'Kalkmış uyarı',
+      sentAtUtc: '2026-12-15T10:30:05Z',
+      remainingSeconds: 30
+    });
+    let payload = screenPayload({ infoText: 'Normal akış', contents: [] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(payload))
+    );
+
+    render(<SignageScreenPage />);
+    await screen.findByText('Normal akış');
+
+    emitAlert(clearedAlert);
+    expect(await screen.findByText('Kalkmış uyarı')).toBeInTheDocument();
+    emitAlert(null);
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+
+    // 60 sn poll, kaldırılmış uyarıyı hâlâ taşıyan bayat bir payload döner: yok sayılır.
+    payload = screenPayload({
+      infoText: 'Normal akış',
+      contents: [],
+      alert: clearedAlert
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Normal akış')).toBeInTheDocument();
+  });
+
+  it('shows a shorter new alert sent after an early-cancelled longer alert', async () => {
+    const longerAlert = screenAlert({
+      level: 'Info',
+      title: 'Uzun uyarı',
+      sentAtUtc: '2026-12-15T10:30:05Z',
+      expiresAtUtc: '2026-12-15T10:35:05Z',
+      remainingSeconds: 300
+    });
+    const shorterNewAlert = screenAlert({
+      level: 'Critical',
+      title: 'Kısa yeni uyarı',
+      message: 'Acele edin.',
+      sentAtUtc: '2026-12-15T10:30:20Z',
+      expiresAtUtc: '2026-12-15T10:30:50Z',
+      remainingSeconds: 30
+    });
+
+    let payload = screenPayload({ infoText: 'Normal akış', contents: [] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(payload))
+    );
+
+    render(<SignageScreenPage />);
+    await screen.findByText('Normal akış');
+
+    emitAlert(longerAlert);
+    expect(await screen.findByText('Uzun uyarı')).toBeInTheDocument();
+
+    // Erken kaldırma.
+    emitAlert(null);
+    expect(screen.queryByTestId('screen-alert')).not.toBeInTheDocument();
+
+    // Daha kısa süreli (daha erken biten) yeni uyarı sonraki payload ile gelir; bastırılmaz.
+    payload = screenPayload({ infoText: 'Normal akış', contents: [], alert: shorterNewAlert });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(await screen.findByText('Kısa yeni uyarı')).toBeInTheDocument();
+    expect(screen.getByText('Acele edin.')).toBeInTheDocument();
+    expect(screen.queryByText('Uzun uyarı')).not.toBeInTheDocument();
+  });
+
+  it('renders long alert text and all level labels', async () => {
+    const cases: { level: ScreenAlertPayload['level']; label: string }[] = [
+      { level: 'Info', label: 'Bilgi' },
+      { level: 'Warning', label: 'Uyarı' },
+      { level: 'Critical', label: 'Acil' }
+    ];
+
+    for (const testCase of cases) {
+      const longTitle = 'B'.repeat(120);
+      const longMessage = 'M'.repeat(500);
+      vi.stubGlobal(
+        'fetch',
+        stubScreenFetch(
+          screenPayload({
+            alert: screenAlert({ level: testCase.level, title: longTitle, message: longMessage })
+          })
+        )
+      );
+
+      const view = render(<SignageScreenPage />);
+      const card = await screen.findByTestId('screen-alert');
+      expect(card).toHaveAttribute('data-level', testCase.level);
+      expect(within(card).getByText(testCase.label)).toBeInTheDocument();
+      expect(within(card).getByText(longTitle)).toBeInTheDocument();
+      expect(within(card).getByText(longMessage)).toBeInTheDocument();
+      const titleEl = within(card).getByText(longTitle);
+      expect(titleEl).toHaveStyle({ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' });
+      view.unmount();
+    }
+  });
+
+  it('ignores screen payload that arrives after a hub event while fetching', async () => {
+    let resolvePoll: ((response: Response) => void) | null = null;
+    let calls = 0;
+    const fetchMock = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return jsonResponse(screenPayload({ infoText: 'İlk veri', contents: [] }));
+      }
+
+      return new Promise<Response>((resolve) => {
+        resolvePoll = resolve;
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('İlk veri')).toBeInTheDocument();
+
+    // 60 sn poll başlar ve yanıtı beklerken hub'dan yeni uyarı gelir.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(resolvePoll).not.toBeNull();
+
+    emitAlert(
+      screenAlert({
+        title: 'Hub uyarısı',
+        sentAtUtc: '2026-12-15T10:32:00Z',
+        remainingSeconds: 30
+      })
+    );
+    expect(await screen.findByText('Hub uyarısı')).toBeInTheDocument();
+
+    // Fetch sırasında alınmış, uyarısız gecikmiş payload gelir: uyarıyı ezmez.
+    await act(async () => {
+      resolvePoll!(
+        jsonResponse(screenPayload({ infoText: 'Gecikmiş veri', contents: [], alert: null }))
+      );
+    });
+
+    expect(screen.getByTestId('screen-alert')).toBeInTheDocument();
+    expect(screen.getByText('Hub uyarısı')).toBeInTheDocument();
+    // Payload'ın uyarısız hali uygulanmış olsaydı kart kalkar ve bilgi metni görünürdü.
+    expect(screen.queryByText('Gecikmiş veri')).not.toBeInTheDocument();
+  });
+
+  it('resyncs screen data after hub reconnect', async () => {
+    let payload = screenPayload({ infoText: 'Eski veri', contents: [] });
+    const fetchMock = vi.fn(async () => jsonResponse(payload));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Eski veri')).toBeInTheDocument();
+
+    payload = screenPayload({ infoText: 'Taze veri', contents: [], alert: null });
+
+    await act(async () => {
+      alertHubMock.handlers?.onReconnected?.();
+    });
+
+    expect(await screen.findByText('Taze veri')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the alert hub connection on unmount', async () => {
+    vi.stubGlobal('fetch', stubScreenFetch());
+
+    const view = render(<SignageScreenPage />);
+    expect(await screen.findByTestId('days-without-accident')).toBeInTheDocument();
+    expect(alertHubMock.start).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+
+    expect(alertHubMock.stop).toHaveBeenCalledTimes(1);
   });
 });

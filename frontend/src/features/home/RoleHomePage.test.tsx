@@ -51,6 +51,10 @@ describe('RoleHomePage', () => {
       'href',
       '/signage/content'
     );
+    expect(screen.getByRole('link', { name: 'Anlık uyarı' })).toHaveAttribute(
+      'href',
+      '/signage/alert'
+    );
   });
 
   it('shows the signage content link to the safety specialist without the user management link', async () => {
@@ -83,6 +87,10 @@ describe('RoleHomePage', () => {
     expect(screen.getByRole('link', { name: 'Signage içerikleri' })).toHaveAttribute(
       'href',
       '/signage/content'
+    );
+    expect(screen.getByRole('link', { name: 'Anlık uyarı' })).toHaveAttribute(
+      'href',
+      '/signage/alert'
     );
     expect(screen.queryByRole('link', { name: 'Kullanıcı yönetimi' })).not.toBeInTheDocument();
   });

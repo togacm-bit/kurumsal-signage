@@ -177,12 +177,37 @@ export interface SignageScreenContent {
   mediaUrl: string | null;
 }
 
+export type SignageAlertLevel = 'Info' | 'Warning' | 'Critical';
+
+export interface SignageScreenAlert {
+  level: SignageAlertLevel;
+  title: string;
+  message: string;
+  sentAtUtc: string;
+  expiresAtUtc: string;
+  remainingSeconds: number;
+}
+
+export type SignageAlertView = SignageScreenAlert;
+
+export interface SignageActiveAlertResponse {
+  alert: SignageAlertView | null;
+}
+
+export interface SignageAlertInput {
+  level: SignageAlertLevel;
+  title: string;
+  message: string;
+  durationSeconds?: number;
+}
+
 export interface SignageScreenState {
   counterConfigured: boolean;
   daysWithoutAccident: number | null;
   infoText: string;
   weather: SignageWeather | null;
   contents?: SignageScreenContent[];
+  alert?: SignageScreenAlert | null;
 }
 
 export interface SignageContentSummary {
@@ -317,6 +342,18 @@ export function reorderSignageContents(ids: string[]): Promise<SignageContentSum
     method: 'PUT',
     body: { ids }
   });
+}
+
+export function fetchActiveSignageAlert(): Promise<SignageActiveAlertResponse> {
+  return apiRequest<SignageActiveAlertResponse>('/api/signage/alerts/active');
+}
+
+export function sendSignageAlert(input: SignageAlertInput): Promise<SignageAlertView> {
+  return apiRequest<SignageAlertView>('/api/signage/alerts', { method: 'POST', body: input });
+}
+
+export function cancelSignageAlert(): Promise<void> {
+  return apiRequest<void>('/api/signage/alerts/active', { method: 'DELETE' });
 }
 
 export function getSignageSettings(): Promise<SignageSettingsState> {

@@ -33,6 +33,11 @@ export function RoleHomePage() {
           <Link to="/signage/content">{texts.signageContentLink}</Link>
         </p>
       )}
+      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
+        <p>
+          <Link to="/signage/alert">{texts.alertLink}</Link>
+        </p>
+      )}
       <button type="button" onClick={handleLogout}>
         {texts.logoutButton}
       </button>
