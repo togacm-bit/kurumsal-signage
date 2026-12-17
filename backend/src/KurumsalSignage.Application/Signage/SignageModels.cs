@@ -138,6 +138,9 @@ public static class SignageErrors
     public static ServiceError FileSignatureMismatch() =>
         new("file_signature_mismatch", "Dosyanın içeriği beyan edilen dosya türüyle uyuşmuyor.");
 
+    public static ServiceError FileEmpty() =>
+        new("file_empty", "Dosya boş görünüyor.");
+
     public static ServiceError FileTooLarge(long maxBytes) =>
         new("file_too_large", $"Dosya boyutu çok büyük. En fazla {maxBytes / SignageContentLimits.OneMegabyte} MB yükleyebilirsiniz.");
 

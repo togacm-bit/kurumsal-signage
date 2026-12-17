@@ -107,7 +107,7 @@ public sealed class SignageContentRulesTests
             ContentFileError.TooLarge,
             SignageContentRules.ValidateFile(SignageContentType.Pdf, SignageContentRules.PdfMime, 20 * Mb + 1, PdfHeader, limits).Error);
         Assert.Equal(
-            ContentFileError.TooLarge,
+            ContentFileError.EmptyFile,
             SignageContentRules.ValidateFile(SignageContentType.Image, SignageContentRules.PngMime, 0, PngHeader, limits).Error);
 
         // MIME parametreleri ve büyük harf normalleştirilir.

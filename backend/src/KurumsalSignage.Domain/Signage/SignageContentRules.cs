@@ -6,6 +6,7 @@ public enum ContentFileError
     None,
     FileNotAllowed,
     UnsupportedMime,
+    EmptyFile,
     SignatureMismatch,
     TooLarge
 }
@@ -178,7 +179,12 @@ public static class SignageContentRules
             return new FileValidationResult(ContentFileError.UnsupportedMime, maxBytes);
         }
 
-        if (sizeBytes <= 0 || sizeBytes > maxBytes)
+        if (sizeBytes <= 0)
+        {
+            return new FileValidationResult(ContentFileError.EmptyFile, maxBytes);
+        }
+
+        if (sizeBytes > maxBytes)
         {
             return new FileValidationResult(ContentFileError.TooLarge, maxBytes);
         }

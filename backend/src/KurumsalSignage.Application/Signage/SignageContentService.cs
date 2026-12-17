@@ -313,7 +313,12 @@ public sealed class SignageContentService
             return SignageErrors.UnsupportedFileType();
         }
 
-        if (file.SizeBytes <= 0 || file.SizeBytes > maxBytes)
+        if (file.SizeBytes <= 0)
+        {
+            return SignageErrors.FileEmpty();
+        }
+
+        if (file.SizeBytes > maxBytes)
         {
             return SignageErrors.FileTooLarge(maxBytes);
         }
@@ -336,6 +341,7 @@ public sealed class SignageContentService
             ContentFileError.None => null,
             ContentFileError.FileNotAllowed => SignageErrors.FileNotAllowed(),
             ContentFileError.UnsupportedMime => SignageErrors.UnsupportedFileType(),
+            ContentFileError.EmptyFile => SignageErrors.FileEmpty(),
             ContentFileError.TooLarge => SignageErrors.FileTooLarge(result.MaxBytes),
             ContentFileError.SignatureMismatch => SignageErrors.FileSignatureMismatch(),
             _ => SignageErrors.UnsupportedFileType()

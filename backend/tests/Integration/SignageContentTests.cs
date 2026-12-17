@@ -370,6 +370,16 @@ public sealed class SignageContentTests : IdentityTestBase
             ["isActive"] = "true"
         };
 
+        // 0 baytlık adlı dosya "boş" olarak reddedilir (yanlışlıkla "çok büyük" denmez).
+        using var empty = await SendContentFormAsync(
+            admin,
+            HttpMethod.Post,
+            ContentsUrl,
+            ImageFields(),
+            ("file", "empty.png", "image/png", []));
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal("Dosya boş görünüyor.", await ReadTitleAsync(empty));
+
         // Desteklenmeyen MIME (gif) reddedilir.
         using var gif = await SendContentFormAsync(
             admin,
