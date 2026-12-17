@@ -1,6 +1,6 @@
 # Spec 0007 — signage-instant-alert
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -39,31 +39,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `İSG Sorumlusu` ve `Yönetici` seviye (Bilgi/Uyarı/Acil), başlık (1–120), mesaj (1–500) ve ekranda kalma süresi (10–300 saniye, varsayılan 30) ile uyarı gönderebilir; boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve girilen değerler korunur.
-- [ ] AC-2 — Gönderilen uyarı, açık tüm ekranlarda elle yenileme olmadan en geç 5 saniye içinde görünür; uyarı aktifken açılan veya yenilenen ekran da uyarıyı hemen gösterir.
-- [ ] AC-3 — Aktif uyarı ekranın orta alanında seviye etiketi (metin + renk), başlık ve düz metin mesajla belirgin bir kart olarak gösterilir; kenar alandaki sayaç, saat ve hava durumu değişmez; HTML gibi görünen girdiler düz metin olarak gösterilir.
-- [ ] AC-4 — Uyarı sırasında normal içerik döngüsü (veya bilgi metni) duraklar ve uyarıda geçen süre içerik sürelerine sayılmaz; uyarı kalkınca ekran önceki içeriğe kalan süresiyle veya aktif içerik yoksa bilgi metnine döner.
-- [ ] AC-5 — Uyarı, tanımlı süre dolunca kendiliğinden sona erer; gönderen süresi dolmadan kaldırabilir; kaldırma veya süre bitişi ekranlara en geç 5 saniye içinde yansır; aktif uyarı yokken kaldırma denemesi "Aktif uyarı yok." mesajıyla reddedilir.
-- [ ] AC-6 — Yeni uyarı gönderildiğinde önceki aktif uyarının yerini alır (ekranda yalnız yeni uyarı görünür ve süre yeni uyarının süresidir); aktif uyarı yokken ekran davranışı 0003/0006'daki gibi aynen korunur.
-- [ ] AC-7 — Aktif uyarı sunucu tarafında kalıcıdır: ekran yeniden bağlansa veya sunucu yeniden başlasa da süresi dolmamış uyarı görünmeye devam eder; süresi dolmuş uyarı hiçbir koşulda (yeniden başlatma sonrası dahil) gösterilmez.
-- [ ] AC-8 — `Görüntüleyici` ve `Katılımcı` uyarı gönderme/kaldırmada reddedilir (403) ve yönetim sayfasında "Yetkiniz yok" görür; kimliksiz istekler reddedilir (401); `Görüntüleyici` ekranı uyarıyı okur ama hiçbir mutasyon gönderemez; token'sız değiştirme istekleri reddedilir (400).
-- [ ] AC-9 — Yönetim arayüzü yükleniyor, aktif uyarı yok, aktif uyarı (kalan süre), form doğrulama hatası, gönderme/kaldırma bekleme, gönderme başarısı, kaldırma başarısı, sunucu/ağ hatası ve yetkisiz erişim durumlarını gösterir; hata mesajları Türkçedir, alanlar etiketlidir, hatalar ekran okuyucuya duyurulur ve akış klavye ile kullanılabilir.
-- [ ] AC-10 — Ekrandaki uyarı ekran okuyucuya `alert` rolüyle duyurulur, seviye metinle de belirtilir ve metin/arka plan kontrastı yeterlidir; uzun başlık/mesaj (sınır değerlerinde) düzeni bozmadan sarılır.
+- [x] AC-1 — `İSG Sorumlusu` ve `Yönetici` seviye (Bilgi/Uyarı/Acil), başlık (1–120), mesaj (1–500) ve ekranda kalma süresi (10–300 saniye, varsayılan 30) ile uyarı gönderebilir; boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve girilen değerler korunur.
+- [x] AC-2 — Gönderilen uyarı, açık tüm ekranlarda elle yenileme olmadan en geç 5 saniye içinde görünür; uyarı aktifken açılan veya yenilenen ekran da uyarıyı hemen gösterir.
+- [x] AC-3 — Aktif uyarı ekranın orta alanında seviye etiketi (metin + renk), başlık ve düz metin mesajla belirgin bir kart olarak gösterilir; kenar alandaki sayaç, saat ve hava durumu değişmez; HTML gibi görünen girdiler düz metin olarak gösterilir.
+- [x] AC-4 — Uyarı sırasında normal içerik döngüsü (veya bilgi metni) duraklar ve uyarıda geçen süre içerik sürelerine sayılmaz; uyarı kalkınca ekran önceki içeriğe kalan süresiyle veya aktif içerik yoksa bilgi metnine döner.
+- [x] AC-5 — Uyarı, tanımlı süre dolunca kendiliğinden sona erer; gönderen süresi dolmadan kaldırabilir; kaldırma veya süre bitişi ekranlara en geç 5 saniye içinde yansır; aktif uyarı yokken kaldırma denemesi "Aktif uyarı yok." mesajıyla reddedilir.
+- [x] AC-6 — Yeni uyarı gönderildiğinde önceki aktif uyarının yerini alır (ekranda yalnız yeni uyarı görünür ve süre yeni uyarının süresidir); aktif uyarı yokken ekran davranışı 0003/0006'daki gibi aynen korunur.
+- [x] AC-7 — Aktif uyarı sunucu tarafında kalıcıdır: ekran yeniden bağlansa veya sunucu yeniden başlasa da süresi dolmamış uyarı görünmeye devam eder; süresi dolmuş uyarı hiçbir koşulda (yeniden başlatma sonrası dahil) gösterilmez.
+- [x] AC-8 — `Görüntüleyici` ve `Katılımcı` uyarı gönderme/kaldırmada reddedilir (403) ve yönetim sayfasında "Yetkiniz yok" görür; kimliksiz istekler reddedilir (401); `Görüntüleyici` ekranı uyarıyı okur ama hiçbir mutasyon gönderemez; token'sız değiştirme istekleri reddedilir (400).
+- [x] AC-9 — Yönetim arayüzü yükleniyor, aktif uyarı yok, aktif uyarı (kalan süre), form doğrulama hatası, gönderme/kaldırma bekleme, gönderme başarısı, kaldırma başarısı, sunucu/ağ hatası ve yetkisiz erişim durumlarını gösterir; hata mesajları Türkçedir, alanlar etiketlidir, hatalar ekran okuyucuya duyurulur ve akış klavye ile kullanılabilir.
+- [x] AC-10 — Ekrandaki uyarı ekran okuyucuya `alert` rolüyle duyurulur, seviye metinle de belirtilir ve metin/arka plan kontrastı yeterlidir; uzun başlık/mesaj (sınır değerlerinde) düzeni bozmadan sarılır.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 3 / 5 / 0 (review 2/2/0 + VERIFY 1/3/0) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
