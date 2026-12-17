@@ -1,6 +1,6 @@
 # Spec 0006 — signage-content
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -39,31 +39,31 @@ Fabrika ekranlarında gösterilecek bilgilendirici içerikleri **İSG Sorumlusu*
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `İSG Sorumlusu` ve `Yönetici` altı türden (metin, görüntü, video, slayt, PDF, web sayfası) içerik oluşturabilir, düzenleyebilir ve silebilir; içerikler listelenir ve kalıcıdır. Başlık 1–120, metin/slayt gövdesi 1–2000 karakter sınırındadır; boş veya sınır dışı alanlar Türkçe hata mesajıyla reddedilir.
-- [ ] AC-2 — Görüntü, video, PDF ve slayt görseli yüklemelerinde tür, boyut ve içerik-imza doğrulaması uygulanır (JPEG/PNG/WebP ≤5 MB, MP4/WebM ≤100 MB, PDF ≤20 MB); uyumsuz veya aşırı büyük dosya reddedilir ve Türkçe hata mesajı gösterilir.
-- [ ] AC-3 — Web sayfası içeriği yalnız mutlak `http/https` URL (≤2048 karakter) kabul eder; `javascript:`, `data:`, `file:` ve göreli adresler reddedilir; ekranda sandbox'lı kısıtlı çerçeve ve sıkı CSP ile gösterilir.
-- [ ] AC-4 — Her içerik için benzersiz sıra, ekranda kalma süresi (3–300 saniye, varsayılan 10 saniye) ve aktif/pasif durum ayarlanabilir; sıra taşıma sonrası ardışık olarak yeniden numaralanır.
-- [ ] AC-5 — Signage ekranının orta alanı yalnız aktif içerikleri sıra numarasına göre döngüde ve her birinin ayarlı süresi kadar gösterir; görüntü, video (sessiz otomatik), metin, slayt, PDF ve web sayfası türleri doğru biçimde görüntülenir; görüntü/video yüklenemezse içerik atlanır.
-- [ ] AC-6 — Aktif içerik yokken ekran mevcut bilgi metnini gösterir; kazasız gün sayacı, saat ve hava durumu davranışı değişmez.
-- [ ] AC-7 — Silinen veya pasif yapılan içerik ekrandaki döngüden çıkar; silinen içeriğin dosyasına erişilemez; içerik/sıra/süre/aktiflik değişiklikleri en geç bir sonraki dakikalık yenilemede ekrana yansır.
-- [ ] AC-8 — `Görüntüleyici` ve `Katılımcı` içerik yönetimi işlemlerinde reddedilir (403) ve yönetim sayfasında "Yetkiniz yok" durumunu görür; kimliksiz istekler reddedilir (401); `Görüntüleyici` ekranı hiçbir mutasyon gönderemez.
-- [ ] AC-9 — Yüklenen dosyalara anonim veya yetkisiz erişim reddedilir; API yanıtlarında sunucu dosya yolu veya depolama detayı yer almaz; yüklenen dosya orijinal adıyla yola yazılmaz ve path traversal engellenir.
-- [ ] AC-10 — Yönetim arayüzü yükleniyor, boş liste ("Henüz içerik yok"), dolu liste, form doğrulama hatası, kaydetme başarısı, sunucu/ağ hatası ve yetkisiz erişim durumlarını gösterir; hata mesajları Türkçedir, alanlar etiketlidir ve akış klavye ile kullanılabilir.
+- [x] AC-1 — `İSG Sorumlusu` ve `Yönetici` altı türden (metin, görüntü, video, slayt, PDF, web sayfası) içerik oluşturabilir, düzenleyebilir ve silebilir; içerikler listelenir ve kalıcıdır. Başlık 1–120, metin/slayt gövdesi 1–2000 karakter sınırındadır; boş veya sınır dışı alanlar Türkçe hata mesajıyla reddedilir.
+- [x] AC-2 — Görüntü, video, PDF ve slayt görseli yüklemelerinde tür, boyut ve içerik-imza doğrulaması uygulanır (JPEG/PNG/WebP ≤5 MB, MP4/WebM ≤100 MB, PDF ≤20 MB); uyumsuz veya aşırı büyük dosya reddedilir ve Türkçe hata mesajı gösterilir.
+- [x] AC-3 — Web sayfası içeriği yalnız mutlak `http/https` URL (≤2048 karakter) kabul eder; `javascript:`, `data:`, `file:` ve göreli adresler reddedilir; ekranda sandbox'lı kısıtlı çerçeve ve sıkı CSP ile gösterilir.
+- [x] AC-4 — Her içerik için benzersiz sıra, ekranda kalma süresi (3–300 saniye, varsayılan 10 saniye) ve aktif/pasif durum ayarlanabilir; sıra taşıma sonrası ardışık olarak yeniden numaralanır.
+- [x] AC-5 — Signage ekranının orta alanı yalnız aktif içerikleri sıra numarasına göre döngüde ve her birinin ayarlı süresi kadar gösterir; görüntü, video (sessiz otomatik), metin, slayt, PDF ve web sayfası türleri doğru biçimde görüntülenir; görüntü/video yüklenemezse içerik atlanır.
+- [x] AC-6 — Aktif içerik yokken ekran mevcut bilgi metnini gösterir; kazasız gün sayacı, saat ve hava durumu davranışı değişmez.
+- [x] AC-7 — Silinen veya pasif yapılan içerik ekrandaki döngüden çıkar; silinen içeriğin dosyasına erişilemez; içerik/sıra/süre/aktiflik değişiklikleri en geç bir sonraki dakikalık yenilemede ekrana yansır.
+- [x] AC-8 — `Görüntüleyici` ve `Katılımcı` içerik yönetimi işlemlerinde reddedilir (403) ve yönetim sayfasında "Yetkiniz yok" durumunu görür; kimliksiz istekler reddedilir (401); `Görüntüleyici` ekranı hiçbir mutasyon gönderemez.
+- [x] AC-9 — Yüklenen dosyalara anonim veya yetkisiz erişim reddedilir; API yanıtlarında sunucu dosya yolu veya depolama detayı yer almaz; yüklenen dosya orijinal adıyla yola yazılmaz ve path traversal engellenir.
+- [x] AC-10 — Yönetim arayüzü yükleniyor, boş liste ("Henüz içerik yok"), dolu liste, form doğrulama hatası, kaydetme başarısı, sunucu/ağ hatası ve yetkisiz erişim durumlarını gösterir; hata mesajları Türkçedir, alanlar etiketlidir ve akış klavye ile kullanılabilir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 2 / 10 / 1 (review 2/5/1 + VERIFY 0/5/0) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
