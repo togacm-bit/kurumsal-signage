@@ -47,5 +47,43 @@ describe('RoleHomePage', () => {
     expect(screen.getByText(/\(Yönetici\)/)).toBeInTheDocument();
     expect(await screen.findByText('Sistem Hazır')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kullanıcı yönetimi' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Signage içerikleri' })).toHaveAttribute(
+      'href',
+      '/signage/content'
+    );
+  });
+
+  it('shows the signage content link to the safety specialist without the user management link', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/me')) {
+          return jsonResponse({
+            id: '3',
+            username: 'isg',
+            displayName: 'İSG Sorumlusu',
+            role: 'SafetySpecialist',
+            mustChangePassword: false
+          });
+        }
+        return jsonResponse({ status: 'healthy', timestampUtc: '2026-12-14T10:00:00Z' });
+      })
+    );
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <RoleHomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Signage içerikleri' })).toHaveAttribute(
+      'href',
+      '/signage/content'
+    );
+    expect(screen.queryByRole('link', { name: 'Kullanıcı yönetimi' })).not.toBeInTheDocument();
   });
 });
