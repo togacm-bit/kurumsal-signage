@@ -12,6 +12,8 @@ namespace KurumsalSignage.Application.Signage;
 /// </summary>
 public sealed class SignageContentService
 {
+    private const int MaxWriteAttempts = 5;
+
     private readonly ISignageContentRepository _repository;
     private readonly IContentFileStorage _storage;
     private readonly SignageContentLimits _limits;
@@ -77,25 +79,55 @@ public sealed class SignageContentService
 
         try
         {
-            var sortOrder = await _repository.GetMaxSortOrderAsync(cancellationToken) + 1;
-            var content = SignageContent.Create(
-                Guid.CreateVersion7(),
-                input.Type,
-                title,
-                body,
-                url,
-                input.DurationSeconds,
-                input.IsActive,
-                sortOrder,
-                now);
-            if (storedFileName is not null)
+            SignageContent? content = null;
+            for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
             {
-                content.SetMedia(storedFileName, validatedMime!, file!.SizeBytes, now);
+                try
+                {
+                    var sortOrder = await _repository.GetMaxSortOrderAsync(cancellationToken) + 1;
+                    if (content is null)
+                    {
+                        content = SignageContent.Create(
+                            Guid.CreateVersion7(),
+                            input.Type,
+                            title,
+                            body,
+                            url,
+                            input.DurationSeconds,
+                            input.IsActive,
+                            sortOrder,
+                            now);
+                        if (storedFileName is not null)
+                        {
+                            content.SetMedia(storedFileName, validatedMime!, file!.SizeBytes, now);
+                        }
+                    }
+                    else
+                    {
+                        content.ChangeSortOrder(sortOrder);
+                    }
+
+                    _repository.Add(content);
+                    await _repository.SaveChangesAsync(cancellationToken);
+                    return ServiceResult<SignageContentSummary>.Success(ToSummary(content));
+                }
+                catch (SignageConflictException)
+                {
+                    if (attempt < MaxWriteAttempts)
+                    {
+                        continue;
+                    }
+
+                    if (storedFileName is not null)
+                    {
+                        TryDeleteStoredFile(storedFileName);
+                    }
+
+                    return ServiceResult<SignageContentSummary>.Failure(SignageErrors.OperationConflict());
+                }
             }
 
-            _repository.Add(content);
-            await _repository.SaveChangesAsync(cancellationToken);
-            return ServiceResult<SignageContentSummary>.Success(ToSummary(content));
+            return ServiceResult<SignageContentSummary>.Failure(SignageErrors.OperationConflict());
         }
         catch
         {
@@ -225,29 +257,49 @@ public sealed class SignageContentService
             return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(SignageErrors.Forbidden());
         }
 
-        var contents = await _repository.ListAsync(cancellationToken);
-        if (orderedIds is null
-            || orderedIds.Count != contents.Count
-            || orderedIds.Distinct().Count() != orderedIds.Count)
+        if (orderedIds is null)
         {
             return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(SignageErrors.InvalidContentOrder());
         }
 
-        var byId = contents.ToDictionary(content => content.Id);
-        var ordered = new List<SignageContent>(contents.Count);
-        foreach (var id in orderedIds)
+        for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
         {
-            if (!byId.TryGetValue(id, out var content))
+            var contents = await _repository.ListAsync(cancellationToken);
+            if (orderedIds.Count != contents.Count
+                || orderedIds.Distinct().Count() != orderedIds.Count)
             {
                 return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(SignageErrors.InvalidContentOrder());
             }
 
-            ordered.Add(content);
+            var byId = contents.ToDictionary(content => content.Id);
+            var ordered = new List<SignageContent>(contents.Count);
+            foreach (var id in orderedIds)
+            {
+                if (!byId.TryGetValue(id, out var content))
+                {
+                    return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(SignageErrors.InvalidContentOrder());
+                }
+
+                ordered.Add(content);
+            }
+
+            try
+            {
+                await _repository.ReorderAsync(ordered, cancellationToken);
+                return ServiceResult<IReadOnlyList<SignageContentSummary>>.Success(
+                    ordered.Select(ToSummary).ToList());
+            }
+            catch (SignageConflictException)
+            {
+                if (attempt == MaxWriteAttempts)
+                {
+                    return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(
+                        SignageErrors.OperationConflict());
+                }
+            }
         }
 
-        await _repository.ReorderAsync(ordered, cancellationToken);
-        return ServiceResult<IReadOnlyList<SignageContentSummary>>.Success(
-            ordered.Select(ToSummary).ToList());
+        return ServiceResult<IReadOnlyList<SignageContentSummary>>.Failure(SignageErrors.OperationConflict());
     }
 
     public async Task<ServiceResult<ContentFileDownload>> OpenFileAsync(

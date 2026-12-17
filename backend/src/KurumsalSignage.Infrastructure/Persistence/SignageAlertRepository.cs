@@ -1,3 +1,4 @@
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Domain.Signage;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,16 @@ public sealed class SignageAlertRepository : ISignageAlertRepository
 
     public void Remove(SignageAlert alert) => _db.SignageAlerts.Remove(alert);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception exception) when (PostgresConflict.IsConflict(exception))
+        {
+            _db.ChangeTracker.Clear();
+            throw new SignageConflictException("Aktif uyarı kaydı çakıştı.", exception);
+        }
+    }
 }

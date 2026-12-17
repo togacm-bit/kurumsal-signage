@@ -488,6 +488,38 @@ public sealed class SignageAlertTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task AlertSend_ConcurrentSends_KeepSingleActiveAlert()
+    {
+        var admin = await CreateAdminAtNowAsync();
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(admin);
+
+        var titles = new[] { "Eşzamanlı birinci", "Eşzamanlı ikinci", "Eşzamanlı üçüncü" };
+        var responses = await Task.WhenAll(titles.Select(title =>
+            SignageApiFactory.SendJsonAsync(
+                admin,
+                HttpMethod.Post,
+                AlertUrl,
+                new { level = "Warning", title, message = "Eşzamanlı mesaj", durationSeconds = 30 },
+                token)));
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        using var active = await admin.GetAsync(ActiveAlertUrl);
+        using var activeJson = await ReadJsonAsync(active);
+        var alert = activeJson.RootElement.GetProperty("alert");
+        var activeTitle = alert.GetProperty("title").GetString();
+        Assert.Contains(activeTitle, titles);
+        Assert.Equal(30, alert.GetProperty("remainingSeconds").GetInt32());
+
+        using var screen = await admin.GetAsync("/api/signage/screen");
+        using var screenJson = await ReadJsonAsync(screen);
+        Assert.Equal(activeTitle, screenJson.RootElement.GetProperty("alert").GetProperty("title").GetString());
+    }
+
+    [Fact]
     public async Task AlertHub_AnonymousConnection_IsRejected()
     {
         await CreateClientAndWaitAsync();

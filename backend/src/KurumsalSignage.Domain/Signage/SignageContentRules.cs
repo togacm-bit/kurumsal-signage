@@ -47,6 +47,20 @@ public sealed record SignageContentLimits(
         SignageContentType.Pdf => PdfMaxBytes,
         _ => 0
     };
+
+    /// <summary>
+    /// Yapılandırılan limitleri spec azamileriyle sınırlar (config yalnız küçültebilir; B-7):
+    /// null olan değer varsayılandan alınır, azami üstü değer azamiye indirgenir. Doğrulama
+    /// (pozitiflik, ayrıştırma) çağıran API katmanındadır.
+    /// </summary>
+    public static SignageContentLimits FromConfigured(long? imageBytes, long? videoBytes, long? pdfBytes)
+    {
+        var maxima = Default;
+        return new SignageContentLimits(
+            Math.Min(imageBytes ?? maxima.ImageMaxBytes, maxima.ImageMaxBytes),
+            Math.Min(videoBytes ?? maxima.VideoMaxBytes, maxima.VideoMaxBytes),
+            Math.Min(pdfBytes ?? maxima.PdfMaxBytes, maxima.PdfMaxBytes));
+    }
 }
 
 /// <summary>

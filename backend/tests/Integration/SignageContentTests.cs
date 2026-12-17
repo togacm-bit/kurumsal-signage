@@ -67,7 +67,8 @@ public sealed class SignageContentTests : IdentityTestBase
         string url,
         Dictionary<string, string?> fields,
         (string FieldName, string FileName, string ContentType, byte[] Content)? file = null,
-        bool includeAntiforgeryToken = true)
+        bool includeAntiforgeryToken = true,
+        string? antiforgeryToken = null)
     {
         using var form = new MultipartFormDataContent();
         foreach (var (key, value) in fields)
@@ -88,7 +89,9 @@ public sealed class SignageContentTests : IdentityTestBase
         using var request = new HttpRequestMessage(method, url) { Content = form };
         if (includeAntiforgeryToken)
         {
-            request.Headers.Add("X-XSRF-TOKEN", await SignageApiFactory.GetAntiforgeryTokenAsync(client));
+            request.Headers.Add(
+                "X-XSRF-TOKEN",
+                antiforgeryToken ?? await SignageApiFactory.GetAntiforgeryTokenAsync(client));
         }
 
         return await client.SendAsync(request);
@@ -1165,6 +1168,155 @@ public sealed class SignageContentTests : IdentityTestBase
         Assert.True(
             invalidId.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized,
             $"Beklenmeyen durum kodu: {invalidId.StatusCode}");
+    }
+
+    [Fact]
+    public async Task ContentLimits_ConfigAboveSpecMaxima_AreClamped()
+    {
+        // İkinci factory, FirstAdminTests kalıbıyla host başlamadan tek DB/instance üzerinde kurulur.
+        Factory.Dispose();
+        Factory = new SignageApiFactory(ConnectionString)
+        {
+            SignageSettings = new Dictionary<string, string?>
+            {
+                ["Signage:Content:ImageMaxMb"] = "999",
+                ["Signage:Content:VideoMaxMb"] = "999",
+                ["Signage:Content:PdfMaxMb"] = "999"
+            }
+        };
+
+        var admin = await CreateAdminClientAsync();
+
+        var imageFields = new Dictionary<string, string?>
+        {
+            ["type"] = "Image",
+            ["title"] = "Sınır görseli",
+            ["durationSeconds"] = "10",
+            ["isActive"] = "true"
+        };
+
+        // Azami üstü yapılandırma (999 MB) 5 MB'a kırpılır: 5 MB + 1 bayt reddedilir.
+        using var oversize = await SendContentFormAsync(
+            admin,
+            HttpMethod.Post,
+            ContentsUrl,
+            imageFields,
+            ("file", "big.png", "image/png", PngBytes(5 * 1024 * 1024 + 1)));
+        Assert.Equal(HttpStatusCode.BadRequest, oversize.StatusCode);
+        Assert.Contains("5 MB", await ReadTitleAsync(oversize));
+
+        // Tam 5 MB kabul edilir.
+        using var atLimit = await SendContentFormAsync(
+            admin,
+            HttpMethod.Post,
+            ContentsUrl,
+            imageFields,
+            ("file", "limit.png", "image/png", PngBytes(5 * 1024 * 1024)));
+        Assert.Equal(HttpStatusCode.Created, atLimit.StatusCode);
+    }
+
+    [Fact]
+    public async Task ContentLimits_InvalidConfig_PreventsStartup()
+    {
+        Factory.Dispose();
+        Factory = new SignageApiFactory(ConnectionString)
+        {
+            SignageSettings = new Dictionary<string, string?>
+            {
+                ["Signage:Content:ImageMaxMb"] = "0"
+            }
+        };
+
+        var exception = Assert.ThrowsAny<Exception>(() => Factory.CreateApiClient());
+        var messages = Flatten(exception);
+        Assert.Contains("Signage:Content", messages, StringComparison.Ordinal);
+        Assert.Contains("pozitif", messages, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ContentCreate_ConcurrentRequests_GetUniqueSequentialOrders()
+    {
+        var admin = await CreateAdminClientAsync();
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(admin);
+
+        var responses = await Task.WhenAll(Enumerable.Range(1, 4).Select(index =>
+            SendContentFormAsync(
+                admin,
+                HttpMethod.Post,
+                ContentsUrl,
+                new Dictionary<string, string?>
+                {
+                    ["type"] = "Text",
+                    ["title"] = $"Eşzamanlı {index}",
+                    ["body"] = "Gövde",
+                    ["durationSeconds"] = "10",
+                    ["isActive"] = "true"
+                },
+                antiforgeryToken: token)));
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        using var list = await admin.GetAsync(ContentsUrl);
+        using var json = await ReadJsonAsync(list);
+        var items = json.RootElement.EnumerateArray().ToList();
+        Assert.Equal(4, items.Count);
+        Assert.Equal([1, 2, 3, 4], items.Select(item => item.GetProperty("sortOrder").GetInt32()).ToArray());
+        Assert.Equal(4, items.Select(item => item.GetProperty("id").GetGuid()).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ContentReorder_ConcurrentRequests_EndWithSequentialOrders()
+    {
+        var admin = await CreateAdminClientAsync();
+        var ids = new List<Guid>();
+        for (var index = 1; index <= 4; index++)
+        {
+            ids.Add(await CreateTextAndGetIdAsync(admin, $"İçerik {index}"));
+        }
+
+        var token = await SignageApiFactory.GetAntiforgeryTokenAsync(admin);
+        var orders = new[]
+        {
+            new[] { ids[3], ids[0], ids[2], ids[1] },
+            new[] { ids[1], ids[2], ids[0], ids[3] },
+            new[] { ids[2], ids[3], ids[1], ids[0] }
+        };
+
+        var responses = await Task.WhenAll(orders.Select(order =>
+            SignageApiFactory.SendJsonAsync(
+                admin,
+                HttpMethod.Put,
+                $"{ContentsUrl}/order",
+                new { ids = order },
+                token)));
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        using var list = await admin.GetAsync(ContentsUrl);
+        using var json = await ReadJsonAsync(list);
+        var items = json.RootElement.EnumerateArray().ToList();
+        Assert.Equal(4, items.Count);
+        Assert.Equal([1, 2, 3, 4], items.Select(item => item.GetProperty("sortOrder").GetInt32()).ToArray());
+        Assert.Equal(
+            ids.OrderBy(id => id).ToArray(),
+            items.Select(item => item.GetProperty("id").GetGuid()).OrderBy(id => id).ToArray());
+    }
+
+    private static string Flatten(Exception exception)
+    {
+        var messages = new List<string>();
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            messages.Add(current.Message);
+        }
+
+        return string.Join(" | ", messages);
     }
 
     private static async Task<string> ReadTitleAsync(HttpResponseMessage response)

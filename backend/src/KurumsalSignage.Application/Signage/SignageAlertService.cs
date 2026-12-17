@@ -11,6 +11,8 @@ namespace KurumsalSignage.Application.Signage;
 /// </summary>
 public sealed class SignageAlertService
 {
+    private const int MaxWriteAttempts = 5;
+
     private readonly ISignageAlertRepository _repository;
     private readonly ISignageAlertNotifier _notifier;
     private readonly TimeProvider _clock;
@@ -84,20 +86,35 @@ public sealed class SignageAlertService
         }
 
         var now = _clock.GetUtcNow();
-        var alert = await _repository.FindAsync(cancellationToken);
-        if (alert is null)
+        for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
         {
-            alert = SignageAlert.SendNew(input.Level.Value, title, message, duration, now);
-            _repository.Add(alert);
-        }
-        else
-        {
-            alert.Send(input.Level.Value, title, message, duration, now);
+            try
+            {
+                var alert = await _repository.FindAsync(cancellationToken);
+                if (alert is null)
+                {
+                    alert = SignageAlert.SendNew(input.Level.Value, title, message, duration, now);
+                    _repository.Add(alert);
+                }
+                else
+                {
+                    alert.Send(input.Level.Value, title, message, duration, now);
+                }
+
+                await _repository.SaveChangesAsync(cancellationToken);
+                await _notifier.PublishAsync(ToScreenAlert(alert, now), cancellationToken);
+                return ServiceResult<SignageAlertView>.Success(ToView(alert, now));
+            }
+            catch (SignageConflictException)
+            {
+                if (attempt == MaxWriteAttempts)
+                {
+                    return ServiceResult<SignageAlertView>.Failure(SignageErrors.OperationConflict());
+                }
+            }
         }
 
-        await _repository.SaveChangesAsync(cancellationToken);
-        await _notifier.PublishAsync(ToScreenAlert(alert, now), cancellationToken);
-        return ServiceResult<SignageAlertView>.Success(ToView(alert, now));
+        return ServiceResult<SignageAlertView>.Failure(SignageErrors.OperationConflict());
     }
 
     public async Task<ServiceResult> CancelAsync(UserRole actorRole, CancellationToken cancellationToken)

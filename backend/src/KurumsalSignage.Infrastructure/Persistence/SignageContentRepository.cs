@@ -1,3 +1,4 @@
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Domain.Signage;
 using Microsoft.EntityFrameworkCore;
@@ -33,27 +34,45 @@ public sealed class SignageContentRepository : ISignageContentRepository
 
     public async Task ReorderAsync(IReadOnlyList<SignageContent> orderedContents, CancellationToken cancellationToken)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
-
-        // İki fazlı güncelleme: benzersiz sort_order indeksi nedeniyle önce geçici yüksek değerler,
-        // sonra nihai 1..n değerleri. Aynı transaction içinde olduğundan kısıt her adımda geçerli kalır.
-        var offset = orderedContents.Count + 1;
-        for (var index = 0; index < orderedContents.Count; index++)
+        try
         {
-            orderedContents[index].ChangeSortOrder(index + 1 + offset);
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+            // İki fazlı güncelleme: benzersiz sort_order indeksi nedeniyle önce geçici yüksek değerler,
+            // sonra nihai 1..n değerleri. Aynı transaction içinde olduğundan kısıt her adımda geçerli kalır.
+            var offset = orderedContents.Count + 1;
+            for (var index = 0; index < orderedContents.Count; index++)
+            {
+                orderedContents[index].ChangeSortOrder(index + 1 + offset);
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            for (var index = 0; index < orderedContents.Count; index++)
+            {
+                orderedContents[index].ChangeSortOrder(index + 1);
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        for (var index = 0; index < orderedContents.Count; index++)
+        catch (Exception exception) when (PostgresConflict.IsConflict(exception))
         {
-            orderedContents[index].ChangeSortOrder(index + 1);
+            _db.ChangeTracker.Clear();
+            throw new SignageConflictException("Signage içerik sıralaması çakıştı.", exception);
         }
-
-        await _db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        _db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception exception) when (PostgresConflict.IsConflict(exception))
+        {
+            _db.ChangeTracker.Clear();
+            throw new SignageConflictException("Signage içerik kaydı çakıştı.", exception);
+        }
+    }
 }

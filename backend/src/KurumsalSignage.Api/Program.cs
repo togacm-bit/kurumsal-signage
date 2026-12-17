@@ -64,12 +64,11 @@ builder.Services.AddScoped<SafetyCounterService>();
 builder.Services.AddSingleton(provider =>
 {
     var configuration = provider.GetRequiredService<IConfiguration>();
-    var defaults = SignageContentLimits.Default;
     var section = configuration.GetSection("Signage:Content");
-    return new SignageContentLimits(
-        ImageMaxBytes: ReadMegabytes(section, "ImageMaxMb", defaults.ImageMaxBytes),
-        VideoMaxBytes: ReadMegabytes(section, "VideoMaxMb", defaults.VideoMaxBytes),
-        PdfMaxBytes: ReadMegabytes(section, "PdfMaxMb", defaults.PdfMaxBytes));
+    return SignageContentLimits.FromConfigured(
+        ReadConfiguredBytes(section, "ImageMaxMb"),
+        ReadConfiguredBytes(section, "VideoMaxMb"),
+        ReadConfiguredBytes(section, "PdfMaxMb"));
 });
 builder.Services.AddOptions<FormOptions>().Configure<SignageContentLimits>((options, limits) =>
     options.MultipartBodyLengthLimit = limits.MultipartBodyLengthLimit);
@@ -177,14 +176,18 @@ app.MapSignageContentEndpoints();
 app.MapSignageAlertEndpoints();
 app.MapHub<SignageAlertHub>("/hubs/signage");
 
+// Geçersiz Signage:Content yapılandırması host başlatılırken (Run öncesi) fırlatılır; ertelenmiş
+// kayıt test factory'sinin in-memory config'ini de görür (plan 0004 L-1, plan 0008 H-1).
+_ = app.Services.GetRequiredService<SignageContentLimits>();
+
 app.Run();
 
-static long ReadMegabytes(IConfigurationSection section, string key, long fallbackBytes)
+static long? ReadConfiguredBytes(IConfigurationSection section, string key)
 {
     var raw = section[key];
     if (string.IsNullOrWhiteSpace(raw))
     {
-        return fallbackBytes;
+        return null;
     }
 
     if (!long.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var megabytes) || megabytes <= 0)
