@@ -902,4 +902,80 @@ describe('SignageScreenPage', () => {
       view.unmount();
     }
   });
+
+  it('ignores screen payload that arrives after a hub event while fetching', async () => {
+    let resolvePoll: ((response: Response) => void) | null = null;
+    let calls = 0;
+    const fetchMock = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return jsonResponse(screenPayload({ infoText: 'İlk veri', contents: [] }));
+      }
+
+      return new Promise<Response>((resolve) => {
+        resolvePoll = resolve;
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('İlk veri')).toBeInTheDocument();
+
+    // 60 sn poll başlar ve yanıtı beklerken hub'dan yeni uyarı gelir.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(resolvePoll).not.toBeNull();
+
+    emitAlert(
+      screenAlert({
+        title: 'Hub uyarısı',
+        sentAtUtc: '2026-12-15T10:32:00Z',
+        remainingSeconds: 30
+      })
+    );
+    expect(await screen.findByText('Hub uyarısı')).toBeInTheDocument();
+
+    // Fetch sırasında alınmış, uyarısız gecikmiş payload gelir: uyarıyı ezmez.
+    await act(async () => {
+      resolvePoll!(
+        jsonResponse(screenPayload({ infoText: 'Gecikmiş veri', contents: [], alert: null }))
+      );
+    });
+
+    expect(screen.getByTestId('screen-alert')).toBeInTheDocument();
+    expect(screen.getByText('Hub uyarısı')).toBeInTheDocument();
+    // Payload'ın uyarısız hali uygulanmış olsaydı kart kalkar ve bilgi metni görünürdü.
+    expect(screen.queryByText('Gecikmiş veri')).not.toBeInTheDocument();
+  });
+
+  it('resyncs screen data after hub reconnect', async () => {
+    let payload = screenPayload({ infoText: 'Eski veri', contents: [] });
+    const fetchMock = vi.fn(async () => jsonResponse(payload));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Eski veri')).toBeInTheDocument();
+
+    payload = screenPayload({ infoText: 'Taze veri', contents: [], alert: null });
+
+    await act(async () => {
+      alertHubMock.handlers?.onReconnected?.();
+    });
+
+    expect(await screen.findByText('Taze veri')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the alert hub connection on unmount', async () => {
+    vi.stubGlobal('fetch', stubScreenFetch());
+
+    const view = render(<SignageScreenPage />);
+    expect(await screen.findByTestId('days-without-accident')).toBeInTheDocument();
+    expect(alertHubMock.start).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+
+    expect(alertHubMock.stop).toHaveBeenCalledTimes(1);
+  });
 });
