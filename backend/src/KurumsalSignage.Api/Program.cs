@@ -1,10 +1,12 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using KurumsalSignage.Api.Auth;
 using KurumsalSignage.Api.Configuration;
 using KurumsalSignage.Api.Endpoints;
 using KurumsalSignage.Api.ErrorHandling;
+using KurumsalSignage.Api.Realtime;
 using KurumsalSignage.Api.Startup;
 using KurumsalSignage.Application.Health;
 using KurumsalSignage.Application.Identity;
@@ -26,6 +28,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<RequestBodyLimitExceptionHandler>();
+builder.Services.AddSignalR().AddJsonProtocol(options =>
+{
+    options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -71,6 +78,9 @@ builder.Services.AddSingleton(provider =>
 builder.Services.AddSingleton<IContentFileStorage, LocalContentFileStorage>();
 builder.Services.AddScoped<ISignageContentRepository, SignageContentRepository>();
 builder.Services.AddScoped<SignageContentService>();
+builder.Services.AddScoped<ISignageAlertRepository, SignageAlertRepository>();
+builder.Services.AddScoped<SignageAlertService>();
+builder.Services.AddSingleton<ISignageAlertNotifier, SignalRSignageAlertNotifier>();
 builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
@@ -164,6 +174,8 @@ app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapSafetyCounterEndpoints();
 app.MapSignageContentEndpoints();
+app.MapSignageAlertEndpoints();
+app.MapHub<SignageAlertHub>("/hubs/signage");
 
 app.Run();
 

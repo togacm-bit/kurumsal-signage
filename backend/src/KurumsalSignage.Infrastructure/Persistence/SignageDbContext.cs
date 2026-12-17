@@ -21,6 +21,8 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<SignageContent> SignageContents => Set<SignageContent>();
 
+    public DbSet<SignageAlert> SignageAlerts => Set<SignageAlert>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -28,5 +30,6 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new AccidentRecordConfiguration());
         modelBuilder.ApplyConfiguration(new SignageSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new SignageContentConfiguration());
+        modelBuilder.ApplyConfiguration(new SignageAlertConfiguration());
     }
 }

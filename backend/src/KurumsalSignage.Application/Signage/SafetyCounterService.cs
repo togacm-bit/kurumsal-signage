@@ -15,17 +15,20 @@ public sealed class SafetyCounterService
     private readonly ISafetyCounterRepository _repository;
     private readonly IWeatherReader _weatherReader;
     private readonly SignageContentService _contentService;
+    private readonly SignageAlertService _alertService;
     private readonly TimeProvider _clock;
 
     public SafetyCounterService(
         ISafetyCounterRepository repository,
         IWeatherReader weatherReader,
         SignageContentService contentService,
+        SignageAlertService alertService,
         TimeProvider clock)
     {
         _repository = repository;
         _weatherReader = weatherReader;
         _contentService = contentService;
+        _alertService = alertService;
         _clock = clock;
     }
 
@@ -48,6 +51,7 @@ public sealed class SafetyCounterService
             now);
         var cachedWeather = _weatherReader.GetCurrent();
         var contents = await _contentService.ListActiveForScreenAsync(cancellationToken);
+        var alert = await _alertService.GetScreenAlertAsync(cancellationToken);
 
         var state = new SignageScreenState(
             CounterConfigured: days is not null,
@@ -56,7 +60,8 @@ public sealed class SafetyCounterService
             Weather: cachedWeather is null
                 ? null
                 : new SignageWeather(cachedWeather.Description, cachedWeather.TemperatureC),
-            Contents: contents);
+            Contents: contents,
+            Alert: alert);
 
         return ServiceResult<SignageScreenState>.Success(state);
     }
