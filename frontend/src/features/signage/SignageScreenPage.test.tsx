@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignageScreenPage } from './SignageScreenPage';
 
@@ -15,6 +15,20 @@ function screenPayload(overrides: Partial<Record<string, unknown>> = {}): Record
     daysWithoutAccident: 42,
     infoText: 'Güvenli ve sağlıklı günler dileriz.',
     weather: null,
+    contents: [],
+    ...overrides
+  };
+}
+
+function content(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
+  return {
+    id: 'c1',
+    type: 'Text',
+    title: 'Duyuru',
+    body: 'Duyuru gövdesi',
+    url: null,
+    durationSeconds: 10,
+    mediaUrl: null,
     ...overrides
   };
 }
@@ -223,5 +237,342 @@ describe('SignageScreenPage', () => {
       await vi.advanceTimersByTimeAsync(120_000);
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows active contents in order and rotates after each duration', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          infoText: 'Gizlenen bilgi metni',
+          contents: [
+            content({ id: 'a', title: 'Birinci', body: 'Birinci gövde', durationSeconds: 5 }),
+            content({ id: 'b', title: 'İkinci', body: 'İkinci gövde', durationSeconds: 15 })
+          ]
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+    expect(screen.queryByText('Gizlenen bilgi metni')).not.toBeInTheDocument();
+
+    // 5 saniyelik içerik süresi dolmadan değişmez.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    expect(screen.getByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText('İkinci gövde')).toBeInTheDocument();
+    expect(screen.queryByText('Birinci gövde')).not.toBeInTheDocument();
+
+    // 15 saniye sonra son içerikten ilkine dönülür.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(14_000);
+    });
+    expect(screen.getByText('İkinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+  });
+
+  it('keeps long content duration across screen polls', async () => {
+    const fetchMock = stubScreenFetch(
+      screenPayload({
+        contents: [
+          content({ id: 'a', title: 'Uzun birinci', body: 'Birinci gövde', durationSeconds: 120 }),
+          content({ id: 'b', title: 'Uzun ikinci', body: 'İkinci gövde', durationSeconds: 120 })
+        ]
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+
+    // 60. saniyedeki poll aynı içerik imzasıyla gelir; döngü başa almaz, sayaç devam eder.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(59_000);
+    });
+    expect(screen.getByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText('İkinci gövde')).toBeInTheDocument();
+  });
+
+  it('renders all content types correctly', async () => {
+    const cases: { item: Record<string, unknown>; assert: () => Promise<void> | void }[] = [
+      {
+        item: content({ id: 't', type: 'Text', title: 'Metin başlığı', body: 'Metin gövdesi' }),
+        assert: async () => {
+          expect(await screen.findByRole('heading', { name: 'Metin başlığı' })).toBeInTheDocument();
+          expect(screen.getByText('Metin gövdesi')).toBeInTheDocument();
+        }
+      },
+      {
+        item: content({
+          id: 'i',
+          type: 'Image',
+          title: 'Görsel başlık',
+          body: null,
+          mediaUrl: '/api/signage/contents/i/file'
+        }),
+        assert: async () => {
+          const image = await screen.findByRole('img', { name: 'Görsel başlık' });
+          expect(image).toHaveAttribute('src', '/api/signage/contents/i/file');
+        }
+      },
+      {
+        item: content({
+          id: 'v',
+          type: 'Video',
+          title: 'Video başlık',
+          body: null,
+          mediaUrl: '/api/signage/contents/v/file'
+        }),
+        assert: async () => {
+          const video = (await screen.findByLabelText('Video başlık')) as HTMLVideoElement;
+          expect(video.tagName).toBe('VIDEO');
+          expect(video).toHaveAttribute('src', '/api/signage/contents/v/file');
+          expect(video.muted).toBe(true);
+          expect(video).toHaveAttribute('autoplay');
+          expect(video).toHaveAttribute('playsinline');
+        }
+      },
+      {
+        item: content({
+          id: 's',
+          type: 'Slide',
+          title: 'Slayt başlığı',
+          body: 'Slayt gövdesi',
+          mediaUrl: '/api/signage/contents/s/file'
+        }),
+        assert: async () => {
+          expect(await screen.findByRole('heading', { name: 'Slayt başlığı' })).toBeInTheDocument();
+          expect(screen.getByText('Slayt gövdesi')).toBeInTheDocument();
+          expect(screen.getByRole('img', { name: 'Slayt başlığı' })).toHaveAttribute(
+            'src',
+            '/api/signage/contents/s/file'
+          );
+        }
+      },
+      {
+        item: content({
+          id: 'p',
+          type: 'Pdf',
+          title: 'PDF başlık',
+          body: null,
+          mediaUrl: '/api/signage/contents/p/file'
+        }),
+        assert: async () => {
+          const frame = await screen.findByTitle('PDF başlık');
+          expect(frame.tagName).toBe('IFRAME');
+          expect(frame).toHaveAttribute('src', '/api/signage/contents/p/file');
+          expect(frame).not.toHaveAttribute('sandbox');
+        }
+      },
+      {
+        item: content({
+          id: 'w',
+          type: 'WebPage',
+          title: 'Web başlık',
+          body: null,
+          url: 'https://example.com/isg',
+          mediaUrl: null
+        }),
+        assert: async () => {
+          const frame = await screen.findByTitle('Web başlık');
+          expect(frame.tagName).toBe('IFRAME');
+          expect(frame).toHaveAttribute('src', 'https://example.com/isg');
+          expect(frame).toHaveAttribute('sandbox', '');
+          expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
+        }
+      }
+    ];
+
+    for (const testCase of cases) {
+      vi.stubGlobal('fetch', stubScreenFetch(screenPayload({ contents: [testCase.item] })));
+      const view = render(<SignageScreenPage />);
+      await testCase.assert();
+      view.unmount();
+    }
+  });
+
+  it('renders web content in a sandboxed iframe', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          contents: [
+            content({
+              id: 'w1',
+              type: 'WebPage',
+              title: 'İSG portalı',
+              body: null,
+              url: 'https://example.com/isg',
+              durationSeconds: 10,
+              mediaUrl: null
+            })
+          ]
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const frame = await screen.findByTitle('İSG portalı');
+    expect(frame).toHaveAttribute('sandbox', '');
+    expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(frame).toHaveAttribute('src', 'https://example.com/isg');
+  });
+
+  it('skips image and video content that fails to load', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          contents: [
+            content({
+              id: 'img',
+              type: 'Image',
+              title: 'Bozuk görsel',
+              body: null,
+              mediaUrl: '/api/signage/contents/img/file'
+            }),
+            content({
+              id: 'vid',
+              type: 'Video',
+              title: 'Bozuk video',
+              body: null,
+              mediaUrl: '/api/signage/contents/vid/file'
+            }),
+            content({ id: 'txt', type: 'Text', title: 'Metin', body: 'Sağlam içerik' })
+          ]
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const image = await screen.findByRole('img', { name: 'Bozuk görsel' });
+    fireEvent.error(image);
+
+    // Görsel atlanır, sıradaki içerik (video) gösterilir.
+    const video = (await screen.findByLabelText('Bozuk video')) as HTMLVideoElement;
+    expect(screen.queryByRole('img', { name: 'Bozuk görsel' })).not.toBeInTheDocument();
+
+    fireEvent.error(video);
+
+    expect(await screen.findByText('Sağlam içerik')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Bozuk video')).not.toBeInTheDocument();
+  });
+
+  it('falls back to info text when there is no active content', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ infoText: 'Aktif içerik yok', contents: [] }))
+    );
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByText('Aktif içerik yok')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('tolerates payload without contents', async () => {
+    const legacyPayload = screenPayload({ infoText: 'Eski payload bilgi metni' });
+    delete legacyPayload.contents;
+    vi.stubGlobal('fetch', stubScreenFetch(legacyPayload));
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByText('Eski payload bilgi metni')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('clears deleted content on the next poll', async () => {
+    let contents = [
+      content({ id: 'a', title: 'Kalacak', body: 'Kalacak gövde', durationSeconds: 10 }),
+      content({ id: 'b', title: 'Silinecek', body: 'Silinecek gövde', durationSeconds: 10 })
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(screenPayload({ contents })))
+    );
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Kalacak gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(await screen.findByText('Silinecek gövde')).toBeInTheDocument();
+
+    // Sunucu silinen içeriği artık dönmez; 60 sn'lik poll döngüden çıkarır.
+    contents = contents.filter((item) => item.id === 'a');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50_000);
+    });
+
+    expect(await screen.findByText('Kalacak gövde')).toBeInTheDocument();
+    expect(screen.queryByText('Silinecek gövde')).not.toBeInTheDocument();
+  });
+
+  it('falls back to info text when every content fails to load and retries on next poll', async () => {
+    const fetchMock = stubScreenFetch(
+      screenPayload({
+        infoText: 'Yedek bilgi metni',
+        contents: [
+          content({
+            id: 'img',
+            type: 'Image',
+            title: 'Bozuk görsel',
+            body: null,
+            mediaUrl: '/api/signage/contents/img/file'
+          }),
+          content({
+            id: 'vid',
+            type: 'Video',
+            title: 'Bozuk video',
+            body: null,
+            mediaUrl: '/api/signage/contents/vid/file'
+          })
+        ]
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+
+    fireEvent.error(await screen.findByRole('img', { name: 'Bozuk görsel' }));
+    fireEvent.error(await screen.findByLabelText('Bozuk video'));
+
+    expect(await screen.findByText('Yedek bilgi metni')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Bozuk görsel' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Bozuk video')).not.toBeInTheDocument();
+
+    // Sonraki poll başarısız kümeyi sıfırlar ve içerikleri yeniden dener.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(await screen.findByLabelText('Bozuk video')).toBeInTheDocument();
+    expect(screen.queryByText('Yedek bilgi metni')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

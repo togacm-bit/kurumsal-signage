@@ -3,12 +3,65 @@ using KurumsalSignage.Domain.Signage;
 
 namespace KurumsalSignage.Application.Signage;
 
-/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1).</summary>
+/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1; 0006 R-6).</summary>
 public sealed record SignageScreenState(
     bool CounterConfigured,
     int? DaysWithoutAccident,
     string InfoText,
-    SignageWeather? Weather);
+    SignageWeather? Weather,
+    IReadOnlyList<SignageScreenContent> Contents);
+
+/// <summary>Ekranın döngüde göstereceği aktif içerik özeti (sıra numarasına göre).</summary>
+public sealed record SignageScreenContent(
+    Guid Id,
+    SignageContentType Type,
+    string Title,
+    string? Body,
+    string? Url,
+    int DurationSeconds,
+    string? MediaUrl);
+
+/// <summary>Yönetim listesinde dönen içerik özeti; depolama yolu veya uydu detayı içermez.</summary>
+public sealed record SignageContentSummary(
+    Guid Id,
+    SignageContentType Type,
+    string Title,
+    string? Body,
+    string? Url,
+    int DurationSeconds,
+    bool IsActive,
+    int SortOrder,
+    string? MediaUrl,
+    string? MediaContentType,
+    long? MediaSizeBytes,
+    DateTimeOffset UpdatedAtUtc);
+
+/// <summary>İçerik oluşturma/düzenleme girdisi (multipart form alanlarından ayrıştırılmış).</summary>
+public sealed record SignageContentInput(
+    SignageContentType Type,
+    string? Title,
+    string? Body,
+    string? Url,
+    int DurationSeconds,
+    bool IsActive);
+
+/// <summary>
+/// Yüklenen dosya soyutlaması: Application katmanı ASP.NET tiplerine bağımlı olmadan iki kez
+/// akış açabilir (imza öneki + depolama).
+/// </summary>
+public sealed record ContentFileUpload(
+    Func<Stream> OpenReadStream,
+    long SizeBytes,
+    string? DeclaredContentType);
+
+/// <summary>Dosya indirme yanıtı: doğrulanmış MIME türüyle akış.</summary>
+public sealed record ContentFileDownload(Stream Content, string ContentType, long Length);
+
+/// <summary>İçerik medya dosyasının istemciye açılan göreli adresi.</summary>
+public static class SignageContentUrls
+{
+    public static string File(Guid id) => $"/api/signage/contents/{id}/file";
+}
 
 /// <summary>Ekranda gösterilen hava durumu (kısa Türkçe açıklama + tam sayı °C).</summary>
 public sealed record SignageWeather(string Description, int TemperatureC);
@@ -39,4 +92,61 @@ public static class SignageErrors
 
     public static ServiceError InfoTextTooLong() =>
         new("info_text_too_long", $"Bilgi metni en fazla {SignageSettings.InfoTextMaxLength} karakter olabilir.");
+
+    public static ServiceError InvalidContentType() =>
+        new("invalid_content_type", "Geçersiz içerik türü.");
+
+    public static ServiceError ContentNotFound() =>
+        new("content_not_found", "İçerik bulunamadı.");
+
+    public static ServiceError ContentTypeImmutable() =>
+        new("content_type_immutable", "İçerik türü sonradan değiştirilemez.");
+
+    public static ServiceError TitleRequired() =>
+        new("title_required", "Başlık zorunludur.");
+
+    public static ServiceError TitleTooLong() =>
+        new("title_too_long", $"Başlık en fazla {SignageContent.TitleMaxLength} karakter olabilir.");
+
+    public static ServiceError BodyRequired() =>
+        new("body_required", "Metin gövdesi zorunludur.");
+
+    public static ServiceError BodyTooLong() =>
+        new("body_too_long", $"Gövde en fazla {SignageContent.BodyMaxLength} karakter olabilir.");
+
+    public static ServiceError UrlRequired() =>
+        new("url_required", "Web sayfası adresi zorunludur.");
+
+    public static ServiceError UrlTooLong() =>
+        new("url_too_long", $"Adres en fazla {SignageContent.UrlMaxLength} karakter olabilir.");
+
+    public static ServiceError UrlInvalid() =>
+        new("url_invalid", "Adres http:// veya https:// ile başlayan geçerli bir adres olmalıdır.");
+
+    public static ServiceError InvalidDuration() =>
+        new("invalid_duration", $"Süre {SignageContent.DurationMinSeconds} ile {SignageContent.DurationMaxSeconds} saniye arasında olmalıdır.");
+
+    public static ServiceError FileRequired() =>
+        new("file_required", "Bu içerik türü için dosya seçmelisiniz.");
+
+    public static ServiceError FileNotAllowed() =>
+        new("file_not_allowed", "Bu içerik türüne dosya eklenemez.");
+
+    public static ServiceError UnsupportedFileType() =>
+        new("unsupported_file_type", "Dosya türü desteklenmiyor. Görüntü için JPEG, PNG veya WebP; video için MP4 veya WebM; PDF için PDF yükleyin.");
+
+    public static ServiceError FileSignatureMismatch() =>
+        new("file_signature_mismatch", "Dosyanın içeriği beyan edilen dosya türüyle uyuşmuyor.");
+
+    public static ServiceError FileEmpty() =>
+        new("file_empty", "Dosya boş görünüyor.");
+
+    public static ServiceError FileTooLarge(long maxBytes) =>
+        new("file_too_large", $"Dosya boyutu çok büyük. En fazla {maxBytes / SignageContentLimits.OneMegabyte} MB yükleyebilirsiniz.");
+
+    public static ServiceError InvalidContentOrder() =>
+        new("invalid_content_order", "Sıralama isteği mevcut içeriklerle uyuşmuyor.");
+
+    public static ServiceError InvalidActiveState() =>
+        new("invalid_active_state", "Aktiflik değeri true veya false olmalıdır.");
 }

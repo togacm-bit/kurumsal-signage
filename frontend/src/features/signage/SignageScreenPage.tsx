@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { fetchSignageScreen, type SignageScreenState } from '../../shared/api/client';
+import {
+  fetchSignageScreen,
+  type SignageScreenContent,
+  type SignageScreenState
+} from '../../shared/api/client';
 import { texts } from '../../shared/texts';
 import { WeatherWidget } from './WeatherWidget';
 
@@ -48,6 +52,8 @@ function useIstanbulClock(): string {
 export function SignageScreenPage() {
   const [screen, setScreen] = useState<SignageScreenState | null>(null);
   const [failed, setFailed] = useState(false);
+  const [failedContentIds, setFailedContentIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [currentContentId, setCurrentContentId] = useState<string | null>(null);
   const orientation = useOrientation();
   const clock = useIstanbulClock();
 
@@ -60,6 +66,8 @@ export function SignageScreenPage() {
         if (!cancelled) {
           setScreen(state);
           setFailed(false);
+          // Her başarılı poll yeniden denemeye izin verir (plan 0006 A-6).
+          setFailedContentIds(new Set());
         }
       } catch {
         if (!cancelled) {
@@ -77,6 +85,139 @@ export function SignageScreenPage() {
       window.clearInterval(timer);
     };
   }, []);
+
+  const contents = screen?.contents ?? [];
+  const playable = contents.filter((content) => !failedContentIds.has(content.id));
+  const playableSignature = playable.map((content) => content.id).join(',');
+  const current =
+    playable.find((content) => content.id === currentContentId) ?? playable[0] ?? null;
+  const currentId = current?.id ?? null;
+  const currentDuration = current?.durationSeconds ?? 0;
+
+  // Rotasyon yalnız oynatılabilir liste değiştiğinde ilerler; aynı imzayla gelen 60 sn poll
+  // timer'ı başa almaz (plan 0006 R-4). Süre dolunca sıradaki içeriğe geçilir.
+  useEffect(() => {
+    if (currentId === null || playable.length <= 1) {
+      return;
+    }
+
+    const ids = playableSignature.split(',');
+    const timer = window.setTimeout(() => {
+      setCurrentContentId((previous) => {
+        const position = ids.indexOf(previous ?? currentId);
+        return ids[(position + 1) % ids.length];
+      });
+    }, currentDuration * 1000);
+
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız içerik/süre değişimi timer'ı sıfırlar
+  }, [currentId, currentDuration, playableSignature]);
+
+  function handleMediaError(contentId: string) {
+    if (failedContentIds.has(contentId)) {
+      return;
+    }
+
+    const nextFailed = new Set(failedContentIds);
+    nextFailed.add(contentId);
+    setFailedContentIds(nextFailed);
+
+    const failedPosition = contents.findIndex((content) => content.id === contentId);
+    for (let step = 1; step <= contents.length; step += 1) {
+      const candidate = contents[(failedPosition + step) % contents.length];
+      if (!nextFailed.has(candidate.id)) {
+        setCurrentContentId(candidate.id);
+        return;
+      }
+    }
+    // Oynatılabilir içerik kalmadı: fallback bilgi metni gösterilir.
+  }
+
+  function renderContent(content: SignageScreenContent) {
+    switch (content.type) {
+      case 'Text':
+        return (
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{content.title}</h2>
+            <p style={{ fontSize: '1.75rem', whiteSpace: 'pre-wrap' }}>{content.body}</p>
+          </div>
+        );
+      case 'Slide':
+        return (
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{content.title}</h2>
+            <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{content.body}</p>
+            {content.mediaUrl && (
+              <img
+                src={content.mediaUrl}
+                alt={content.title}
+                onError={() => handleMediaError(content.id)}
+                style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }}
+              />
+            )}
+          </div>
+        );
+      case 'Image':
+        return (
+          <figure style={{ margin: 0, textAlign: 'center' }}>
+            <img
+              src={content.mediaUrl ?? undefined}
+              alt={content.title}
+              onError={() => handleMediaError(content.id)}
+              style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }}
+            />
+            <figcaption style={{ fontSize: '1.5rem', marginTop: '0.75rem' }}>
+              {content.title}
+            </figcaption>
+          </figure>
+        );
+      case 'Video':
+        return (
+          <figure style={{ margin: 0, textAlign: 'center' }}>
+            <video
+              src={content.mediaUrl ?? undefined}
+              aria-label={content.title}
+              muted
+              autoPlay
+              playsInline
+              onError={() => handleMediaError(content.id)}
+              style={{ maxWidth: '100%', maxHeight: '80vh' }}
+            />
+            <figcaption style={{ fontSize: '1.5rem', marginTop: '0.75rem' }}>
+              {content.title}
+            </figcaption>
+          </figure>
+        );
+      case 'Pdf':
+        // Aynı origin'den servis edilen doğrulanmış PDF: tarayıcı görüntüleyicisi sandbox'ta
+        // çalışmadığı için sandbox'sız same-origin iframe kullanılır (plan 0006 A-7).
+        return (
+          <div style={{ width: '100%' }}>
+            <h2 style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{content.title}</h2>
+            <iframe
+              src={content.mediaUrl ?? undefined}
+              title={content.title}
+              style={{ width: '100%', height: '75vh', border: 0 }}
+            />
+          </div>
+        );
+      case 'WebPage':
+        return (
+          <div style={{ width: '100%' }}>
+            <h2 style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{content.title}</h2>
+            <iframe
+              src={content.url ?? undefined}
+              title={content.title}
+              sandbox=""
+              referrerPolicy="no-referrer"
+              style={{ width: '100%', height: '75vh', border: 0 }}
+            />
+          </div>
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
     <main
@@ -129,7 +270,11 @@ export function SignageScreenPage() {
             {texts.signageLoadError}
           </p>
         )}
-        <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{screen?.infoText ?? ''}</p>
+        {current ? (
+          renderContent(current)
+        ) : (
+          <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{screen?.infoText ?? ''}</p>
+        )}
       </section>
     </main>
   );

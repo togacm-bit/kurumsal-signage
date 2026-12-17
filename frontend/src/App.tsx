@@ -9,7 +9,7 @@ import {
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
-import { SafetyCounterAdminPage, SignageScreenPage } from './features/signage';
+import { SafetyCounterAdminPage, SignageContentAdminPage, SignageScreenPage } from './features/signage';
 import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
@@ -50,6 +50,16 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Admin', 'SafetySpecialist']}>
                   <SafetyCounterAdminPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/signage/content"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <SignageContentAdminPage />
                 </RequireRole>
               </RequireAuth>
             }

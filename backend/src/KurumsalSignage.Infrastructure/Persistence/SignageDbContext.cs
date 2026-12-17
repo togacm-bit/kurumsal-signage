@@ -19,11 +19,14 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<SignageSettings> SignageSettings => Set<SignageSettings>();
 
+    public DbSet<SignageContent> SignageContents => Set<SignageContent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new UserSessionConfiguration());
         modelBuilder.ApplyConfiguration(new AccidentRecordConfiguration());
         modelBuilder.ApplyConfiguration(new SignageSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new SignageContentConfiguration());
     }
 }

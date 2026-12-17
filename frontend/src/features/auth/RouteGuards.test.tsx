@@ -35,7 +35,8 @@ const screenPayload = {
   counterConfigured: false,
   daysWithoutAccident: null,
   infoText: '',
-  weather: null
+  weather: null,
+  contents: []
 };
 
 function renderRoutes(initialPath: string) {
@@ -78,6 +79,16 @@ function renderRoutes(initialPath: string) {
               <RequireAuth>
                 <RequireRole roles={['Admin', 'SafetySpecialist']}>
                   <h1>Kazasız Gün Sayacı Yönetimi</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/signage/content"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Signage içerikleri</h1>
                 </RequireRole>
               </RequireAuth>
             }
@@ -252,6 +263,33 @@ describe('route guards', () => {
     );
 
     renderRoutes('/safety-counter');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('blocks non-managers from the signage content page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialist = renderRoutes('/signage/content');
+    expect(
+      await screen.findByRole('heading', { name: 'Signage içerikleri' })
+    ).toBeInTheDocument();
+    specialist.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/signage/content');
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
   });
 });

@@ -165,11 +165,49 @@ export interface SignageWeather {
   temperatureC: number;
 }
 
+export type SignageContentType = 'Text' | 'Image' | 'Video' | 'Slide' | 'Pdf' | 'WebPage';
+
+export interface SignageScreenContent {
+  id: string;
+  type: SignageContentType;
+  title: string;
+  body: string | null;
+  url: string | null;
+  durationSeconds: number;
+  mediaUrl: string | null;
+}
+
 export interface SignageScreenState {
   counterConfigured: boolean;
   daysWithoutAccident: number | null;
   infoText: string;
   weather: SignageWeather | null;
+  contents?: SignageScreenContent[];
+}
+
+export interface SignageContentSummary {
+  id: string;
+  type: SignageContentType;
+  title: string;
+  body: string | null;
+  url: string | null;
+  durationSeconds: number;
+  isActive: boolean;
+  sortOrder: number;
+  mediaUrl: string | null;
+  mediaContentType: string | null;
+  mediaSizeBytes: number | null;
+  updatedAtUtc: string;
+}
+
+export interface SignageContentInput {
+  type: SignageContentType;
+  title: string;
+  body?: string | null;
+  url?: string | null;
+  durationSeconds: number;
+  isActive: boolean;
+  file?: File | null;
 }
 
 export interface AccidentSummary {
@@ -197,6 +235,88 @@ export function addAccident(input: {
   description?: string | null;
 }): Promise<AccidentSummary> {
   return apiRequest<AccidentSummary>('/api/signage/accidents', { method: 'POST', body: input });
+}
+
+function toContentFormData(input: SignageContentInput): FormData {
+  const form = new FormData();
+  form.set('type', input.type);
+  form.set('title', input.title);
+  if (input.body !== undefined && input.body !== null) {
+    form.set('body', input.body);
+  }
+  if (input.url !== undefined && input.url !== null) {
+    form.set('url', input.url);
+  }
+  form.set('durationSeconds', String(input.durationSeconds));
+  form.set('isActive', input.isActive ? 'true' : 'false');
+  if (input.file) {
+    form.set('file', input.file);
+  }
+  return form;
+}
+
+/**
+ * Multipart/form-data isteği: Content-Type başlığı tarayıcıya bırakılır (boundary için),
+ * yalnız antiforgery başlığı eklenir.
+ */
+async function apiFormRequest<T>(path: string, method: string, form: FormData): Promise<T> {
+  const headers = new Headers();
+  headers.set('X-XSRF-TOKEN', await getAntiforgeryToken());
+
+  const response = await fetch(path, {
+    method,
+    headers,
+    credentials: 'include',
+    body: form
+  });
+
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
+export function listSignageContents(): Promise<SignageContentSummary[]> {
+  return apiRequest<SignageContentSummary[]>('/api/signage/contents');
+}
+
+export function createSignageContent(input: SignageContentInput): Promise<SignageContentSummary> {
+  return apiFormRequest<SignageContentSummary>(
+    '/api/signage/contents',
+    'POST',
+    toContentFormData(input)
+  );
+}
+
+export function updateSignageContent(
+  id: string,
+  input: SignageContentInput
+): Promise<SignageContentSummary> {
+  return apiFormRequest<SignageContentSummary>(
+    `/api/signage/contents/${id}`,
+    'PUT',
+    toContentFormData(input)
+  );
+}
+
+export function deleteSignageContent(id: string): Promise<void> {
+  return apiRequest<void>(`/api/signage/contents/${id}`, { method: 'DELETE' });
+}
+
+export function reorderSignageContents(ids: string[]): Promise<SignageContentSummary[]> {
+  return apiRequest<SignageContentSummary[]>('/api/signage/contents/order', {
+    method: 'PUT',
+    body: { ids }
+  });
 }
 
 export function getSignageSettings(): Promise<SignageSettingsState> {
