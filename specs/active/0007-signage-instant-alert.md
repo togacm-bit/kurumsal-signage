@@ -1,6 +1,6 @@
 # Spec 0007 — signage-instant-alert
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
