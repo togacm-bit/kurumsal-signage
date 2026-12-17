@@ -117,6 +117,30 @@ public sealed class SignageContentRulesTests
     }
 
     [Fact]
+    public void ConfiguredLimits_AreClampedToSpecMaxima()
+    {
+        var defaults = SignageContentLimits.Default;
+
+        // Azami üstü değerler spec azamilerine indirgenir.
+        var clamped = SignageContentLimits.FromConfigured(999 * Mb, 999 * Mb, 999 * Mb);
+        Assert.Equal(defaults.ImageMaxBytes, clamped.ImageMaxBytes);
+        Assert.Equal(defaults.VideoMaxBytes, clamped.VideoMaxBytes);
+        Assert.Equal(defaults.PdfMaxBytes, clamped.PdfMaxBytes);
+
+        // Azami altı değerler aynen korunur.
+        var lowered = SignageContentLimits.FromConfigured(1 * Mb, 2 * Mb, 1 * Mb);
+        Assert.Equal(new SignageContentLimits(1 * Mb, 2 * Mb, 1 * Mb), lowered);
+
+        // Null olanlar varsayılanı alır; karışık durumda da kırpma doğru çalışır.
+        var mixed = SignageContentLimits.FromConfigured(imageBytes: 1 * Mb, videoBytes: 999 * Mb, pdfBytes: null);
+        Assert.Equal(1 * Mb, mixed.ImageMaxBytes);
+        Assert.Equal(100 * Mb, mixed.VideoMaxBytes);
+        Assert.Equal(20 * Mb, mixed.PdfMaxBytes);
+
+        Assert.Equal(defaults, SignageContentLimits.FromConfigured(null, null, null));
+    }
+
+    [Fact]
     public void ValidateFile_UsesConfiguredLimits()
     {
         var tiny = new SignageContentLimits(ImageMaxBytes: 100, VideoMaxBytes: 200, PdfMaxBytes: 300);
