@@ -198,4 +198,7 @@ public static class SignageErrors
 
     public static ServiceError AlertNotFound() =>
         new("alert_not_found", "Aktif uyarı yok.");
+
+    public static ServiceError OperationConflict() =>
+        new("operation_conflict", "İşlem yoğunluğu nedeniyle tamamlanamadı, lütfen tekrar deneyin.");
 }

@@ -209,6 +209,7 @@ public static class SignageContentEndpoints
     {
         "forbidden" => Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: error.Message),
         "content_not_found" => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: error.Message),
+        "operation_conflict" => Results.Problem(statusCode: StatusCodes.Status409Conflict, title: error.Message),
         _ => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Message)
     };
 }
