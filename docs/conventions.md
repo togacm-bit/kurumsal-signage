@@ -36,6 +36,8 @@
 - 7/24 açık kalan signage ekranlarında video/slayt geçişlerinde medya nesneleri ve zamanlayıcılar temizlenmezse tarayıcı belleği şişer — from bootstrap
 - Kullanıcı adı normalizasyonunda kültüre duyarlı `ToLower()` kullanmayın: Türkçe `I` harfi `ı` üretirken PostgreSQL `lower()` `i` üretir. `ToLowerInvariant` kullanın (veritabanında `username` üzerinde unique index ve `username = lower(username)` check constraint vardır).
 - Dış servis URL'lerinde ve sayısal config ayrıştırmada kültürden bağımsız olun: `CultureInfo.InvariantCulture` kullanın; `tr-TR` ondalık ayırıcı olarak virgül üretir.
+- Minimal API'de `multipart/form-data` gövdeleri özel bir antiforgery filtresiyle doğrulanıyorsa uç `.DisableAntiforgery()` ile built-in doğrulamayı kapatmalı, form okumayı handler içinde yapmalıdır (filtreler gövde ayrıştırılmadan önce çalışsın; plan 0006).
+- `index.html` CSP'si inline style'ları korumak için `style-src 'self' 'unsafe-inline'` içerir; Vite dev sunucusu inline script enjekte ettiği için `script-src 'self'` ile uyumsuzdur — CSP altında doğrulama üretim build'i (`vite build` + `vite preview`) ile yapılır.
 
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

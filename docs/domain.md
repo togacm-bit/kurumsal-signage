@@ -22,7 +22,7 @@
 - **BR-4:** `İSG Sorumlusu` yüklediği içeriklerin (görüntü, video, slayt, PDF, metin, web sayfası) görüntülenme zamanını/hızını ayarlayabilir ve anlık uyarı gönderebilir.
 - **BR-5:** Sınavlar hazır indirilebilir Excel şablonu üzerinden sisteme aktarılabilir; eğitim sonunda katılımcı bazlı katılım süresi ve soru-cevap raporu alınır.
 - **BR-6:** Ses veya görüntü işlenecek her akış öncesinde kullanıcıdan açık rıza alınır ve `ConsentLog` olarak kaydedilir; rıza olmadan medya işlenemez.
-- **BR-7:** Hava durumu verisi yalnızca sunucu üzerinden periyodik önbelleklenerek alınır; TV ekranları dış ağa çıkmaz.
+- **BR-7:** Hava durumu verisi yalnızca sunucu üzerinden periyodik önbelleklenerek alınır; TV ekranları dış ağa çıkmaz. İstisna: kullanıcı tanımlı `Web sayfası` içeriği ekranda yalnız `http/https` adresle, izin bayrağı olmayan `sandbox` iframe ve sıkı CSP içinde gösterilir (spec 0006 R-3).
 
 ## Key domain invariants
 - `ConsentLog` ve `AuditLog` kayıtları **append-only** (ekle-yalnızca) yapısındadır; hiçbir rol tarafından silinemez veya güncellenemez.
