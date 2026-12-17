@@ -40,6 +40,7 @@
 - `index.html` CSP'si inline style'ları korumak için `style-src 'self' 'unsafe-inline'` içerir; Vite dev sunucusu inline script enjekte ettiği için `script-src 'self'` ile uyumsuzdur — CSP altında doğrulama üretim build'i (`vite build` + `vite preview`) ile yapılır.
 - Signage anlık uyarılarında kalan süre sunucudan `remainingSeconds` olarak gelir; ekran yerel `setTimeout` kullanır (istemci saati sunucudan kaysa da süre doğru biter). Bayat screen payload'ı, fetch sırasında hub olayı geldiyse veya `sentAtUtc` kimliği son gizlenen uyarıyla aynıysa yok sayılır; `expiresAtUtc` uyarılar arası sıralama için kullanılmaz (erken kaldırma daha kısa süreli yeni uyarı üretebilir; plan 0007).
 - Vite dev/preview proxy'sinde SignalR için `/hubs` girdisi `ws: true` ile tanımlı olmalıdır; yalnız `/api` proxy'si hub bağlantısını taşımaz (`frontend/vite.config.ts`).
+- PostgreSQL eşzamanlı yazma çakışmaları (`23505` unique/PK, `40001` serialization, `40P01` deadlock) `DbUpdateException`/`PostgresException.SqlState` olarak gelir; EF `ChangeTracker` `Clear()` edilmeden yeniden deneme yapılmamalıdır. Signage repository'leri bu durumda tracker'ı temizleyip `SignageConflictException` fırlatır; servisler en fazla 5 deneme (ilk + 4 retry) yapar, tükenirse `operation_conflict` → HTTP 409 + Türkçe mesaj (spec 0008).
 
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
