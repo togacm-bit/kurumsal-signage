@@ -1,5 +1,6 @@
 using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.Domain.Signage;
+using KurumsalSignage.Domain.Training;
 using Microsoft.EntityFrameworkCore;
 
 namespace KurumsalSignage.Infrastructure.Persistence;
@@ -23,6 +24,10 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<SignageAlert> SignageAlerts => Set<SignageAlert>();
 
+    public DbSet<TrainingSession> TrainingSessions => Set<TrainingSession>();
+
+    public DbSet<TrainingParticipation> TrainingParticipations => Set<TrainingParticipation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -31,5 +36,7 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new SignageSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new SignageContentConfiguration());
         modelBuilder.ApplyConfiguration(new SignageAlertConfiguration());
+        modelBuilder.ApplyConfiguration(new TrainingSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new TrainingParticipationConfiguration());
     }
 }

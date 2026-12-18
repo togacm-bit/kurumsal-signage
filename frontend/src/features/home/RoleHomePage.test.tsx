@@ -55,6 +55,7 @@ describe('RoleHomePage', () => {
       'href',
       '/signage/alert'
     );
+    expect(screen.getByRole('link', { name: 'Canlı Eğitim' })).toHaveAttribute('href', '/training');
   });
 
   it('shows the signage content link to the safety specialist without the user management link', async () => {
@@ -92,6 +93,42 @@ describe('RoleHomePage', () => {
       'href',
       '/signage/alert'
     );
+    expect(screen.getByRole('link', { name: 'Canlı Eğitim' })).toHaveAttribute('href', '/training');
     expect(screen.queryByRole('link', { name: 'Kullanıcı yönetimi' })).not.toBeInTheDocument();
+  });
+
+  it('shows the live training join link to the participant only', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/me')) {
+          return jsonResponse({
+            id: '4',
+            username: 'katilimci',
+            displayName: 'Katılımcı Kullanıcı',
+            role: 'Participant',
+            mustChangePassword: false
+          });
+        }
+        return jsonResponse({ status: 'healthy', timestampUtc: '2026-12-14T10:00:00Z' });
+      })
+    );
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <RoleHomePage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Canlı Eğitim' })).toHaveAttribute(
+      'href',
+      '/training/join'
+    );
+    expect(screen.queryByRole('link', { name: 'Kullanıcı yönetimi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Signage içerikleri' })).not.toBeInTheDocument();
   });
 });

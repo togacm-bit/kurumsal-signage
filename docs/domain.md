@@ -11,7 +11,7 @@
 | `Signage Ekranı` | Yatay veya dikey yerleşimde içerik, kazasız gün sayacı, saat ve hava durumu gösteren bilgilendirme ekranı | Canlı eğitim sırasında eğitim/soru yayınına da geçebilir |
 | `Anlık Uyarı` | `İSG Sorumlusu`/`Yönetici`'nin tüm signage ekranlarına gönderdiği, kısa süreli (Bilgi/Uyarı/Acil) belirgin uyarı kartı | Aynı anda tek aktiftir; yeni gönderim öncekini ezer |
 | `Kazasız Gün Sayacı` | Son iş kazasından bu yana geçen gün sayısını gösteren sayaç | `Europe/Istanbul` takvim gününe göre hesaplanır |
-| `Toolbox / Canlı Eğitim` | İSG Sorumlusu tarafından ekipman seçilerek başlatılan, katılımcıların canlı takip ettiği etkileşimli oturum | Pasif signage yayınından farklıdır |
+| `Toolbox / Canlı Eğitim` | `İSG Sorumlusu`/`Yönetici` tarafından sabit ekipman kataloğundan seçimle başlatılan, `Katılımcı` rolündeki kullanıcıların mobil/web'den katıldığı ve eğitmenin canlı izlediği oturum; aynı anda tek aktif oturum, katılım/ayrılma UTC kaydı ve tam saniyeye aşağı yuvarlanmış toplam katılım süresi (spec 0009) | Pasif signage yayınından ve Quiz'den farklıdır; eğitim içeriği/slayt yayını, soru/sınav ve `ConsentLog` kapsam dışıdır |
 | `Sınav (Quiz)` | Çoktan seçmeli sorulardan oluşan, Excel'den içe aktarılabilen veya tek tek sorulabilen Kahoot tarzı değerlendirme | — |
 | `Rıza Kaydı (ConsentLog)` | Ses veya görüntü işlenecek alanlarda katılımcıdan alınan açık KVKK onayının değişmez kaydı | Genel işlem logu (`AuditLog`) ile karıştırılmamalı |
 | `Denetim Kaydı (AuditLog)` | ISO 27001 / KVKK uyumu için kritik sistem aksiyonlarının değişmez kaydı | `ConsentLog`'dan ayrıdır |
@@ -24,6 +24,7 @@
 - **BR-5:** Sınavlar hazır indirilebilir Excel şablonu üzerinden sisteme aktarılabilir; eğitim sonunda katılımcı bazlı katılım süresi ve soru-cevap raporu alınır.
 - **BR-6:** Ses veya görüntü işlenecek her akış öncesinde kullanıcıdan açık rıza alınır ve `ConsentLog` olarak kaydedilir; rıza olmadan medya işlenemez.
 - **BR-7:** Hava durumu verisi yalnızca sunucu üzerinden periyodik önbelleklenerek alınır; TV ekranları dış ağa çıkmaz. İstisna: kullanıcı tanımlı `Web sayfası` içeriği ekranda yalnız `http/https` adresle, izin bayrağı olmayan `sandbox` iframe ve sıkı CSP içinde gösterilir (spec 0006 R-3).
+- **BR-8:** Canlı eğitim oturumunu yalnız `Yönetici` ve `İSG Sorumlusu` başlatır/bitirir ve canlı katılımcı listesini/özetini görür; konu (1–120), opsiyonel açıklama (≤500) ve sistemde tanımlı sabit ekipman kataloğundan en az bir ekipman zorunludur. Aynı anda en fazla bir aktif oturum vardır; aktif oturumun alanları değiştirilemez. `Katılımcı` rolündeki kullanıcı aktif oturuma bir kez katılır ve dilediğinde ayrılır; katılım/ayrılma anları UTC saklanır, toplam süre yalnız sunucudaki UTC olaylardan tam saniyeye aşağı yuvarlanarak hesaplanır. Oturum bitince açık katılımlar kapanır; katılımcı yalnız kendi kaydını, eğitmen canlı listede ayrılmamış katılımcıları ve özette tüm katılımcıları görür (spec 0009).
 
 ## Key domain invariants
 - `ConsentLog` ve `AuditLog` kayıtları **append-only** (ekle-yalnızca) yapısındadır; hiçbir rol tarafından silinemez veya güncellenemez.
