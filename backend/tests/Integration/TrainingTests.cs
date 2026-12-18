@@ -754,10 +754,15 @@ public sealed class TrainingTests : IdentityTestBase
     public async Task TrainingHub_AnonymousConnection_IsRejected()
     {
         await CreateClientAndWaitAsync();
+
+        // Handler TestServer'a zincirlenir; aksi halde bağlantı sunucuya hiç ulaşmadan
+        // fırlar ve test hub yetkilendirmesi bozulduğunda kırmızıya dönmez (VERIFY M-1).
         var handler = new CookieContainerHandler();
+        using var anonymousClient = Factory.CreateDefaultClient(new Uri("https://localhost"), handler);
         await using var anonymousConnection = CreateHubConnection(handler);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => anonymousConnection.StartAsync());
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => anonymousConnection.StartAsync());
+        Assert.Contains("401", exception.ToString());
         Assert.Equal(HubConnectionState.Disconnected, anonymousConnection.State);
 
         // Kimlikli katılımcı bağlantısı hub'a bağlanabilir.
