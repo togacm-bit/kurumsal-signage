@@ -9,6 +9,7 @@ import {
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
+import { QuizQuestionBankPage } from './features/quiz';
 import { SafetyCounterAdminPage, SignageAlertAdminPage, SignageContentAdminPage, SignageScreenPage } from './features/signage';
 import { TrainingAdminPage, TrainingParticipantPage } from './features/training';
 import { UserManagementPage } from './features/users/UserManagementPage';
@@ -91,6 +92,16 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Participant']}>
                   <TrainingParticipantPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/quiz/questions"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <QuizQuestionBankPage />
                 </RequireRole>
               </RequireAuth>
             }

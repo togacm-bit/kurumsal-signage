@@ -1,0 +1,605 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { QuizImportRowError, QuizQuestion } from '../../shared/api/client';
+import { texts } from '../../shared/texts';
+import { QuizQuestionBankPage } from './QuizQuestionBankPage';
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
+function question(overrides: Partial<QuizQuestion> = {}): QuizQuestion {
+  return {
+    id: 'q1',
+    text: 'Yangın söndürücü hangi renktir?',
+    options: ['Kırmızı', 'Mavi', 'Yeşil'],
+    correctAnswer: 'A',
+    durationSeconds: 20,
+    ...overrides
+  };
+}
+
+function rowError(rowNumber: number, ...messages: string[]): QuizImportRowError {
+  return { rowNumber, messages };
+}
+
+interface ApiHandlers {
+  list?: () => Response | Promise<Response>;
+  create?: (body: Record<string, unknown>) => Response | Promise<Response>;
+  update?: (id: string, body: Record<string, unknown>) => Response | Promise<Response>;
+  remove?: (id: string) => Response | Promise<Response>;
+  template?: () => Response | Promise<Response>;
+  import?: (form: FormData) => Response | Promise<Response>;
+}
+
+function stubApi(handlers: ApiHandlers) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    if (url.endsWith('/api/auth/antiforgery')) {
+      return jsonResponse({ token: 'token' });
+    }
+    if (url.endsWith('/api/quiz/questions/template') && method === 'GET') {
+      return handlers.template?.() ?? jsonResponse({}, 404);
+    }
+    if (url.endsWith('/api/quiz/questions/import') && method === 'POST') {
+      return handlers.import?.(init?.body as FormData) ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/quiz/questions') && method === 'GET') {
+      return handlers.list?.() ?? jsonResponse([]);
+    }
+    if (url.endsWith('/api/quiz/questions') && method === 'POST') {
+      return (
+        handlers.create?.(JSON.parse(String(init?.body)) as Record<string, unknown>) ??
+        jsonResponse({}, 500)
+      );
+    }
+
+    const idMatch = url.match(/\/api\/quiz\/questions\/([^/]+)$/);
+    if (idMatch && method === 'PUT') {
+      return (
+        handlers.update?.(idMatch[1], JSON.parse(String(init?.body)) as Record<string, unknown>) ??
+        jsonResponse({}, 500)
+      );
+    }
+    if (idMatch && method === 'DELETE') {
+      return handlers.remove?.(idMatch[1]) ?? jsonResponse({}, 500);
+    }
+
+    return jsonResponse({}, 404);
+  });
+}
+
+function rowFor(text: string): HTMLTableRowElement {
+  return screen.getByText(text).closest('tr') as HTMLTableRowElement;
+}
+
+describe('QuizQuestionBankPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('renders loading, empty list, question list and error states', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    const loadingView = render(<QuizQuestionBankPage />);
+    expect(screen.getByRole('heading', { name: 'Soru Bankası' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
+    loadingView.unmount();
+
+    vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse([]) }));
+    const emptyView = render(<QuizQuestionBankPage />);
+    expect(await screen.findByText('Henüz soru yok')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yeni soru' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    emptyView.unmount();
+
+    const questions = [
+      question(),
+      question({
+        id: 'q2',
+        text: 'KKD ne demektir?',
+        options: ['Kişisel koruyucu donanım', 'Kurumsal kontrol dosyası'],
+        correctAnswer: 'A',
+        durationSeconds: 30
+      })
+    ];
+    vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse(questions) }));
+    const listView = render(<QuizQuestionBankPage />);
+    expect(await screen.findByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(['Soru', 'Seçenek sayısı', 'Doğru cevap', 'Süre (sn)', 'İşlemler']);
+    const cells = within(rowFor('Yangın söndürücü hangi renktir?'))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cells.slice(0, 4)).toEqual(['Yangın söndürücü hangi renktir?', '3', 'A', '20']);
+    expect(within(rowFor('KKD ne demektir?')).getByText('2')).toBeInTheDocument();
+    expect(within(rowFor('KKD ne demektir?')).getByText('30')).toBeInTheDocument();
+    listView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({ list: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
+    );
+    const errorView = render(<QuizQuestionBankPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    errorView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({ list: () => jsonResponse({ title: 'Bu işlem için yetkiniz yok.' }, 403) })
+    );
+    render(<QuizQuestionBankPage />);
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('creates a question and shows validation error keeping entered values', async () => {
+    let current: QuizQuestion[] = [];
+    const postedBodies: Record<string, unknown>[] = [];
+    const createdQuestion = question({
+      id: 'q3',
+      text: 'Yeni soru metni',
+      options: ['Bir', 'İki'],
+      correctAnswer: 'A',
+      durationSeconds: 45
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse(current),
+        create: (body) => {
+          postedBodies.push(body);
+          current = [createdQuestion, ...current];
+          return jsonResponse(createdQuestion, 201);
+        }
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+    expect(screen.getByRole('heading', { name: 'Yeni soru' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '45' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Soru metni zorunludur.');
+    expect(screen.getByLabelText('Seçenek A')).toHaveValue('Bir');
+    expect(screen.getByLabelText('Seçenek B')).toHaveValue('İki');
+    expect(screen.getByRole('radio', { name: 'A' })).toBeChecked();
+    expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('45');
+    expect(postedBodies).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText('Soru metni'), {
+      target: { value: '  Yeni soru metni  ' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Soru kaydedildi.');
+    expect(postedBodies).toEqual([
+      {
+        text: 'Yeni soru metni',
+        options: ['Bir', 'İki'],
+        correctAnswer: 'A',
+        durationSeconds: 45
+      }
+    ]);
+    expect(screen.queryByRole('heading', { name: 'Yeni soru' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Yeni soru metni')).toBeInTheDocument();
+    const createdRow = rowFor('Yeni soru metni');
+    expect(within(createdRow).getByText('2')).toBeInTheDocument();
+    expect(within(createdRow).getByText('45')).toBeInTheDocument();
+  });
+
+  it('edits and deletes a question with confirmation', async () => {
+    const first = question();
+    const second = question({
+      id: 'q2',
+      text: 'KKD ne demektir?',
+      options: ['Kişisel koruyucu donanım', 'Kurumsal kontrol dosyası'],
+      correctAnswer: 'A',
+      durationSeconds: 30
+    });
+    let current: QuizQuestion[] = [first, second];
+    const updates: { id: string; body: Record<string, unknown> }[] = [];
+    let resolveDelete: ((response: Response) => void) | null = null;
+    const deleteCalls: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse(current),
+        update: (id, body) => {
+          updates.push({ id, body });
+          const updated = question({
+            id,
+            text: String(body.text),
+            options: body.options as string[],
+            correctAnswer: String(body.correctAnswer),
+            durationSeconds: Number(body.durationSeconds)
+          });
+          current = current.map((item) => (item.id === id ? updated : item));
+          return jsonResponse(updated);
+        },
+        remove: (id) => {
+          deleteCalls.push(id);
+          return new Promise<Response>((resolve) => {
+            resolveDelete = resolve;
+          });
+        }
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Yangın söndürücü hangi renktir?');
+
+    fireEvent.click(within(rowFor('Yangın söndürücü hangi renktir?')).getByRole('button', { name: 'Düzenle' }));
+    expect(screen.getByRole('heading', { name: 'Soruyu düzenle' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Soru metni')).toHaveValue('Yangın söndürücü hangi renktir?');
+    expect(screen.getByLabelText('Seçenek A')).toHaveValue('Kırmızı');
+    expect(screen.getByLabelText('Seçenek B')).toHaveValue('Mavi');
+    expect(screen.getByLabelText('Seçenek C')).toHaveValue('Yeşil');
+    expect(screen.getByLabelText('Seçenek D')).toHaveValue('');
+    expect(screen.getByRole('radio', { name: 'A' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'D' })).toBeDisabled();
+    expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('20');
+
+    fireEvent.change(screen.getByLabelText('Soru metni'), {
+      target: { value: 'Güncel soru' }
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'B' }));
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Soru güncellendi.');
+    expect(updates).toEqual([
+      {
+        id: 'q1',
+        body: {
+          text: 'Güncel soru',
+          options: ['Kırmızı', 'Mavi', 'Yeşil'],
+          correctAnswer: 'B',
+          durationSeconds: 45
+        }
+      }
+    ]);
+    expect(await screen.findByText('Güncel soru')).toBeInTheDocument();
+    const updatedRow = rowFor('Güncel soru');
+    expect(within(updatedRow).getByText('B')).toBeInTheDocument();
+    expect(within(updatedRow).getByText('45')).toBeInTheDocument();
+
+    fireEvent.click(within(updatedRow).getByRole('button', { name: 'Sil' }));
+    expect(screen.getByText('Bu soruyu silmek istediğinize emin misiniz?')).toBeInTheDocument();
+    fireEvent.click(within(updatedRow).getByRole('button', { name: 'Vazgeç' }));
+    expect(
+      screen.queryByText('Bu soruyu silmek istediğinize emin misiniz?')
+    ).not.toBeInTheDocument();
+    expect(deleteCalls).toHaveLength(0);
+
+    fireEvent.click(within(updatedRow).getByRole('button', { name: 'Sil' }));
+    fireEvent.click(within(updatedRow).getByRole('button', { name: 'Evet' }));
+    expect(await screen.findByRole('button', { name: 'Siliniyor...' })).toBeDisabled();
+    expect(deleteCalls).toEqual(['q1']);
+
+    resolveDelete!(new Response(null, { status: 204 }));
+    current = current.filter((item) => item.id !== 'q1');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Soru silindi.');
+    await waitFor(() => expect(screen.queryByText('Güncel soru')).not.toBeInTheDocument());
+    expect(screen.getByText('KKD ne demektir?')).toBeInTheDocument();
+  });
+
+  it('downloads the Excel template', async () => {
+    const templateBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+    const fetchMock = stubApi({
+      list: () => jsonResponse([]),
+      template: () =>
+        new Response(templateBytes, {
+          status: 200,
+          headers: { 'Content-Type': XLSX_MIME }
+        })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:quiz-template');
+    const revokeObjectURL = vi.fn();
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectURL
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectURL
+    });
+    const clicked: { download: string; href: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push({ download: this.download, href: this.href });
+    });
+
+    try {
+      render(<QuizQuestionBankPage />);
+      await screen.findByText('Henüz soru yok');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Excel şablonu indir' }));
+
+      await waitFor(() => expect(clicked).toHaveLength(1));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(createObjectURL.mock.calls[0][0]).toBeInstanceOf(Blob);
+      expect(clicked[0]).toEqual({
+        download: 'soru-bankasi-sablonu.xlsx',
+        href: 'blob:quiz-template'
+      });
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:quiz-template');
+      const templateCall = fetchMock.mock.calls.find(([input]) =>
+        String(input).endsWith('/api/quiz/questions/template')
+      );
+      expect(templateCall?.[1]?.method ?? 'GET').toBe('GET');
+    } finally {
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        writable: true,
+        value: originalCreate
+      });
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        configurable: true,
+        writable: true,
+        value: originalRevoke
+      });
+    }
+  });
+
+  it('imports questions and shows row errors keeping the list unchanged', async () => {
+    const existing = question();
+    let current: QuizQuestion[] = [existing];
+    const importedQuestion = question({
+      id: 'q-import',
+      text: 'Excel sorusu',
+      options: ['Evet', 'Hayır'],
+      correctAnswer: 'A',
+      durationSeconds: 20
+    });
+    let resolveFirstImport: ((response: Response) => void) | null = null;
+    let importCalls = 0;
+    const capturedForms: FormData[] = [];
+    const fetchMock = stubApi({
+      list: () => jsonResponse(current),
+      import: (form) => {
+        importCalls += 1;
+        capturedForms.push(form);
+        if (importCalls === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveFirstImport = resolve;
+          });
+        }
+        current = [importedQuestion, ...current];
+        return jsonResponse({ importedCount: 2 });
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Yangın söndürücü hangi renktir?');
+
+    const file = new File(['xlsx-bytes'], 'sorular.xlsx', { type: XLSX_MIME });
+    fireEvent.change(screen.getByLabelText('Excel dosyası'), {
+      target: { files: [file] }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+
+    const importingButton = await screen.findByRole('button', { name: 'İçe aktarılıyor...' });
+    expect(importingButton).toBeDisabled();
+    expect(importCalls).toBe(1);
+
+    resolveFirstImport!(
+      jsonResponse(
+        {
+          title: 'Excel içe aktarılamadı.',
+          errors: [
+            rowError(2, 'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'),
+            rowError(3, 'Soru metni zorunludur.', 'Doğru cevap dolu seçeneklerden biri olmalıdır (A–F).')
+          ]
+        },
+        400
+      )
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Excel içe aktarılamadı.');
+    expect(alert).toHaveTextContent('Hatalı satırlar');
+    expect(alert).toHaveTextContent('Satır 2: Süre 5 ile 120 saniye arasında tam sayı olmalıdır.');
+    expect(alert).toHaveTextContent(
+      'Satır 3: Soru metni zorunludur. Doğru cevap dolu seçeneklerden biri olmalıdır (A–F).'
+    );
+    expect(screen.queryByText('Excel sorusu')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(capturedForms[0].get('file')).toBeInstanceOf(File);
+    expect((capturedForms[0].get('file') as File).name).toBe('sorular.xlsx');
+    const firstImportCall = fetchMock.mock.calls.find(([input, init]) =>
+      String(input).endsWith('/api/quiz/questions/import') && init?.method === 'POST'
+    );
+    expect((firstImportCall?.[1]?.headers as Headers).get('X-XSRF-TOKEN')).toBe('token');
+
+    const secondFile = new File(['xlsx-bytes-2'], 'sorular-2.xlsx', { type: XLSX_MIME });
+    fireEvent.change(screen.getByLabelText('Excel dosyası'), {
+      target: { files: [secondFile] }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Excel içe aktarıldı: 2 soru eklendi.'
+    );
+    expect(await screen.findByText('Excel sorusu')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(importCalls).toBe(2);
+  });
+
+  it('shows file error from Excel import', async () => {
+    const existing = question();
+    let importCalls = 0;
+    const fetchMock = stubApi({
+      list: () => jsonResponse([existing]),
+      import: () => {
+        importCalls += 1;
+        return jsonResponse(
+          { title: 'Yalnız Excel (.xlsx) dosyaları yükleyebilirsiniz.' },
+          400
+        );
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Yangın söndürücü hangi renktir?');
+
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Excel dosyası seçmelisiniz.');
+    expect(importCalls).toBe(0);
+    expect(screen.getByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
+
+    const wrongFile = new File(['merhaba'], 'notlar.txt', { type: 'text/plain' });
+    fireEvent.change(screen.getByLabelText('Excel dosyası'), {
+      target: { files: [wrongFile] }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Yalnız Excel (.xlsx) dosyaları yükleyebilirsiniz.'
+    );
+    expect(importCalls).toBe(1);
+    expect(screen.getByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('has labeled fields and announces errors', async () => {
+    const fetchMock = stubApi({
+      list: () => jsonResponse([]),
+      create: () => jsonResponse({ title: 'Soru bankası kaydı çakıştı.' }, 409)
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+
+    expect(screen.getByLabelText('Soru metni')).toHaveValue('');
+    const optionsGroup = screen.getByRole('group', { name: 'Seçenekler' });
+    expect(within(optionsGroup).getByLabelText('Seçenek A')).toHaveValue('');
+    expect(within(optionsGroup).getByLabelText('Seçenek D')).toHaveValue('');
+    expect(screen.queryByLabelText('Seçenek E')).not.toBeInTheDocument();
+
+    const addOption = screen.getByRole('button', { name: 'Seçenek ekle' });
+    fireEvent.click(addOption);
+    expect(screen.getByLabelText('Seçenek E')).toBeInTheDocument();
+    fireEvent.click(addOption);
+    expect(screen.getByLabelText('Seçenek F')).toBeInTheDocument();
+    expect(addOption).toBeDisabled();
+
+    const answerGroup = screen.getByRole('group', { name: 'Doğru cevap' });
+    expect(within(answerGroup).getAllByRole('radio')).toHaveLength(6);
+    expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeEnabled();
+    expect(within(answerGroup).getByRole('radio', { name: 'C' })).toBeDisabled();
+    fireEvent.click(within(answerGroup).getByRole('radio', { name: 'A' }));
+    expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText('Soru metni'), { target: { value: 'Deneme sorusu' } });
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '20.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'
+    );
+    expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('20.5');
+    expect(screen.getByLabelText('Seçenek A')).toHaveValue('Bir');
+    expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Soru bankası kaydı çakıştı.');
+    expect(screen.getByLabelText('Soru metni')).toBeInTheDocument();
+    expect(screen.getByLabelText('Seçenek B')).toHaveValue('İki');
+    expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('30');
+  });
+
+  it('renders long questions and row errors without overflow and announces status', async () => {
+    const longQuestionText = 'UzunSoruMetni'.repeat(34);
+    const longErrorMessage = 'UzunHataMesaji'.repeat(30);
+    let current: QuizQuestion[] = [question({ text: longQuestionText })];
+    let importCalls = 0;
+    const addedQuestion = question({
+      id: 'q-imported',
+      text: 'İçe aktarılan uzun soru',
+      options: ['Evet', 'Hayır'],
+      correctAnswer: 'A',
+      durationSeconds: 20
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse(current),
+        import: () => {
+          importCalls += 1;
+          if (importCalls === 1) {
+            return jsonResponse(
+              {
+                title: 'Excel içe aktarılamadı.',
+                errors: [rowError(7, longErrorMessage)]
+              },
+              400
+            );
+          }
+
+          current = [addedQuestion, ...current];
+          return jsonResponse({ importedCount: 1 });
+        }
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    const cell = await screen.findByText(longQuestionText);
+    const td = cell.closest('td') as HTMLTableCellElement;
+    expect(td).toHaveStyle({ overflowWrap: 'anywhere' });
+    const tableWrapper = screen.getByRole('table').parentElement as HTMLElement;
+    expect(tableWrapper).toHaveStyle({ overflowX: 'auto' });
+
+    const file = new File(['xlsx'], 'uzun.xlsx', { type: XLSX_MIME });
+    fireEvent.change(screen.getByLabelText('Excel dosyası'), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveAttribute('role', 'alert');
+    const rowItem = within(alert).getByText(new RegExp(`^Satır 7: ${longErrorMessage}$`));
+    expect(rowItem).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(alert).toHaveStyle({ overflowWrap: 'anywhere' });
+
+    fireEvent.change(screen.getByLabelText('Excel dosyası'), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveTextContent('Excel içe aktarıldı: 1 soru eklendi.');
+    expect(await screen.findByText('İçe aktarılan uzun soru')).toBeInTheDocument();
+    expect(texts.quizImportRowErrorsHeading).toBe('Hatalı satırlar');
+  });
+});

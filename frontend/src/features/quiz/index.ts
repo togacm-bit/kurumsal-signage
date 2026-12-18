@@ -1,0 +1,1 @@
+export { QuizQuestionBankPage } from './QuizQuestionBankPage';

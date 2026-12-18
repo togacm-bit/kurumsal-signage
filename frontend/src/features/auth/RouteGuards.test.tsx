@@ -146,6 +146,16 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/quiz/questions"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Soru Bankası</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -421,5 +431,33 @@ describe('route guards', () => {
 
     renderRoutes('/training/join');
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('blocks non-managers from the question bank page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/quiz/questions');
+    expect(await screen.findByRole('heading', { name: 'Soru Bankası' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/quiz/questions');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
   });
 });
