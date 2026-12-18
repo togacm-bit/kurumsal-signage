@@ -156,6 +156,26 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/quiz/live"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Canlı Sınav</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/quiz/live/join"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Participant']}>
+                  <h1>Canlı Sınav Katılımı</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -456,6 +476,64 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/quiz/questions');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-managers from the live quiz admin page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/quiz/live');
+    expect(await screen.findByRole('heading', { name: 'Canlı Sınav' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/quiz/live');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-participants from the live quiz join page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(participant);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const participantView = renderRoutes('/quiz/live/join');
+    expect(
+      await screen.findByRole('heading', { name: 'Canlı Sınav Katılımı' })
+    ).toBeInTheDocument();
+    participantView.unmount();
+
+    for (const nonParticipant of [viewer, safetySpecialist]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonParticipant);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/quiz/live/join');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }
