@@ -287,6 +287,17 @@ export function TrainingAdminPage() {
           {!active && lastEnded && (
             <section aria-labelledby="training-summary-heading">
               <h2 id="training-summary-heading">{texts.trainingSummaryHeading}</h2>
+              <p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLastEnded(null);
+                    setStatusMessage(null);
+                  }}
+                >
+                  {texts.trainingNewSessionButton}
+                </button>
+              </p>
               <h3 style={{ overflowWrap: 'anywhere' }}>{lastEnded.title}</h3>
               {lastEnded.participants.length === 0 ? (
                 <p>{texts.trainingNoParticipants}</p>

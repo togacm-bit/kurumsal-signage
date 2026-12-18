@@ -383,6 +383,34 @@ describe('TrainingAdminPage', () => {
     expect((endCall?.[1]?.headers as Headers).get('X-XSRF-TOKEN')).toBe('token');
   });
 
+  it('allows starting a new session after the previous one ended', async () => {
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: null, lastEnded: summary({ title: 'Önceki oturum' }) }),
+      start: () => jsonResponse(activeSession({ title: 'Yeni oturum', participants: [] }))
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    await screen.findByRole('heading', { name: 'Eğitim özeti' });
+    expect(screen.getByRole('heading', { name: 'Önceki oturum' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni eğitim başlat' }));
+    expect(await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Eğitim özeti' })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Eğitim konusu'), {
+      target: { value: 'Yeni oturum' }
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Yeni oturum' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Eğitim özeti' })).not.toBeInTheDocument();
+  });
+
   it('resyncs state after hub reconnect', async () => {
     let currentPayload: unknown = { active: activeSession({ title: 'İlk oturum' }), lastEnded: null };
     let currentCalls = 0;

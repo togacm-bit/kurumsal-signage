@@ -125,6 +125,7 @@ export const texts = {
   trainingNoParticipants: 'Henüz katılımcı yok',
   trainingParticipantsHeading: 'Katılımcılar',
   trainingSummaryHeading: 'Eğitim özeti',
+  trainingNewSessionButton: 'Yeni eğitim başlat',
   trainingColumnParticipant: 'Katılımcı',
   trainingColumnJoinedAt: 'Katılım saati',
   trainingColumnLeftAt: 'Ayrılma saati',
