@@ -344,16 +344,20 @@ public sealed class QuizLiveParticipation
     }
 
     private QuizLiveParticipation(
+        Guid id,
         Guid sessionId,
         Guid userId,
         string displayName,
         DateTimeOffset joinedAtUtc)
     {
+        Id = id;
         SessionId = sessionId;
         UserId = userId;
         DisplayName = displayName;
         JoinedAtUtc = joinedAtUtc;
     }
+
+    public Guid Id { get; private set; }
 
     public Guid SessionId { get; private set; }
 
@@ -391,7 +395,7 @@ public sealed class QuizLiveParticipation
                 nameof(displayName));
         }
 
-        return new QuizLiveParticipation(sessionId, userId, displayName, joinedAtUtc.ToUniversalTime());
+        return new QuizLiveParticipation(Guid.CreateVersion7(), sessionId, userId, displayName, joinedAtUtc.ToUniversalTime());
     }
 }
 

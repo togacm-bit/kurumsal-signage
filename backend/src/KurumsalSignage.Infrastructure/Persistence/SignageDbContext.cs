@@ -31,6 +31,12 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
 
+    public DbSet<QuizLiveSession> QuizLiveSessions => Set<QuizLiveSession>();
+
+    public DbSet<QuizLiveParticipation> QuizLiveParticipations => Set<QuizLiveParticipation>();
+
+    public DbSet<QuizLiveAnswer> QuizLiveAnswers => Set<QuizLiveAnswer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -42,5 +48,8 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new TrainingSessionConfiguration());
         modelBuilder.ApplyConfiguration(new TrainingParticipationConfiguration());
         modelBuilder.ApplyConfiguration(new QuizQuestionConfiguration());
+        modelBuilder.ApplyConfiguration(new QuizLiveSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new QuizLiveParticipationConfiguration());
+        modelBuilder.ApplyConfiguration(new QuizLiveAnswerConfiguration());
     }
 }

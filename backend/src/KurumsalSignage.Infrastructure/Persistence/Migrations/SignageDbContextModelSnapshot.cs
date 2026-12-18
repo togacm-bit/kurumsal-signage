@@ -123,6 +123,113 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                     b.ToTable("user_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AnsweredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at_utc");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_correct");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<int>("SelectedOptionIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("selected_option_index");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quiz_live_answers");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("QuestionId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_quiz_live_answers_question_user");
+
+                    b.ToTable("quiz_live_answers", (string)null);
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveParticipation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quiz_live_participations");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SessionId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_quiz_live_participations_session_user");
+
+                    b.ToTable("quiz_live_participations", (string)null);
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at_utc");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quiz_live_sessions");
+
+                    b.HasIndex("EndedAtUtc")
+                        .IsUnique()
+                        .HasDatabaseName("ux_quiz_live_sessions_single_active")
+                        .HasFilter("ended_at_utc IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("EndedAtUtc"), false);
+
+                    b.ToTable("quiz_live_sessions", (string)null);
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -416,6 +523,123 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_user_sessions_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveAnswer", b =>
+                {
+                    b.HasOne("KurumsalSignage.Domain.Quiz.QuizLiveSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_live_answers_sessions");
+
+                    b.HasOne("KurumsalSignage.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_live_answers_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveParticipation", b =>
+                {
+                    b.HasOne("KurumsalSignage.Domain.Quiz.QuizLiveSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_live_participations_sessions");
+
+                    b.HasOne("KurumsalSignage.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_live_participations_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizLiveSession", b =>
+                {
+                    b.OwnsMany("KurumsalSignage.Domain.Quiz.QuizLiveQuestion", "Questions", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset?>("ClosedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("closed_at_utc");
+
+                            b1.Property<int>("CorrectOptionIndex")
+                                .HasColumnType("integer")
+                                .HasColumnName("correct_option_index");
+
+                            b1.Property<int>("DurationSeconds")
+                                .HasColumnType("integer")
+                                .HasColumnName("duration_seconds");
+
+                            b1.Property<DateTimeOffset?>("OpenedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("opened_at_utc");
+
+                            b1.Property<int>("Order")
+                                .HasColumnType("integer")
+                                .HasColumnName("order");
+
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("session_id");
+
+                            b1.Property<string>("Text")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("text");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_quiz_live_questions");
+
+                            b1.HasIndex("SessionId", "Order")
+                                .IsUnique()
+                                .HasDatabaseName("ux_quiz_live_questions_session_order");
+
+                            b1.ToTable("quiz_live_questions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId")
+                                .HasConstraintName("fk_quiz_live_questions_sessions");
+
+                            b1.OwnsMany("KurumsalSignage.Domain.Quiz.QuizLiveQuestionOption", "Options", b2 =>
+                                {
+                                    b2.Property<Guid>("QuestionId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("question_id");
+
+                                    b2.Property<int>("OptionIndex")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("option_index");
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired()
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
+                                        .HasColumnName("text");
+
+                                    b2.HasKey("QuestionId", "OptionIndex")
+                                        .HasName("pk_quiz_live_question_options");
+
+                                    b2.ToTable("quiz_live_question_options", (string)null);
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("QuestionId")
+                                        .HasConstraintName("fk_quiz_live_question_options_questions");
+                                });
+
+                            b1.Navigation("Options");
+                        });
+
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizQuestion", b =>
