@@ -1,6 +1,6 @@
 # Spec 0009 — toolbox-live-training
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
@@ -38,31 +38,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici` ve `İSG Sorumlusu`; konu (1–120), opsiyonel açıklama (≤500) ve sabit katalogdan en az bir ekipmanla oturum başlatabilir; boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve değerler korunur; aktif oturum varken yeni başlatma "Zaten aktif bir eğitim oturumu var." mesajıyla reddedilir.
-- [ ] AC-2 — Başlatılan oturum, açık katılımcı ekranlarında konu, açıklama ve ekipmanlarla en geç 5 saniye içinde görünür; oturum aktifken ekranı açan/yenileyen kullanıcı da görür; oturum aktifken konu/ekipman değiştirilemez.
-- [ ] AC-3 — `Katılımcı` rolündeki kullanıcı aktif oturuma bir kez katılabilir ve dilediğinde ayrılabilir; katılım/ayrılma UTC zamanıyla kaydedilir; ikinci katılım "Bu oturuma zaten katıldınız.", aktif oturum yokken/sona erdikten sonra katılım veya ayrılma "Aktif eğitim yok." mesajıyla reddedilir.
-- [ ] AC-4 — Eğitmenin oturum ekranı katılımcı listesini (görünen ad + katılım saati) en geç 5 saniye içinde canlı günceller; kimse yokken "Henüz katılımcı yok" görünür; katılma/ayrılma/biter bitmez liste güncellenir.
-- [ ] AC-5 — Eğitmen "Eğitimi bitir" dediğinde açık katılımlar kapanır, oturum biter, katılımcı ekranları en geç 5 saniye içinde "Eğitim sona erdi" durumuna geçer ve yeni katılım reddedilir; eğitmen özetinde her katılımcının görünen adı, katılım/ayrılma zamanı ve toplam katılım süresi (tam saniye, aşağı yuvarlanmış) tutarlı biçimde görünür.
-- [ ] AC-6 — Katılımcı ekranı mobil uyumlu biçimde aktif oturumu, katılım onayı durumunu, "Ayrıl" seçeneğini ve oturum bittiğinde kendi toplam katılım süresini gösterir; başka katılımcıların kayıtları görünmez.
-- [ ] AC-7 — Oturum yönetimi uçları yalnız `Yönetici`/`İSG Sorumlusu` içindir (diğerleri 403, anonim 401, yönetim ekranında "Yetkiniz yok"); katılma/ayrılma yalnız `Katılımcı` rolündedir (diğerleri 403); `Görüntüleyici` hiçbir mutasyon/katılım gönderemez; token'sız mutasyonlar 400 döner.
-- [ ] AC-8 — Aktif oturum ve katılımlar sunucu yeniden başlatmasında ve istemci yeniden bağlanmasında kaybolmaz; istemci yeniden bağlanınca güncel oturum ve canlı katılımcı listesini sunucudan tazeler; hayalet katılımcı oluşmaz.
-- [ ] AC-9 — Eğitmen ekranı yükleniyor, aktif oturum yok (form), doğrulama hatası (değerler korunur), başlatılıyor, aktif oturum (boş/dolu katılımcı listesi), bitiriliyor, bitmiş özet, sunucu hatası ve yetkisiz erişim durumlarını gösterir; metinler Türkçedir, alanlar etiketlidir, hatalar `alert` ile duyurulur ve akış klavyeyle kullanılabilir.
-- [ ] AC-10 — Katılımcı ekranı yükleniyor, aktif eğitim yok, aktif oturum (katıl), katıldı (onay + ayrıl), oturum sona erdi (kendi süresi), sunucu hatası durumlarını mobil uyumlu, etiketli ve klavye/ekran okuyucu erişilebilir biçimde gösterir.
+- [x] AC-1 — `Yönetici` ve `İSG Sorumlusu`; konu (1–120), opsiyonel açıklama (≤500) ve sabit katalogdan en az bir ekipmanla oturum başlatabilir; boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve değerler korunur; aktif oturum varken yeni başlatma "Zaten aktif bir eğitim oturumu var." mesajıyla reddedilir.
+- [x] AC-2 — Başlatılan oturum, açık katılımcı ekranlarında konu, açıklama ve ekipmanlarla en geç 5 saniye içinde görünür; oturum aktifken ekranı açan/yenileyen kullanıcı da görür; oturum aktifken konu/ekipman değiştirilemez.
+- [x] AC-3 — `Katılımcı` rolündeki kullanıcı aktif oturuma bir kez katılabilir ve dilediğinde ayrılabilir; katılım/ayrılma UTC zamanıyla kaydedilir; ikinci katılım "Bu oturuma zaten katıldınız.", aktif oturum yokken/sona erdikten sonra katılım veya ayrılma "Aktif eğitim yok." mesajıyla reddedilir.
+- [x] AC-4 — Eğitmenin oturum ekranı katılımcı listesini (görünen ad + katılım saati) en geç 5 saniye içinde canlı günceller; kimse yokken "Henüz katılımcı yok" görünür; katılma/ayrılma/biter bitmez liste güncellenir.
+- [x] AC-5 — Eğitmen "Eğitimi bitir" dediğinde açık katılımlar kapanır, oturum biter, katılımcı ekranları en geç 5 saniye içinde "Eğitim sona erdi" durumuna geçer ve yeni katılım reddedilir; eğitmen özetinde her katılımcının görünen adı, katılım/ayrılma zamanı ve toplam katılım süresi (tam saniye, aşağı yuvarlanmış) tutarlı biçimde görünür.
+- [x] AC-6 — Katılımcı ekranı mobil uyumlu biçimde aktif oturumu, katılım onayı durumunu, "Ayrıl" seçeneğini ve oturum bittiğinde kendi toplam katılım süresini gösterir; başka katılımcıların kayıtları görünmez.
+- [x] AC-7 — Oturum yönetimi uçları yalnız `Yönetici`/`İSG Sorumlusu` içindir (diğerleri 403, anonim 401, yönetim ekranında "Yetkiniz yok"); katılma/ayrılma yalnız `Katılımcı` rolündedir (diğerleri 403); `Görüntüleyici` hiçbir mutasyon/katılım gönderemez; token'sız mutasyonlar 400 döner.
+- [x] AC-8 — Aktif oturum ve katılımlar sunucu yeniden başlatmasında ve istemci yeniden bağlanmasında kaybolmaz; istemci yeniden bağlanınca güncel oturum ve canlı katılımcı listesini sunucudan tazeler; hayalet katılımcı oluşmaz.
+- [x] AC-9 — Eğitmen ekranı yükleniyor, aktif oturum yok (form), doğrulama hatası (değerler korunur), başlatılıyor, aktif oturum (boş/dolu katılımcı listesi), bitiriliyor, bitmiş özet, sunucu hatası ve yetkisiz erişim durumlarını gösterir; metinler Türkçedir, alanlar etiketlidir, hatalar `alert` ile duyurulur ve akış klavyeyle kullanılabilir.
+- [x] AC-10 — Katılımcı ekranı yükleniyor, aktif eğitim yok, aktif oturum (katıl), katıldı (onay + ayrıl), oturum sona erdi (kendi süresi), sunucu hatası durumlarını mobil uyumlu, etiketli ve klavye/ekran okuyucu erişilebilir biçimde gösterir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 2 / 4 / 3 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
