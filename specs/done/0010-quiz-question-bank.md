@@ -1,6 +1,6 @@
 # Spec 0010 — quiz-question-bank
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done
@@ -33,30 +33,30 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici` ve `İSG Sorumlusu` çoktan seçmeli soru oluşturabilir (soru metni 1–500, 2–6 dolu seçenek her biri 1–200, tek doğru cevap, süre 5–120 tam sayı, varsayılan 20); boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve değerler korunur; aynı metinli birden çok soru kabul edilir.
-- [ ] AC-2 — Yetkili kullanıcı soruları listede görür (soru metni, seçenek sayısı, doğru cevap, süre); soruyu düzenleyebilir (aynı doğrulama, doğru cevap değiştirilebilir) ve onaylı silme ile kalıcı olarak silebilir; olmayan soru Türkçe hata döner; boş liste "Henüz soru yok" gösterir.
-- [ ] AC-3 — Hazır `.xlsx` şablonu indirilebilir; sütun başlıkları `Soru`, `A`–`F`, `Doğru Cevap`, `Süre (sn)` olur ve şablon yeni soru eklemeden doldurulabilir.
-- [ ] AC-4 — Geçerli Excel dosyasındaki tüm satırlar soru olarak eklenir (en fazla 500 satır; boş süre 20) ve eklenen sayı bildirilir; içe aktarma atomiktir: herhangi bir satır hatalıysa hiçbir soru eklenmez, mevcut liste değişmez ve hatalı satırlar satır numarası + Türkçe mesajla listelenir.
-- [ ] AC-5 — Yanlış dosya türü, MIME/imza uyuşmazlığı, boş dosya, 5 MB üzeri dosya veya soru satırı içermeyen dosya Türkçe mesajla reddedilir; hiçbir soru eklenmez.
-- [ ] AC-6 — Soru bankası uçları yalnız `Yönetici`/`İSG Sorumlusu` içindir (diğerleri 403, anonim 401, yönetim ekranında "Yetkiniz yok"); `Görüntüleyici` ve `Katılımcı` hiçbir mutasyon veya içe aktarma gönderemez; token'sız mutasyonlar 400 döner.
-- [ ] AC-7 — Sorular sunucu tarafında kalıcıdır; sunucu yeniden başlatmasında ve eşzamanlı yazma çakışmalarında kaybolmaz; çakışma 500 değil Türkçe kullanıcı hatasına döner.
-- [ ] AC-8 — Yönetim ekranı yükleniyor, boş liste, soru listesi, yeni/düzenle formu, doğrulama hatası (değerler korunur), kaydediliyor, silme onayı/siliniyor, Excel içe aktarma yükleniyor/başarı/satır hataları, sunucu hatası ve yetkisiz erişim durumlarını gösterir; metinler Türkçe, alanlar etiketlidir, hatalar `alert` ile duyurulur ve akış klavyeyle kullanılabilir.
-- [ ] AC-9 — Yönetim ekranı masaüstünde taşmadan okunur; uzun soru metinleri ve hata listeleri okunabilir sarılır, durum değişiklikleri ekran okuyucuya duyurulur ve dar ekranlarda yatay sayfa taşması oluşmaz.
+- [x] AC-1 — `Yönetici` ve `İSG Sorumlusu` çoktan seçmeli soru oluşturabilir (soru metni 1–500, 2–6 dolu seçenek her biri 1–200, tek doğru cevap, süre 5–120 tam sayı, varsayılan 20); boş/sınır dışı alanlar Türkçe hata mesajıyla reddedilir ve değerler korunur; aynı metinli birden çok soru kabul edilir.
+- [x] AC-2 — Yetkili kullanıcı soruları listede görür (soru metni, seçenek sayısı, doğru cevap, süre); soruyu düzenleyebilir (aynı doğrulama, doğru cevap değiştirilebilir) ve onaylı silme ile kalıcı olarak silebilir; olmayan soru Türkçe hata döner; boş liste "Henüz soru yok" gösterir.
+- [x] AC-3 — Hazır `.xlsx` şablonu indirilebilir; sütun başlıkları `Soru`, `A`–`F`, `Doğru Cevap`, `Süre (sn)` olur ve şablon yeni soru eklemeden doldurulabilir.
+- [x] AC-4 — Geçerli Excel dosyasındaki tüm satırlar soru olarak eklenir (en fazla 500 satır; boş süre 20) ve eklenen sayı bildirilir; içe aktarma atomiktir: herhangi bir satır hatalıysa hiçbir soru eklenmez, mevcut liste değişmez ve hatalı satırlar satır numarası + Türkçe mesajla listelenir.
+- [x] AC-5 — Yanlış dosya türü, MIME/imza uyuşmazlığı, boş dosya, 5 MB üzeri dosya veya soru satırı içermeyen dosya Türkçe mesajla reddedilir; hiçbir soru eklenmez.
+- [x] AC-6 — Soru bankası uçları yalnız `Yönetici`/`İSG Sorumlusu` içindir (diğerleri 403, anonim 401, yönetim ekranında "Yetkiniz yok"); `Görüntüleyici` ve `Katılımcı` hiçbir mutasyon veya içe aktarma gönderemez; token'sız mutasyonlar 400 döner.
+- [x] AC-7 — Sorular sunucu tarafında kalıcıdır; sunucu yeniden başlatmasında ve eşzamanlı yazma çakışmalarında kaybolmaz; çakışma 500 değil Türkçe kullanıcı hatasına döner.
+- [x] AC-8 — Yönetim ekranı yükleniyor, boş liste, soru listesi, yeni/düzenle formu, doğrulama hatası (değerler korunur), kaydediliyor, silme onayı/siliniyor, Excel içe aktarma yükleniyor/başarı/satır hataları, sunucu hatası ve yetkisiz erişim durumlarını gösterir; metinler Türkçe, alanlar etiketlidir, hatalar `alert` ile duyurulur ve akış klavyeyle kullanılabilir.
+- [x] AC-9 — Yönetim ekranı masaüstünde taşmadan okunur; uzun soru metinleri ve hata listeleri okunabilir sarılır, durum değişiklikleri ekran okuyucuya duyurulur ve dar ekranlarda yatay sayfa taşması oluşmaz.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 3 / 2 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
