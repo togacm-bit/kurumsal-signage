@@ -15,6 +15,13 @@ vi.mock('../../shared/api/alertHub', () => ({
   }))
 }));
 
+vi.mock('../../shared/api/trainingHub', () => ({
+  createTrainingConnection: vi.fn(() => ({
+    start: vi.fn(async () => {}),
+    stop: vi.fn(async () => {})
+  }))
+}));
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -35,6 +42,14 @@ const safetySpecialist = {
   username: 'isg',
   displayName: 'İSG Sorumlusu',
   role: 'SafetySpecialist',
+  mustChangePassword: false
+};
+
+const participant = {
+  id: '4',
+  username: 'katilimci',
+  displayName: 'Katılımcı',
+  role: 'Participant',
   mustChangePassword: false
 };
 
@@ -107,6 +122,26 @@ function renderRoutes(initialPath: string) {
               <RequireAuth>
                 <RequireRole roles={['Admin', 'SafetySpecialist']}>
                   <h1>Anlık uyarı</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Canlı Eğitim</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training/join"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Participant']}>
+                  <h1>Canlı Eğitim Katılımı</h1>
                 </RequireRole>
               </RequireAuth>
             }
@@ -333,6 +368,58 @@ describe('route guards', () => {
     );
 
     renderRoutes('/signage/alert');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('blocks non-managers from the training page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialist = renderRoutes('/training');
+    expect(await screen.findByRole('heading', { name: 'Canlı Eğitim' })).toBeInTheDocument();
+    specialist.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/training');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('blocks non-participants from the training join page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(participant);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const participantView = renderRoutes('/training/join');
+    expect(
+      await screen.findByRole('heading', { name: 'Canlı Eğitim Katılımı' })
+    ).toBeInTheDocument();
+    participantView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/training/join');
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
   });
 });
