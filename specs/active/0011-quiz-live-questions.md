@@ -1,6 +1,6 @@
 # Spec 0011 — quiz-live-questions
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
