@@ -187,6 +187,10 @@ app.MapHub<TrainingHub>("/hubs/training");
 // kayıt test factory'sinin in-memory config'ini de görür (plan 0004 L-1, plan 0008 H-1).
 _ = app.Services.GetRequiredService<SignageContentLimits>();
 
+// Geçersiz Signage:Content yapılandırması host başlatılırken (Run öncesi) fırlatılır; ertelenmiş
+// kayıt test factory'sinin in-memory config'ini de görür (plan 0004 L-1, plan 0008 H-1).
+_ = app.Services.GetRequiredService<SignageContentLimits>();
+
 app.Run();
 
 static long? ReadConfiguredBytes(IConfigurationSection section, string key)
