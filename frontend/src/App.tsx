@@ -10,6 +10,7 @@ import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
 import { SafetyCounterAdminPage, SignageAlertAdminPage, SignageContentAdminPage, SignageScreenPage } from './features/signage';
+import { TrainingAdminPage } from './features/training';
 import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
@@ -70,6 +71,16 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Admin', 'SafetySpecialist']}>
                   <SignageAlertAdminPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <TrainingAdminPage />
                 </RequireRole>
               </RequireAuth>
             }

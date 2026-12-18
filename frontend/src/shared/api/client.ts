@@ -369,3 +369,110 @@ export function updateSignageSettings(input: {
     body: input
   });
 }
+
+export interface TrainingEquipment {
+  id: string;
+  name: string;
+}
+
+export interface TrainingParticipant {
+  displayName: string;
+  joinedAtUtc: string;
+  leftAtUtc: string | null;
+  durationSeconds: number | null;
+}
+
+export interface TrainingSessionSnapshot {
+  id: string;
+  title: string;
+  description: string | null;
+  equipmentIds: string[];
+  startedAtUtc: string;
+}
+
+export interface TrainingSessionView {
+  id: string;
+  title: string;
+  description: string | null;
+  equipment: TrainingEquipment[];
+  startedAtUtc: string;
+  participants: TrainingParticipant[];
+}
+
+export interface TrainingSessionSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  equipment: TrainingEquipment[];
+  startedAtUtc: string;
+  endedAtUtc: string;
+  participants: TrainingParticipant[];
+}
+
+export interface TrainingCurrentResponse {
+  active: TrainingSessionView | null;
+  lastEnded: TrainingSessionSummary | null;
+}
+
+export interface TrainingParticipantSession {
+  id: string;
+  title: string;
+  description: string | null;
+  equipment: TrainingEquipment[];
+  startedAtUtc: string;
+}
+
+export interface TrainingMyParticipation {
+  sessionId: string;
+  joinedAtUtc: string;
+  leftAtUtc: string | null;
+  isOpen: boolean;
+}
+
+export interface TrainingMyFinished {
+  sessionId: string;
+  title: string;
+  joinedAtUtc: string;
+  leftAtUtc: string | null;
+  durationSeconds: number;
+}
+
+export interface TrainingParticipantCurrentResponse {
+  activeSession: TrainingParticipantSession | null;
+  myParticipation: TrainingMyParticipation | null;
+  lastFinished: TrainingMyFinished | null;
+}
+
+export interface TrainingSessionInput {
+  title: string;
+  description?: string | null;
+  equipmentIds: string[];
+}
+
+export function listTrainingEquipment(): Promise<TrainingEquipment[]> {
+  return apiRequest<TrainingEquipment[]>('/api/training/equipment');
+}
+
+export function fetchTrainingCurrent(): Promise<TrainingCurrentResponse> {
+  return apiRequest<TrainingCurrentResponse>('/api/training/sessions/current');
+}
+
+export function startTrainingSession(input: TrainingSessionInput): Promise<TrainingSessionView> {
+  return apiRequest<TrainingSessionView>('/api/training/sessions', { method: 'POST', body: input });
+}
+
+export function endTrainingSession(): Promise<TrainingSessionSummary> {
+  return apiRequest<TrainingSessionSummary>('/api/training/sessions/active/end', { method: 'POST' });
+}
+
+export function fetchTrainingParticipation(): Promise<TrainingParticipantCurrentResponse> {
+  return apiRequest<TrainingParticipantCurrentResponse>('/api/training/participation/current');
+}
+
+export function joinTraining(): Promise<TrainingMyParticipation> {
+  return apiRequest<TrainingMyParticipation>('/api/training/participation/join', { method: 'POST' });
+}
+
+export function leaveTraining(): Promise<TrainingMyParticipation> {
+  return apiRequest<TrainingMyParticipation>('/api/training/participation/leave', { method: 'POST' });
+}
