@@ -1,4 +1,5 @@
 using KurumsalSignage.Domain.Identity;
+using KurumsalSignage.Domain.Quiz;
 using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Domain.Training;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,8 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<TrainingParticipation> TrainingParticipations => Set<TrainingParticipation>();
 
+    public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -38,5 +41,6 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new SignageAlertConfiguration());
         modelBuilder.ApplyConfiguration(new TrainingSessionConfiguration());
         modelBuilder.ApplyConfiguration(new TrainingParticipationConfiguration());
+        modelBuilder.ApplyConfiguration(new QuizQuestionConfiguration());
     }
 }

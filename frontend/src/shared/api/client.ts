@@ -22,11 +22,17 @@ export interface LoginResponse {
   mustChangePassword: boolean;
 }
 
+export interface QuizImportRowError {
+  rowNumber: number;
+  messages: string[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly title: string,
-    readonly code?: string
+    readonly code?: string,
+    readonly errors: QuizImportRowError[] = []
   ) {
     super(title);
     this.name = 'ApiError';
@@ -39,10 +45,44 @@ interface RequestOptions {
   skipUnauthorizedEvent?: boolean;
 }
 
+function toRowErrors(raw: unknown): QuizImportRowError[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const errors: QuizImportRowError[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) {
+      continue;
+    }
+
+    const candidate = item as { rowNumber?: unknown; messages?: unknown };
+    if (typeof candidate.rowNumber !== 'number' || !Array.isArray(candidate.messages)) {
+      continue;
+    }
+
+    errors.push({
+      rowNumber: candidate.rowNumber,
+      messages: candidate.messages.filter((message): message is string => typeof message === 'string')
+    });
+  }
+
+  return errors;
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   try {
-    const problem = (await response.json()) as { title?: string; code?: string };
-    return new ApiError(response.status, problem.title ?? '', problem.code);
+    const problem = (await response.json()) as {
+      title?: string;
+      code?: string;
+      errors?: unknown;
+    };
+    return new ApiError(
+      response.status,
+      problem.title ?? '',
+      problem.code,
+      toRowErrors(problem.errors)
+    );
   } catch {
     return new ApiError(response.status, '');
   }
@@ -475,4 +515,65 @@ export function joinTraining(): Promise<TrainingMyParticipation> {
 
 export function leaveTraining(): Promise<TrainingMyParticipation> {
   return apiRequest<TrainingMyParticipation>('/api/training/participation/leave', { method: 'POST' });
+}
+
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  options: string[];
+  correctAnswer: string;
+  durationSeconds: number;
+}
+
+export interface QuizQuestionInput {
+  text: string;
+  options: string[];
+  correctAnswer: string;
+  durationSeconds: number | null;
+}
+
+export interface QuizImportResponse {
+  importedCount: number;
+}
+
+export function listQuizQuestions(): Promise<QuizQuestion[]> {
+  return apiRequest<QuizQuestion[]>('/api/quiz/questions');
+}
+
+export function createQuizQuestion(input: QuizQuestionInput): Promise<QuizQuestion> {
+  return apiRequest<QuizQuestion>('/api/quiz/questions', { method: 'POST', body: input });
+}
+
+export function updateQuizQuestion(
+  id: string,
+  input: QuizQuestionInput
+): Promise<QuizQuestion> {
+  return apiRequest<QuizQuestion>(`/api/quiz/questions/${id}`, {
+    method: 'PUT',
+    body: input
+  });
+}
+
+export function deleteQuizQuestion(id: string): Promise<void> {
+  return apiRequest<void>(`/api/quiz/questions/${id}`, { method: 'DELETE' });
+}
+
+export async function downloadQuizTemplate(): Promise<Blob> {
+  const response = await fetch('/api/quiz/questions/template', { credentials: 'include' });
+
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  return await response.blob();
+}
+
+export function importQuizQuestions(file: File): Promise<QuizImportResponse> {
+  const form = new FormData();
+  form.set('file', file);
+  return apiFormRequest<QuizImportResponse>('/api/quiz/questions/import', 'POST', form);
 }
