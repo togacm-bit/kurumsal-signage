@@ -403,6 +403,8 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_training_sessions_single_active")
                         .HasFilter("ended_at_utc IS NULL");
 
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("EndedAtUtc"), false);
+
                     b.ToTable("training_sessions", (string)null);
                 });
 

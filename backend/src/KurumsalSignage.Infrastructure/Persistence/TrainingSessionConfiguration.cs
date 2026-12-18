@@ -21,9 +21,11 @@ public sealed class TrainingSessionConfiguration : IEntityTypeConfiguration<Trai
         builder.Property(session => session.EndedAtUtc).HasColumnName("ended_at_utc");
 
         // Aynı anda en fazla bir aktif oturum (R-1): ended_at_utc IS NULL satırları için benzersizlik.
+        // NULLS NOT DISTINCT (B-16): varsayılan NULLS DISTINCT ile PostgreSQL birden çok NULL satıra izin verir.
         builder.HasIndex(session => session.EndedAtUtc)
             .IsUnique()
             .HasFilter("ended_at_utc IS NULL")
+            .AreNullsDistinct(false)
             .HasDatabaseName("ux_training_sessions_single_active");
 
         builder.OwnsMany(session => session.Equipment, equipment =>
