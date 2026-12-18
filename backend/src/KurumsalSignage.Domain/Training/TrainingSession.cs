@@ -11,8 +11,6 @@ public sealed class TrainingSession
     public const int DescriptionMaxLength = 500;
     public const int EquipmentIdMaxLength = 64;
 
-    private readonly List<TrainingSessionEquipment> _equipment = [];
-
     private TrainingSession()
     {
     }
@@ -30,7 +28,7 @@ public sealed class TrainingSession
         StartedAtUtc = startedAtUtc;
         foreach (var equipmentId in equipmentIds)
         {
-            _equipment.Add(new TrainingSessionEquipment(id, equipmentId));
+            Equipment.Add(new TrainingSessionEquipment(id, equipmentId));
         }
     }
 
@@ -44,9 +42,9 @@ public sealed class TrainingSession
 
     public DateTimeOffset? EndedAtUtc { get; private set; }
 
-    public IReadOnlyList<TrainingSessionEquipment> Equipment => _equipment;
+    public List<TrainingSessionEquipment> Equipment { get; private set; } = [];
 
-    public IReadOnlyList<string> EquipmentIds => _equipment.Select(entry => entry.EquipmentId).ToList();
+    public IReadOnlyList<string> EquipmentIds => Equipment.Select(entry => entry.EquipmentId).ToList();
 
     public bool IsActive => EndedAtUtc is null;
 
@@ -174,6 +172,8 @@ public sealed class TrainingParticipation
     public DateTimeOffset JoinedAtUtc { get; private set; }
 
     public DateTimeOffset? LeftAtUtc { get; private set; }
+
+    public TrainingSession Session { get; private set; } = null!;
 
     public bool IsOpen => LeftAtUtc is null;
 

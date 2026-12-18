@@ -13,6 +13,8 @@ using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Identity.Abstractions;
 using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
+using KurumsalSignage.Application.Training;
+using KurumsalSignage.Application.Training.Abstractions;
 using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
@@ -80,6 +82,9 @@ builder.Services.AddScoped<SignageContentService>();
 builder.Services.AddScoped<ISignageAlertRepository, SignageAlertRepository>();
 builder.Services.AddScoped<SignageAlertService>();
 builder.Services.AddSingleton<ISignageAlertNotifier, SignalRSignageAlertNotifier>();
+builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
+builder.Services.AddScoped<TrainingService>();
+builder.Services.AddSingleton<ITrainingNotifier, SignalRTrainingNotifier>();
 builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
@@ -174,7 +179,9 @@ app.MapUserEndpoints();
 app.MapSafetyCounterEndpoints();
 app.MapSignageContentEndpoints();
 app.MapSignageAlertEndpoints();
+app.MapTrainingEndpoints();
 app.MapHub<SignageAlertHub>("/hubs/signage");
+app.MapHub<TrainingHub>("/hubs/training");
 
 // Geçersiz Signage:Content yapılandırması host başlatılırken (Run öncesi) fırlatılır; ertelenmiş
 // kayıt test factory'sinin in-memory config'ini de görür (plan 0004 L-1, plan 0008 H-1).

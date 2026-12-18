@@ -293,6 +293,84 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingParticipation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<DateTimeOffset?>("LeftAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("left_at_utc");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_training_participations");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SessionId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_training_participations_session_user");
+
+                    b.ToTable("training_participations", (string)null);
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at_utc");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_training_sessions");
+
+                    b.HasIndex("EndedAtUtc")
+                        .IsUnique()
+                        .HasDatabaseName("ux_training_sessions_single_active")
+                        .HasFilter("ended_at_utc IS NULL");
+
+                    b.ToTable("training_sessions", (string)null);
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Identity.UserSession", b =>
                 {
                     b.HasOne("KurumsalSignage.Domain.Identity.User", null)
@@ -301,6 +379,51 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_user_sessions_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingParticipation", b =>
+                {
+                    b.HasOne("KurumsalSignage.Domain.Training.TrainingSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_training_participations_sessions");
+
+                    b.HasOne("KurumsalSignage.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_training_participations_users");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingSession", b =>
+                {
+                    b.OwnsMany("KurumsalSignage.Domain.Training.TrainingSessionEquipment", "Equipment", b1 =>
+                        {
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("session_id");
+
+                            b1.Property<string>("EquipmentId")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("equipment_id");
+
+                            b1.HasKey("SessionId", "EquipmentId")
+                                .HasName("pk_training_session_equipment");
+
+                            b1.ToTable("training_session_equipment", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId")
+                                .HasConstraintName("fk_training_session_equipment_sessions");
+                        });
+
+                    b.Navigation("Equipment");
                 });
 #pragma warning restore 612, 618
         }
