@@ -2,10 +2,15 @@ using System.Net;
 using System.Text.Json;
 using System.Threading.Channels;
 using KurumsalSignage.Domain.Identity;
+using KurumsalSignage.Domain.Training;
+using KurumsalSignage.Infrastructure.Persistence;
 using KurumsalSignage.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace KurumsalSignage.IntegrationTests;
 
@@ -866,6 +871,28 @@ public sealed class TrainingTests : IdentityTestBase
         Assert.Contains(
             currentJson.RootElement.GetProperty("active").GetProperty("title").GetString(),
             titles);
+    }
+
+    [Fact]
+    public async Task TrainingSessions_AllowOnlyOneActiveSessionAtDatabaseLevel()
+    {
+        // B-16 yeniden üretimi: spec 0009 R-1 değişmezi veritabanı seviyesinde zorlanmalı —
+        // ended_at_utc IS NULL olan ikinci satır benzersiz indeks tarafından reddedilmeli.
+        // ux_training_sessions_single_active nullable ended_at_utc üzerinde NULLS DISTINCT
+        // (varsayılan) kurulduğundan PostgreSQL birden çok NULL (aktif) satıra izin veriyor;
+        // bu test bu yüzden beklendiği gibi KIRMIZI (B-16 kök nedeni).
+        await CreateClientAndWaitAsync();
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SignageDbContext>();
+
+        db.TrainingSessions.AddRange(
+            TrainingSession.Start("Veritabanı birinci aktif", null, ["ppe"], Now),
+            TrainingSession.Start("Veritabanı ikinci aktif", null, ["ppe"], Now));
+
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var postgres = Assert.IsType<PostgresException>(exception.InnerException);
+        Assert.Equal("23505", postgres.SqlState); // unique_violation
     }
 
     [Fact]
