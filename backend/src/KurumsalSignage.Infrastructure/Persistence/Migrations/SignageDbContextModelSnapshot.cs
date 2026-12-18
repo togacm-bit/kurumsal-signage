@@ -123,6 +123,41 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                     b.ToTable("user_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CorrectOptionIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct_option_index");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_seconds");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quiz_questions");
+
+                    b.ToTable("quiz_questions", (string)null);
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Signage.AccidentRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -379,6 +414,37 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_user_sessions_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Quiz.QuizQuestion", b =>
+                {
+                    b.OwnsMany("KurumsalSignage.Domain.Quiz.QuizQuestionOption", "Options", b1 =>
+                        {
+                            b1.Property<Guid>("QuestionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("question_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Text")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("text");
+
+                            b1.HasKey("QuestionId", "Position")
+                                .HasName("pk_quiz_question_options");
+
+                            b1.ToTable("quiz_question_options", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("QuestionId")
+                                .HasConstraintName("fk_quiz_question_options_questions");
+                        });
+
+                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingParticipation", b =>

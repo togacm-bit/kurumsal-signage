@@ -18,7 +18,8 @@ public sealed class RequestBodyLimitExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (!httpContext.Request.Path.StartsWithSegments("/api/signage/contents"))
+        if (!httpContext.Request.Path.StartsWithSegments("/api/signage/contents")
+            && !httpContext.Request.Path.StartsWithSegments("/api/quiz/questions/import"))
         {
             return false;
         }

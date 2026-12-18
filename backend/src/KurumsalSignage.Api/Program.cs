@@ -12,10 +12,13 @@ using KurumsalSignage.Application.Health;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Identity.Abstractions;
 using KurumsalSignage.Application.Signage;
+using KurumsalSignage.Application.Quiz;
+using KurumsalSignage.Application.Quiz.Abstractions;
 using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Application.Training;
 using KurumsalSignage.Application.Training.Abstractions;
 using KurumsalSignage.Domain.Signage;
+using KurumsalSignage.Infrastructure.Excel;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
 using KurumsalSignage.Infrastructure.Persistence;
@@ -85,6 +88,9 @@ builder.Services.AddSingleton<ISignageAlertNotifier, SignalRSignageAlertNotifier
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
 builder.Services.AddScoped<TrainingService>();
 builder.Services.AddSingleton<ITrainingNotifier, SignalRTrainingNotifier>();
+builder.Services.AddScoped<IQuizQuestionRepository, QuizQuestionRepository>();
+builder.Services.AddSingleton<IQuizWorkbook, OpenXmlQuizWorkbook>();
+builder.Services.AddScoped<QuizQuestionService>();
 builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
@@ -180,6 +186,7 @@ app.MapSafetyCounterEndpoints();
 app.MapSignageContentEndpoints();
 app.MapSignageAlertEndpoints();
 app.MapTrainingEndpoints();
+app.MapQuizQuestionEndpoints();
 app.MapHub<SignageAlertHub>("/hubs/signage");
 app.MapHub<TrainingHub>("/hubs/training");
 
