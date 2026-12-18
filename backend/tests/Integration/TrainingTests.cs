@@ -876,11 +876,11 @@ public sealed class TrainingTests : IdentityTestBase
     [Fact]
     public async Task TrainingSessions_AllowOnlyOneActiveSessionAtDatabaseLevel()
     {
-        // B-16 yeniden üretimi: spec 0009 R-1 değişmezi veritabanı seviyesinde zorlanmalı —
+        // B-16 kalıcı regression guard: spec 0009 R-1 değişmezi veritabanı seviyesinde zorlanmalı —
         // ended_at_utc IS NULL olan ikinci satır benzersiz indeks tarafından reddedilmeli.
         // ux_training_sessions_single_active nullable ended_at_utc üzerinde NULLS DISTINCT
-        // (varsayılan) kurulduğundan PostgreSQL birden çok NULL (aktif) satıra izin veriyor;
-        // bu test bu yüzden beklendiği gibi KIRMIZI (B-16 kök nedeni).
+        // (varsayılan) kurulduğunda PostgreSQL birden çok NULL (aktif) satıra izin verir ve bu
+        // test kırmızıya döner; NULLS NOT DISTINCT düzeltmesiyle yeşil kalır.
         await CreateClientAndWaitAsync();
 
         await using var scope = Factory.Services.CreateAsyncScope();
