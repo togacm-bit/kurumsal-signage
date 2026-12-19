@@ -1,3 +1,4 @@
+using KurumsalSignage.Domain.Audit;
 using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.Domain.Quiz;
 using KurumsalSignage.Domain.Signage;
@@ -37,6 +38,8 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<QuizLiveAnswer> QuizLiveAnswers => Set<QuizLiveAnswer>();
 
+    public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -51,5 +54,6 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new QuizLiveSessionConfiguration());
         modelBuilder.ApplyConfiguration(new QuizLiveParticipationConfiguration());
         modelBuilder.ApplyConfiguration(new QuizLiveAnswerConfiguration());
+        modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
     }
 }
