@@ -14,6 +14,10 @@ public sealed class AuditLogEntry
     public const string QuizReportExport = "quiz_report_export";
     public const string QuizReportEntityType = "QuizLiveSession";
 
+    public const string TrainingReportView = "training_report_view";
+    public const string TrainingReportExport = "training_report_export";
+    public const string TrainingReportEntityType = "TrainingSession";
+
     private AuditLogEntry()
     {
     }
