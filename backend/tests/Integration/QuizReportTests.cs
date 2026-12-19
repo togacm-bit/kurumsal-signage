@@ -592,6 +592,13 @@ public sealed class QuizReportTests : IdentityTestBase
             Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
         }
 
+        // Aynı detayın her yeniden yüklenmesi ayrı bir görüntüleme kaydıdır.
+        Clock.Set(Now.AddMinutes(10).AddSeconds(30));
+        using (var reloaded = await admin.GetAsync($"{SessionsUrl}/{sessionId}"))
+        {
+            Assert.Equal(HttpStatusCode.OK, reloaded.StatusCode);
+        }
+
         Clock.Set(Now.AddMinutes(11));
         using (var export = await admin.GetAsync($"{SessionsUrl}/{sessionId}/export"))
         {
@@ -604,7 +611,7 @@ public sealed class QuizReportTests : IdentityTestBase
             await using var countCommand = new NpgsqlCommand(
                 "SELECT count(*) FROM audit_logs WHERE entity_id = @id", connection);
             countCommand.Parameters.AddWithValue("id", sessionId);
-            Assert.Equal(2L, Convert.ToInt64(await countCommand.ExecuteScalarAsync()));
+            Assert.Equal(3L, Convert.ToInt64(await countCommand.ExecuteScalarAsync()));
 
             await using var select = new NpgsqlCommand(
                 "SELECT actor_user_id, action, entity_type, entity_id, occurred_at_utc, row_to_json(a)::text " +
@@ -625,9 +632,12 @@ public sealed class QuizReportTests : IdentityTestBase
                 }
             }
 
-            Assert.Equal(2, entries.Count);
+            Assert.Equal(3, entries.Count);
             Assert.Equal(("quiz_report_view", Now.AddMinutes(10)), (entries[0].Action, entries[0].Occurred));
-            Assert.Equal(("quiz_report_export", Now.AddMinutes(11)), (entries[1].Action, entries[1].Occurred));
+            Assert.Equal(
+                ("quiz_report_view", Now.AddMinutes(10).AddSeconds(30)),
+                (entries[1].Action, entries[1].Occurred));
+            Assert.Equal(("quiz_report_export", Now.AddMinutes(11)), (entries[2].Action, entries[2].Occurred));
             Assert.All(entries, entry =>
             {
                 Assert.Equal(adminId, entry.Actor);
@@ -647,8 +657,8 @@ public sealed class QuizReportTests : IdentityTestBase
             await Assert.ThrowsAsync<PostgresException>(() => delete.ExecuteNonQueryAsync());
         }
 
-        Assert.Equal(2, await CountAsync("SELECT count(*) FROM audit_logs"));
-        Assert.Equal(1, await CountAsync("SELECT count(*) FROM audit_logs WHERE action = 'quiz_report_view'"));
+        Assert.Equal(3, await CountAsync("SELECT count(*) FROM audit_logs"));
+        Assert.Equal(2, await CountAsync("SELECT count(*) FROM audit_logs WHERE action = 'quiz_report_view'"));
         Assert.Equal(1, await CountAsync("SELECT count(*) FROM audit_logs WHERE action = 'quiz_report_export'"));
     }
 
