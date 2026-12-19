@@ -1,6 +1,6 @@
 # Spec 0011 — quiz-live-questions
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
@@ -38,31 +38,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici`/`İSG Sorumlusu` soru bankasından 1–50 benzersiz soruyu seçim sırasıyla seçip canlı sınav başlatabilir; boş seçim ve sınır dışı/tekrarlı seçim Türkçe hata ile reddedilir; sınav eğitim oturumundan bağımsızdır ve tekli soru 1 soruluk sınavdır; aynı anda en fazla bir aktif sınav vardır ve eşzamanlı ikinci başlatma Türkçe kullanıcı hatası döner.
-- [ ] AC-2 — Eğitmen soruları sırayla açar; açık soruda katılımcı soru metnini, seçenekleri ve sunucudan gelen tam saniye kalan süreyi görür (istemci saati kaysa da); süre soru bankasındaki değerdir ve değiştirilemez; soru süre dolunca veya eğitmen erken bitirince kapanır, süre bitiminden sonra gelen cevap reddedilir; sonraki soru eğitmenle açılır ve sınav bitirilince açık soru kapanır.
-- [ ] AC-3 — Yalnız oturum açmış `Katılımcı` sınav aktifken istediği an katılır ve sınav başına bir kez katılır, ayrılamaz; katılımcı her soruya en fazla bir cevap verir ve cevabını değiştiremez; kapalı soruya veya katılımından önce kapanmış soruya gelen cevap reddedilir; cevap vermeyen veya yanlış cevap veren 0 puan alır.
-- [ ] AC-4 — Hız bonusu yoktur, her doğru cevap 1 puandır; eğitmen canlıda katılımcı sayısı, cevap veren sayısı ve seçenek dağılımını görür; katılımcı soru açıkken yalnız kendi durumunu görür, başkalarının dağılımını ve doğru cevabı görmez; soru kapanınca katılımcı kendi cevabını ve doğru cevabı, sınav sonunda kendi doğru/toplam sayısını görür; eğitmen sınav özetinde katılımcı listesini doğru/toplam sayılarıyla görür.
-- [ ] AC-5 — Sınavı başlatma, soru açma/kapatma, bitirme ve canlı izleme yalnız `Yönetici`/`İSG Sorumlusu` içindir; katılma ve cevap verme yalnız `Katılımcı` içindir; diğer roller 403, anonim istekler 401 döner; `Görüntüleyici` hiçbir mutasyon veya cevap gönderemez; token'sız mutasyonlar 400 döner; yönetim ekranına erişemeyen roller "Yetkiniz yok" görür.
-- [ ] AC-6 — Sınav, sorular ve cevaplar kalıcıdır; sunucu yeniden başlatılmasında korunur; eşzamanlı başlatma/yazma çakışmaları 500 yerine Türkçe kullanıcı hatası döner; aktif sınavdaki soru içerikleri başlatma anındaki haliyle sabit kalır.
-- [ ] AC-7 — Sayfa yenileme veya gerçek zamanlı bağlantı kopması sonrasında eğitmen ve katılımcı aktif sınavı, açık soruyu, kalan süreyi ve cevap durumunu sunucudan yeniden alır; eğitmen dağılımı da geri yüklenir; cevap vermiş katılımcı aynı soruya tekrar cevap gönderemez; sınav yalnız bitirme ile biter, aktif sınav yoksa son biten sınav özeti veya boş durum görünür.
-- [ ] AC-8 — Yönetim ekranı yükleniyor, aktif sınav yok, soru seçimi/doğrulama, başlatılıyor, açık soru, kapanmış soru/doğru cevap, sınav özeti, sunucu/ağ hatası ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir.
-- [ ] AC-9 — Katılımcı ekranı yükleniyor, aktif sınav yok, katılma, bekleme, açık soru, cevaplanıyor, cevap alındı, süre doldu/red, soru kapandı, sınav sonucu, hata ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun soru/seçenekler taşmadan sarılır, dar ekranda yatay taşma yoktur.
-- [ ] AC-10 — Cevaplar kullanıcı kimliğiyle kalıcı saklanır; katılımcı yalnız kendi cevap ve sonucunu görebilir, başka katılımcının cevabını göremez; yetkili kullanıcılar dağılım ve özeti görür; bu verilere yetkisiz veya anonim erişim reddedilir.
+- [x] AC-1 — `Yönetici`/`İSG Sorumlusu` soru bankasından 1–50 benzersiz soruyu seçim sırasıyla seçip canlı sınav başlatabilir; boş seçim ve sınır dışı/tekrarlı seçim Türkçe hata ile reddedilir; sınav eğitim oturumundan bağımsızdır ve tekli soru 1 soruluk sınavdır; aynı anda en fazla bir aktif sınav vardır ve eşzamanlı ikinci başlatma Türkçe kullanıcı hatası döner.
+- [x] AC-2 — Eğitmen soruları sırayla açar; açık soruda katılımcı soru metnini, seçenekleri ve sunucudan gelen tam saniye kalan süreyi görür (istemci saati kaysa da); süre soru bankasındaki değerdir ve değiştirilemez; soru süre dolunca veya eğitmen erken bitirince kapanır, süre bitiminden sonra gelen cevap reddedilir; sonraki soru eğitmenle açılır ve sınav bitirilince açık soru kapanır.
+- [x] AC-3 — Yalnız oturum açmış `Katılımcı` sınav aktifken istediği an katılır ve sınav başına bir kez katılır, ayrılamaz; katılımcı her soruya en fazla bir cevap verir ve cevabını değiştiremez; kapalı soruya veya katılımından önce kapanmış soruya gelen cevap reddedilir; cevap vermeyen veya yanlış cevap veren 0 puan alır.
+- [x] AC-4 — Hız bonusu yoktur, her doğru cevap 1 puandır; eğitmen canlıda katılımcı sayısı, cevap veren sayısı ve seçenek dağılımını görür; katılımcı soru açıkken yalnız kendi durumunu görür, başkalarının dağılımını ve doğru cevabı görmez; soru kapanınca katılımcı kendi cevabını ve doğru cevabı, sınav sonunda kendi doğru/toplam sayısını görür; eğitmen sınav özetinde katılımcı listesini doğru/toplam sayılarıyla görür.
+- [x] AC-5 — Sınavı başlatma, soru açma/kapatma, bitirme ve canlı izleme yalnız `Yönetici`/`İSG Sorumlusu` içindir; katılma ve cevap verme yalnız `Katılımcı` içindir; diğer roller 403, anonim istekler 401 döner; `Görüntüleyici` hiçbir mutasyon veya cevap gönderemez; token'sız mutasyonlar 400 döner; yönetim ekranına erişemeyen roller "Yetkiniz yok" görür.
+- [x] AC-6 — Sınav, sorular ve cevaplar kalıcıdır; sunucu yeniden başlatılmasında korunur; eşzamanlı başlatma/yazma çakışmaları 500 yerine Türkçe kullanıcı hatası döner; aktif sınavdaki soru içerikleri başlatma anındaki haliyle sabit kalır.
+- [x] AC-7 — Sayfa yenileme veya gerçek zamanlı bağlantı kopması sonrasında eğitmen ve katılımcı aktif sınavı, açık soruyu, kalan süreyi ve cevap durumunu sunucudan yeniden alır; eğitmen dağılımı da geri yüklenir; cevap vermiş katılımcı aynı soruya tekrar cevap gönderemez; sınav yalnız bitirme ile biter, aktif sınav yoksa son biten sınav özeti veya boş durum görünür.
+- [x] AC-8 — Yönetim ekranı yükleniyor, aktif sınav yok, soru seçimi/doğrulama, başlatılıyor, açık soru, kapanmış soru/doğru cevap, sınav özeti, sunucu/ağ hatası ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir.
+- [x] AC-9 — Katılımcı ekranı yükleniyor, aktif sınav yok, katılma, bekleme, açık soru, cevaplanıyor, cevap alındı, süre doldu/red, soru kapandı, sınav sonucu, hata ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun soru/seçenekler taşmadan sarılır, dar ekranda yatay taşma yoktur.
+- [x] AC-10 — Cevaplar kullanıcı kimliğiyle kalıcı saklanır; katılımcı yalnız kendi cevap ve sonucunu görebilir, başka katılımcının cevabını göremez; yetkili kullanıcılar dağılım ve özeti görür; bu verilere yetkisiz veya anonim erişim reddedilir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 5 / 3 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
