@@ -1,6 +1,6 @@
 # Spec 0012 — quiz-reporting
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done
@@ -35,31 +35,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici`/`İSG Sorumlusu` rol ana sayfasındaki "Sınav Raporları" bağlantısıyla bitmiş sınavların listesine ulaşır; liste en yeniden eskiye en fazla son 100 bitmiş sınavı gösterir ve her satırda başlangıç/bitiş zamanı (`Europe/Istanbul`), soru sayısı, katılımcı sayısı ve ortalama doğru sayısı bulunur; aktif sınav listede yer almaz, sınav bittiği anda listede görünür; bitmiş sınav yoksa boş durum gösterilir.
-- [ ] AC-2 — Sınav detayı sınav özetini (başlangıç/bitiş, soru ve katılımcı sayısı, ortalama doğru) ve soru bazlı dağılımı (soru sırası, metin, doğru cevap harfi, seçenek başına cevap sayısı, doğru cevap veren sayısı) gösterir; kapanmış/cevaplanmamış sorular 0 olarak yansır; katılımcı yoksa katılımcı bölümü boş durum gösterirken dağılım görünür.
-- [ ] AC-3 — Katılımcı tablosu her katılımcı için katılım anındaki ad soyad anlık görüntüsünü, doğru sayısını, toplam soru sayısını ve katılım zamanını gösterir; Türkçe alfabeye göre ada göre A→Z sıralanır, eşitlikte önce katılan üstte gelir; cevap vermeyen veya katılımından önce kapanmış soruya rastlayan katılımcıdan 0 puan alınmış sayılır.
-- [ ] AC-4 — Sınav detayından o sınavın `.xlsx` raporu indirilebilir; dosyada Türkçe başlıklı özet, katılımcı sonuçları ve soru bazlı dağılım bölümleri, `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanları, virgüllü iki ondalık ortalaması (katılımcı yoksa `—`) ve dosya adında sınav başlangıç tarih-saati bulunur; katılımcısı olmayan sınav da başlık satırıyla indirilebilir.
-- [ ] AC-5 — Excel dışa aktarmada `=`, `+`, `-`, `@` ile başlayan serbest metin hücreleri (ad soyad, soru metni, seçenek metinleri) Excel'de formül olarak çalıştırılmaz, metin olarak korunur; dışa aktarma başarısız olursa ekranda Türkçe hata gösterilir ve yarım/bozuk dosya indirilmez.
-- [ ] AC-6 — Rapor listeleme, detay görüntüleme ve indirme yalnız `Yönetici`/`İSG Sorumlusu` içindir; `Katılımcı` ve `Görüntüleyici` dahil diğer roller 403, anonim istekler 401 alır; `Katılımcı` başka katılımcıların sonuçlarını veya dağılımı göremez; rapor ekranına erişemeyen roller "Yetkiniz yok" görür.
-- [ ] AC-7 — Sınav detayının her görüntülenmesi ve her Excel indirme işlemi denetim kaydına (aktör, işlem türü, sınav kimliği, UTC zaman) yazılır; denetim kaydında cevap içeriği/seçilen seçenek/doğru cevap bulunmaz; liste görüntüleme loglanmaz; denetim kaydı ekle-yalnızca yapıdadır.
-- [ ] AC-8 — Var olmayan sınav kimliği için detay ve indirme Türkçe 404 ("Sınav bulunamadı."), aktif sınav için rapor isteği Türkçe 404 döner; bozuk/eksik istekler Türkçe 400 döner; sunucu/ağ hataları ekranda Türkçe gösterilir, teknik ayrıntı sızmaz.
-- [ ] AC-9 — Rapor listesi ve detay ekranları yükleniyor, boş, hata, indiriliyor, indirme hatası ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun soru/seçenek metinleri taşmadan sarılır, dar ekranda yatay taşma yoktur.
-- [ ] AC-10 — Rapor verisi salt-okunurdur: görüntüleme ve indirme sınavı, soruları veya cevapları değiştirmez; raporlar sunucu yeniden başlatmasından sonra da kalıcıdır; sayfa yenileme veya doğrudan bağlantı listeyi/detayı sunucudan yeniden yükler.
+- [x] AC-1 — `Yönetici`/`İSG Sorumlusu` rol ana sayfasındaki "Sınav Raporları" bağlantısıyla bitmiş sınavların listesine ulaşır; liste en yeniden eskiye en fazla son 100 bitmiş sınavı gösterir ve her satırda başlangıç/bitiş zamanı (`Europe/Istanbul`), soru sayısı, katılımcı sayısı ve ortalama doğru sayısı bulunur; aktif sınav listede yer almaz, sınav bittiği anda listede görünür; bitmiş sınav yoksa boş durum gösterilir.
+- [x] AC-2 — Sınav detayı sınav özetini (başlangıç/bitiş, soru ve katılımcı sayısı, ortalama doğru) ve soru bazlı dağılımı (soru sırası, metin, doğru cevap harfi, seçenek başına cevap sayısı, doğru cevap veren sayısı) gösterir; kapanmış/cevaplanmamış sorular 0 olarak yansır; katılımcı yoksa katılımcı bölümü boş durum gösterirken dağılım görünür.
+- [x] AC-3 — Katılımcı tablosu her katılımcı için katılım anındaki ad soyad anlık görüntüsünü, doğru sayısını, toplam soru sayısını ve katılım zamanını gösterir; Türkçe alfabeye göre ada göre A→Z sıralanır, eşitlikte önce katılan üstte gelir; cevap vermeyen veya katılımından önce kapanmış soruya rastlayan katılımcıdan 0 puan alınmış sayılır.
+- [x] AC-4 — Sınav detayından o sınavın `.xlsx` raporu indirilebilir; dosyada Türkçe başlıklı özet, katılımcı sonuçları ve soru bazlı dağılım bölümleri, `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanları, virgüllü iki ondalık ortalaması (katılımcı yoksa `—`) ve dosya adında sınav başlangıç tarih-saati bulunur; katılımcısı olmayan sınav da başlık satırıyla indirilebilir.
+- [x] AC-5 — Excel dışa aktarmada `=`, `+`, `-`, `@` ile başlayan serbest metin hücreleri (ad soyad, soru metni, seçenek metinleri) Excel'de formül olarak çalıştırılmaz, metin olarak korunur; dışa aktarma başarısız olursa ekranda Türkçe hata gösterilir ve yarım/bozuk dosya indirilmez.
+- [x] AC-6 — Rapor listeleme, detay görüntüleme ve indirme yalnız `Yönetici`/`İSG Sorumlusu` içindir; `Katılımcı` ve `Görüntüleyici` dahil diğer roller 403, anonim istekler 401 alır; `Katılımcı` başka katılımcıların sonuçlarını veya dağılımı göremez; rapor ekranına erişemeyen roller "Yetkiniz yok" görür.
+- [x] AC-7 — Sınav detayının her görüntülenmesi ve her Excel indirme işlemi denetim kaydına (aktör, işlem türü, sınav kimliği, UTC zaman) yazılır; denetim kaydında cevap içeriği/seçilen seçenek/doğru cevap bulunmaz; liste görüntüleme loglanmaz; denetim kaydı ekle-yalnızca yapıdadır.
+- [x] AC-8 — Var olmayan sınav kimliği için detay ve indirme Türkçe 404 ("Sınav bulunamadı."), aktif sınav için rapor isteği Türkçe 404 döner; bozuk/eksik istekler Türkçe 400 döner; sunucu/ağ hataları ekranda Türkçe gösterilir, teknik ayrıntı sızmaz.
+- [x] AC-9 — Rapor listesi ve detay ekranları yükleniyor, boş, hata, indiriliyor, indirme hatası ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun soru/seçenek metinleri taşmadan sarılır, dar ekranda yatay taşma yoktur.
+- [x] AC-10 — Rapor verisi salt-okunurdur: görüntüleme ve indirme sınavı, soruları veya cevapları değiştirmez; raporlar sunucu yeniden başlatmasından sonra da kalıcıdır; sayfa yenileme veya doğrudan bağlantı listeyi/detayı sunucudan yeniden yükler.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 2 / 5 / 2 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
