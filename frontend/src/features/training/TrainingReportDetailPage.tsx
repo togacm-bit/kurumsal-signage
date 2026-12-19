@@ -115,10 +115,12 @@ export function TrainingReportDetailPage() {
                 <dt>{texts.trainingReportColumnTitle}</dt>
                 <dd>{detail.title}</dd>
               </div>
-              <div>
-                <dt>{texts.trainingReportDescriptionLabel}</dt>
-                <dd>{detail.description ?? '—'}</dd>
-              </div>
+              {detail.description !== null && detail.description.trim() !== '' && (
+                <div>
+                  <dt>{texts.trainingReportDescriptionLabel}</dt>
+                  <dd>{detail.description}</dd>
+                </div>
+              )}
               <div>
                 <dt>{texts.trainingReportEquipmentLabel}</dt>
                 <dd>{detail.equipmentNames.length > 0 ? detail.equipmentNames.join(', ') : '—'}</dd>

@@ -77,6 +77,7 @@ describe('TrainingReportDetailPage', () => {
     );
     expect(screen.getByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
     expect(screen.getByText('Kimya güvenliği')).toBeInTheDocument();
+    expect(screen.getByText('Açıklama')).toBeInTheDocument();
     expect(screen.getByText('Kimyasal kutular')).toBeInTheDocument();
     expect(screen.getByText('Yangın söndürücü, Kişisel koruyucu donanım (KKD)')).toBeInTheDocument();
     expect(screen.getAllByText('18.12.2026 13:00').length).toBeGreaterThan(0);
@@ -111,7 +112,9 @@ describe('TrainingReportDetailPage', () => {
     );
     renderPage();
     expect(await screen.findByText('Bu eğitimde katılımcı yok.')).toBeInTheDocument();
-    expect(screen.getAllByText('—')).toHaveLength(2);
+    // Boş açıklama ekranda satır olarak gösterilmez (spec 0013 AC-2); — yalnız ekipmanlar içindir.
+    expect(screen.queryByText('Açıklama')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(1);
     expect(screen.getByText('0 dk 0 sn')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Katılımcılar' })).not.toBeInTheDocument();
     cleanup();
