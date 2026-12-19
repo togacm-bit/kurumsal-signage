@@ -91,6 +91,9 @@ builder.Services.AddSingleton<ITrainingNotifier, SignalRTrainingNotifier>();
 builder.Services.AddScoped<IQuizQuestionRepository, QuizQuestionRepository>();
 builder.Services.AddSingleton<IQuizWorkbook, OpenXmlQuizWorkbook>();
 builder.Services.AddScoped<QuizQuestionService>();
+builder.Services.AddScoped<IQuizLiveSessionRepository, QuizLiveSessionRepository>();
+builder.Services.AddSingleton<IQuizLiveNotifier, SignalRQuizLiveNotifier>();
+builder.Services.AddScoped<QuizLiveService>();
 builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
@@ -187,8 +190,10 @@ app.MapSignageContentEndpoints();
 app.MapSignageAlertEndpoints();
 app.MapTrainingEndpoints();
 app.MapQuizQuestionEndpoints();
+app.MapQuizLiveEndpoints();
 app.MapHub<SignageAlertHub>("/hubs/signage");
 app.MapHub<TrainingHub>("/hubs/training");
+app.MapHub<QuizLiveHub>("/hubs/quiz");
 
 // Geçersiz Signage:Content yapılandırması host başlatılırken (Run öncesi) fırlatılır; ertelenmiş
 // kayıt test factory'sinin in-memory config'ini de görür (plan 0004 L-1, plan 0008 H-1).

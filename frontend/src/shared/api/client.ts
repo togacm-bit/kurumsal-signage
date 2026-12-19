@@ -577,3 +577,121 @@ export function importQuizQuestions(file: File): Promise<QuizImportResponse> {
   form.set('file', file);
   return apiFormRequest<QuizImportResponse>('/api/quiz/questions/import', 'POST', form);
 }
+
+export interface QuizLiveQuestionView {
+  id: string;
+  order: number;
+  totalQuestions: number;
+  text: string;
+  options: string[];
+  isOpen: boolean;
+  durationSeconds: number;
+  remainingSeconds: number;
+  correctAnswer: string | null;
+}
+
+export interface QuizLivePublicView {
+  sessionId: string;
+  startedAtUtc: string;
+  currentQuestion: QuizLiveQuestionView | null;
+}
+
+export interface QuizLiveQuestionDistributionView {
+  totalParticipants: number;
+  answeredCount: number;
+  optionCounts: number[];
+}
+
+export interface QuizLiveTrainerQuestionView {
+  question: QuizLiveQuestionView;
+  distribution: QuizLiveQuestionDistributionView;
+}
+
+export interface QuizLiveTrainerSummaryParticipantView {
+  userId: string;
+  displayName: string;
+  correctCount: number;
+  totalQuestions: number;
+}
+
+export interface QuizLiveTrainerSummaryView {
+  sessionId: string;
+  startedAtUtc: string;
+  endedAtUtc: string;
+  totalQuestions: number;
+  participants: QuizLiveTrainerSummaryParticipantView[];
+}
+
+export interface QuizLiveTrainerView {
+  activeSessionId: string | null;
+  activeStartedAtUtc: string | null;
+  currentQuestion: QuizLiveTrainerQuestionView | null;
+  lastEnded: QuizLiveTrainerSummaryView | null;
+}
+
+export interface QuizLiveParticipantResultView {
+  sessionId: string;
+  startedAtUtc: string;
+  endedAtUtc: string;
+  correctCount: number;
+  totalQuestions: number;
+}
+
+export interface QuizLiveParticipantView {
+  activeSessionId: string | null;
+  activeStartedAtUtc: string | null;
+  hasJoined: boolean;
+  currentQuestion: QuizLiveQuestionView | null;
+  myAnswerOptionIndex: number | null;
+  myAnswerCorrect: boolean | null;
+  lastFinished: QuizLiveParticipantResultView | null;
+}
+
+export function fetchQuizLiveTrainerCurrent(): Promise<QuizLiveTrainerView> {
+  return apiRequest<QuizLiveTrainerView>('/api/quiz/live/trainer/current');
+}
+
+export function startQuizLive(questionIds: string[]): Promise<QuizLiveTrainerView> {
+  return apiRequest<QuizLiveTrainerView>('/api/quiz/live/sessions', {
+    method: 'POST',
+    body: { questionIds }
+  });
+}
+
+export function closeQuizLiveQuestion(): Promise<QuizLiveTrainerView> {
+  return apiRequest<QuizLiveTrainerView>('/api/quiz/live/sessions/active/question/close', {
+    method: 'POST'
+  });
+}
+
+export function openNextQuizLiveQuestion(): Promise<QuizLiveTrainerView> {
+  return apiRequest<QuizLiveTrainerView>('/api/quiz/live/sessions/active/question/next', {
+    method: 'POST'
+  });
+}
+
+export function endQuizLive(): Promise<QuizLiveTrainerSummaryView> {
+  return apiRequest<QuizLiveTrainerSummaryView>('/api/quiz/live/sessions/active/end', {
+    method: 'POST'
+  });
+}
+
+export function fetchQuizLiveParticipantCurrent(): Promise<QuizLiveParticipantView> {
+  return apiRequest<QuizLiveParticipantView>('/api/quiz/live/participant/current');
+}
+
+export function joinQuizLive(): Promise<QuizLiveParticipantView> {
+  return apiRequest<QuizLiveParticipantView>('/api/quiz/live/participant/join', {
+    method: 'POST'
+  });
+}
+
+export function submitQuizLiveAnswer(
+  questionId: string,
+  selectedOptionIndex: number
+): Promise<QuizLiveParticipantView> {
+  return apiRequest<QuizLiveParticipantView>('/api/quiz/live/participant/answers', {
+    method: 'POST',
+    body: { questionId, selectedOptionIndex }
+  });
+}

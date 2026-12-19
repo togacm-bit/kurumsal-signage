@@ -48,9 +48,19 @@ export function RoleHomePage() {
           <Link to="/quiz/questions">{texts.quizLink}</Link>
         </p>
       )}
+      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
+        <p>
+          <Link to="/quiz/live">{texts.quizLiveLink}</Link>
+        </p>
+      )}
       {state.user.role === 'Participant' && (
         <p>
           <Link to="/training/join">{texts.trainingLink}</Link>
+        </p>
+      )}
+      {state.user.role === 'Participant' && (
+        <p>
+          <Link to="/quiz/live/join">{texts.quizLiveJoinLink}</Link>
         </p>
       )}
       <button type="button" onClick={handleLogout}>
