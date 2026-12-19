@@ -101,6 +101,9 @@ builder.Services.AddScoped<IQuizReportRepository, QuizReportRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddSingleton<IQuizReportWorkbook, OpenXmlQuizReportWorkbook>();
 builder.Services.AddScoped<QuizReportService>();
+builder.Services.AddScoped<ITrainingReportRepository, TrainingReportRepository>();
+builder.Services.AddSingleton<ITrainingReportWorkbook, OpenXmlTrainingReportWorkbook>();
+builder.Services.AddScoped<TrainingReportService>();
 builder.Services.AddScoped<ContentBodyLimitEndpointFilter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
@@ -199,6 +202,7 @@ app.MapTrainingEndpoints();
 app.MapQuizQuestionEndpoints();
 app.MapQuizLiveEndpoints();
 app.MapQuizReportEndpoints();
+app.MapTrainingReportEndpoints();
 app.MapHub<SignageAlertHub>("/hubs/signage");
 app.MapHub<TrainingHub>("/hubs/training");
 app.MapHub<QuizLiveHub>("/hubs/quiz");
