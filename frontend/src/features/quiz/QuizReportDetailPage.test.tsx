@@ -160,6 +160,18 @@ describe('QuizReportDetailPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+    cleanup();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network down');
+      })
+    );
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+    );
   });
 
   it('exports workbook with server file name, busy and error states', async () => {

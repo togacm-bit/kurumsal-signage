@@ -91,6 +91,18 @@ describe('QuizReportsPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+    cleanup();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network down');
+      })
+    );
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+    );
   });
 
   it('has labeled accessible table and links to detail', async () => {
