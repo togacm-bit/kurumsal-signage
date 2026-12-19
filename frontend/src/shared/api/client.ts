@@ -695,3 +695,113 @@ export function submitQuizLiveAnswer(
     body: { questionId, selectedOptionIndex }
   });
 }
+
+export interface QuizReportSessionListItem {
+  sessionId: string;
+  startedAtUtc: string;
+  endedAtUtc: string;
+  questionCount: number;
+  participantCount: number;
+  averageCorrect: number | null;
+}
+
+export interface QuizReportListView {
+  sessions: QuizReportSessionListItem[];
+}
+
+export interface QuizReportParticipant {
+  userId: string;
+  displayName: string;
+  correctCount: number;
+  totalQuestions: number;
+  joinedAtUtc: string;
+}
+
+export interface QuizReportOption {
+  optionIndex: number;
+  text: string;
+  answerCount: number;
+}
+
+export interface QuizReportQuestion {
+  questionId: string;
+  order: number;
+  text: string;
+  correctAnswer: string;
+  correctAnswerCount: number;
+  options: QuizReportOption[];
+}
+
+export interface QuizReportDetail {
+  sessionId: string;
+  startedAtUtc: string;
+  endedAtUtc: string;
+  questionCount: number;
+  participantCount: number;
+  averageCorrect: number | null;
+  participants: QuizReportParticipant[];
+  questions: QuizReportQuestion[];
+}
+
+export interface QuizReportDownload {
+  blob: Blob;
+  fileName: string;
+}
+
+function parseDownloadFileName(header: string | null): string | null {
+  if (!header) {
+    return null;
+  }
+
+  const extended = header.match(/filename\*\s*=\s*([^;]+)/i);
+  if (extended) {
+    const raw = extended[1].trim().replace(/^"|"$/g, '');
+    const parts = raw.split("''");
+    const encoded = parts.length > 1 ? parts.slice(1).join("''") : raw;
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      return encoded;
+    }
+  }
+
+  const plain = header.match(/filename\s*=\s*("([^"]*)"|[^;]+)/i);
+  if (plain) {
+    return (plain[2] ?? plain[1]).trim();
+  }
+
+  return null;
+}
+
+export function fetchQuizReportSessions(): Promise<QuizReportListView> {
+  return apiRequest<QuizReportListView>('/api/quiz/reports/sessions');
+}
+
+export function fetchQuizReportSession(sessionId: string): Promise<QuizReportDetail> {
+  return apiRequest<QuizReportDetail>(
+    `/api/quiz/reports/sessions/${encodeURIComponent(sessionId)}`
+  );
+}
+
+export async function downloadQuizReportExport(
+  sessionId: string,
+  fallbackFileName: string
+): Promise<QuizReportDownload> {
+  const response = await fetch(
+    `/api/quiz/reports/sessions/${encodeURIComponent(sessionId)}/export`,
+    { credentials: 'include' }
+  );
+
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const blob = await response.blob();
+  const fileName =
+    parseDownloadFileName(response.headers.get('Content-Disposition')) ?? fallbackFileName;
+  return { blob, fileName };
+}

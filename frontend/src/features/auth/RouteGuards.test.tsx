@@ -176,6 +176,26 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/quiz/reports"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Sınav Raporları</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/quiz/reports/:sessionId"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Sınav Raporu</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -534,6 +554,62 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/quiz/live/join');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-managers from the quiz reports page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/quiz/reports');
+    expect(await screen.findByRole('heading', { name: 'Sınav Raporları' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/quiz/reports');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-managers from the quiz report detail page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/quiz/reports/session-1');
+    expect(await screen.findByRole('heading', { name: 'Sınav Raporu' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/quiz/reports/session-1');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }

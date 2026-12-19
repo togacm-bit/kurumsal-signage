@@ -53,6 +53,11 @@ export function RoleHomePage() {
           <Link to="/quiz/live">{texts.quizLiveLink}</Link>
         </p>
       )}
+      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
+        <p>
+          <Link to="/quiz/reports">{texts.quizReportsLink}</Link>
+        </p>
+      )}
       {state.user.role === 'Participant' && (
         <p>
           <Link to="/training/join">{texts.trainingLink}</Link>
