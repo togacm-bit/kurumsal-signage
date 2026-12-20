@@ -1,0 +1,32 @@
+const ISTANBUL_TIME_ZONE = 'Europe/Istanbul';
+
+/** `dd.MM.yyyy HH:mm` in Europe/Istanbul (spec 0014 R-3); locale separators are built explicitly. */
+export function formatIstanbulDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const parts = new Intl.DateTimeFormat('tr-TR', {
+    timeZone: ISTANBUL_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  const values: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.type !== 'literal') {
+      values[part.type] = part.value;
+    }
+  }
+
+  return `${values.day}.${values.month}.${values.year} ${values.hour}:${values.minute}`;
+}
+
+/** Option letter for a zero-based option index: 0 → A, 1 → B, … */
+export function optionLetter(index: number): string {
+  return String.fromCharCode(65 + index);
+}

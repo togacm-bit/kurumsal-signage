@@ -241,6 +241,37 @@ export interface SignageAlertInput {
   durationSeconds?: number;
 }
 
+export interface SignageBroadcastQuestion {
+  id: string;
+  order: number;
+  totalQuestions: number;
+  text: string;
+  options: string[];
+  isOpen: boolean;
+  durationSeconds: number;
+  remainingSeconds: number;
+  correctAnswer: string | null;
+}
+
+export interface SignageBroadcastQuiz {
+  sessionId: string;
+  startedAtUtc: string;
+  currentQuestion: SignageBroadcastQuestion | null;
+}
+
+export interface SignageBroadcastTraining {
+  id: string;
+  title: string;
+  description: string | null;
+  equipmentNames: string[];
+  startedAtUtc: string;
+}
+
+export interface SignageBroadcast {
+  quiz: SignageBroadcastQuiz | null;
+  training: SignageBroadcastTraining | null;
+}
+
 export interface SignageScreenState {
   counterConfigured: boolean;
   daysWithoutAccident: number | null;
@@ -248,6 +279,7 @@ export interface SignageScreenState {
   weather: SignageWeather | null;
   contents?: SignageScreenContent[];
   alert?: SignageScreenAlert | null;
+  broadcast?: SignageBroadcast | null;
 }
 
 export interface SignageContentSummary {
