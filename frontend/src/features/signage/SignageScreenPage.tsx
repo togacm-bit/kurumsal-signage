@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createSignageAlertConnection } from '../../shared/api/alertHub';
 import {
   fetchSignageScreen,
@@ -19,6 +19,21 @@ import { WeatherWidget } from './WeatherWidget';
 /** Dakikalık ekran yenileme (plan 0003 R-1): yeni takvim gününde sayaç kendiliğinden güncellenir. */
 const SCREEN_REFRESH_INTERVAL_MS = 60_000;
 const CLOCK_TICK_MS = 1_000;
+
+// Etiketler generic (<p>) öğede aria-label ile verilemez (aria-prohibited-attr); görsel olarak
+// gizli metin olarak eklenir (spec 0014 fix-1, L-1).
+const srOnlyStyle: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+  border: 0
+};
 
 const alertLevelLabels: Record<SignageAlertLevel, string> = {
   Info: texts.alertLevelInfo,
@@ -503,9 +518,9 @@ export function SignageScreenPage() {
         {question.isOpen && (
           <p
             data-testid="live-quiz-remaining"
-            aria-label={texts.signageRemainingLabel}
             style={{ fontSize: '1.75rem', fontWeight: 700, margin: '0 0 1rem' }}
           >
+            <span style={srOnlyStyle}>{texts.signageRemainingLabel}: </span>
             {remainingSeconds} {texts.signageRemainingSecondsSuffix}
           </p>
         )}
@@ -591,17 +606,14 @@ export function SignageScreenPage() {
         {training.equipmentNames.length > 0 && (
           <p
             data-testid="live-training-equipment"
-            aria-label={texts.signageEquipmentLabel}
             style={{ fontSize: '1.5rem', margin: '0 0 0.75rem', overflowWrap: 'anywhere' }}
           >
+            <span style={srOnlyStyle}>{texts.signageEquipmentLabel}: </span>
             {training.equipmentNames.join(', ')}
           </p>
         )}
-        <p
-          data-testid="live-training-started-at"
-          aria-label={texts.signageStartedAtLabel}
-          style={{ fontSize: '1.5rem', margin: 0 }}
-        >
+        <p data-testid="live-training-started-at" style={{ fontSize: '1.5rem', margin: 0 }}>
+          <span style={srOnlyStyle}>{texts.signageStartedAtLabel}: </span>
           {formatIstanbulDateTime(training.startedAtUtc)}
         </p>
       </div>

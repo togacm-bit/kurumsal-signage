@@ -1094,7 +1094,8 @@ describe('SignageScreenPage', () => {
     );
     expect(within(quiz).getByTestId('live-quiz-option-A')).toHaveTextContent('A) Her zaman');
     expect(within(quiz).getByTestId('live-quiz-option-B')).toHaveTextContent('B) Sadece kaynak işinde');
-    expect(within(quiz).getByTestId('live-quiz-remaining')).toHaveTextContent('20 sn');
+    expect(within(quiz).getByTestId('live-quiz-remaining')).toHaveTextContent('Kalan süre: 20 sn');
+    expect(within(quiz).getByTestId('live-quiz-remaining')).not.toHaveAttribute('aria-label');
     expect(within(quiz).queryByTestId('live-quiz-correct-marker')).not.toBeInTheDocument();
     expect(within(quiz).queryAllByRole('button')).toHaveLength(0);
     expect(within(quiz).queryAllByRole('radio')).toHaveLength(0);
@@ -1186,11 +1187,17 @@ describe('SignageScreenPage', () => {
       'Kısa bilgilendirme'
     );
     expect(within(training).getByTestId('live-training-equipment')).toHaveTextContent(
-      'Yangın söndürücü, Kişisel koruyucu donanım (KKD)'
+      'Ekipmanlar: Yangın söndürücü, Kişisel koruyucu donanım (KKD)'
+    );
+    expect(within(training).getByTestId('live-training-equipment')).not.toHaveAttribute(
+      'aria-label'
     );
     // 20.12.2026 10:00 UTC = 13:00 Europe/Istanbul.
     expect(within(training).getByTestId('live-training-started-at')).toHaveTextContent(
-      '20.12.2026 13:00'
+      'Başlangıç: 20.12.2026 13:00'
+    );
+    expect(within(training).getByTestId('live-training-started-at')).not.toHaveAttribute(
+      'aria-label'
     );
     first.unmount();
 
