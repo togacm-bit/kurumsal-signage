@@ -1,6 +1,6 @@
 # Spec 0014 — signage-live-broadcast
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done
