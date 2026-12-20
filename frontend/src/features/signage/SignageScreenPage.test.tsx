@@ -29,10 +29,97 @@ vi.mock('../../shared/api/alertHub', () => ({
   })
 }));
 
+interface QuizHubHandlers {
+  onPublicStateChanged?: (state: unknown) => void;
+  onReconnected?: () => void;
+}
+
+interface TrainingHubHandlers {
+  onSessionChanged?: (session: unknown) => void;
+  onParticipantsChanged?: (participants: unknown) => void;
+  onReconnected?: () => void;
+}
+
+const quizHubMock = vi.hoisted(() => ({
+  handlers: null as QuizHubHandlers | null,
+  start: vi.fn(async () => {}),
+  stop: vi.fn(async () => {})
+}));
+
+const trainingHubMock = vi.hoisted(() => ({
+  handlers: null as TrainingHubHandlers | null,
+  start: vi.fn(async () => {}),
+  stop: vi.fn(async () => {})
+}));
+
+vi.mock('../../shared/api/quizLiveHub', () => ({
+  createQuizLiveConnection: vi.fn((handlers: QuizHubHandlers) => {
+    quizHubMock.handlers = handlers;
+    return { start: quizHubMock.start, stop: quizHubMock.stop };
+  })
+}));
+
+vi.mock('../../shared/api/trainingHub', () => ({
+  createTrainingConnection: vi.fn((handlers: TrainingHubHandlers) => {
+    trainingHubMock.handlers = handlers;
+    return { start: trainingHubMock.start, stop: trainingHubMock.stop };
+  })
+}));
+
 function emitAlert(alert: ScreenAlertPayload | null) {
   act(() => {
     alertHubMock.handlers?.onAlertChanged(alert);
   });
+}
+
+async function emitQuizStateChanged() {
+  await act(async () => {
+    quizHubMock.handlers?.onPublicStateChanged?.(null);
+  });
+}
+
+async function emitTrainingSessionChanged() {
+  await act(async () => {
+    trainingHubMock.handlers?.onSessionChanged?.(null);
+  });
+}
+
+function liveQuestion(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
+  return {
+    id: 'q1',
+    order: 1,
+    totalQuestions: 3,
+    text: 'Koruyucu eldiven ne zaman giyilir?',
+    options: ['Her zaman', 'Sadece kaynak işinde'],
+    isOpen: true,
+    durationSeconds: 20,
+    remainingSeconds: 20,
+    correctAnswer: null,
+    ...overrides
+  };
+}
+
+function liveQuiz(question: Record<string, unknown> | null = liveQuestion()): Record<string, unknown> {
+  return {
+    sessionId: 's1',
+    startedAtUtc: '2026-12-20T10:00:00Z',
+    currentQuestion: question
+  };
+}
+
+function liveTraining(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
+  return {
+    id: 't1',
+    title: 'Yangın güvenliği',
+    description: 'Kısa bilgilendirme',
+    equipmentNames: ['Yangın söndürücü', 'Kişisel koruyucu donanım (KKD)'],
+    startedAtUtc: '2026-12-20T10:00:00Z',
+    ...overrides
+  };
+}
+
+function liveBroadcast(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
+  return { quiz: null, training: null, ...overrides };
 }
 
 function screenAlert(overrides: Partial<ScreenAlertPayload> = {}): ScreenAlertPayload {
@@ -100,6 +187,12 @@ describe('SignageScreenPage', () => {
     alertHubMock.handlers = null;
     alertHubMock.start.mockClear();
     alertHubMock.stop.mockClear();
+    quizHubMock.handlers = null;
+    quizHubMock.start.mockClear();
+    quizHubMock.stop.mockClear();
+    trainingHubMock.handlers = null;
+    trainingHubMock.start.mockClear();
+    trainingHubMock.stop.mockClear();
   });
 
   afterEach(() => {
@@ -977,5 +1070,378 @@ describe('SignageScreenPage', () => {
     view.unmount();
 
     expect(alertHubMock.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders open live quiz question with order, options and countdown without interaction', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          infoText: 'Normal yayın',
+          contents: [content({ id: 'a', title: 'Duyuru', body: 'Duyuru gövdesi' })],
+          broadcast: liveBroadcast({ quiz: liveQuiz() })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const quiz = await screen.findByTestId('screen-live-quiz');
+    expect(within(quiz).getByRole('heading', { level: 2, name: 'Canlı Sınav' })).toBeInTheDocument();
+    expect(within(quiz).getByTestId('live-quiz-order')).toHaveTextContent('Soru 1 / 3');
+    expect(within(quiz).getByTestId('live-quiz-text')).toHaveTextContent(
+      'Koruyucu eldiven ne zaman giyilir?'
+    );
+    expect(within(quiz).getByTestId('live-quiz-option-A')).toHaveTextContent('A) Her zaman');
+    expect(within(quiz).getByTestId('live-quiz-option-B')).toHaveTextContent('B) Sadece kaynak işinde');
+    expect(within(quiz).getByTestId('live-quiz-remaining')).toHaveTextContent('20 sn');
+    expect(within(quiz).queryByTestId('live-quiz-correct-marker')).not.toBeInTheDocument();
+    expect(within(quiz).queryAllByRole('button')).toHaveLength(0);
+    expect(within(quiz).queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByText('Duyuru gövdesi')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(within(quiz).getByTestId('live-quiz-remaining')).toHaveTextContent('19 sn');
+  });
+
+  it('counts down and reloads closed question with marked correct answer', async () => {
+    let payload = screenPayload({
+      broadcast: liveBroadcast({ quiz: liveQuiz(liveQuestion({ remainingSeconds: 2 })) })
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByTestId('live-quiz-remaining')).toHaveTextContent('2 sn');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.getByTestId('live-quiz-remaining')).toHaveTextContent('1 sn');
+
+    payload = screenPayload({
+      broadcast: liveBroadcast({
+        quiz: liveQuiz(
+          liveQuestion({ isOpen: false, remainingSeconds: 0, correctAnswer: 'B' })
+        )
+      })
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    expect(await screen.findByTestId('live-quiz-correct-marker')).toHaveTextContent('Doğru cevap');
+    expect(screen.getByTestId('live-quiz-option-B')).toHaveAttribute('data-correct', 'true');
+    expect(screen.getByTestId('live-quiz-option-A')).toHaveAttribute('data-correct', 'false');
+    expect(within(screen.getByTestId('live-quiz-option-B')).getByText('Doğru cevap')).toBeInTheDocument();
+    expect(screen.queryByTestId('live-quiz-remaining')).not.toBeInTheDocument();
+  });
+
+  it('next question replaces and quiz end removes the live view', async () => {
+    let payload = screenPayload({ broadcast: liveBroadcast({ quiz: liveQuiz() }) });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByTestId('live-quiz-text')).toHaveTextContent(
+      'Koruyucu eldiven ne zaman giyilir?'
+    );
+
+    payload = screenPayload({
+      broadcast: liveBroadcast({
+        quiz: liveQuiz(
+          liveQuestion({ id: 'q2', order: 2, text: 'İkinci soru metni', remainingSeconds: 30 })
+        )
+      })
+    });
+    await emitQuizStateChanged();
+
+    expect(await screen.findByTestId('live-quiz-text')).toHaveTextContent('İkinci soru metni');
+    expect(screen.getByTestId('live-quiz-order')).toHaveTextContent('Soru 2 / 3');
+    expect(screen.getByTestId('live-quiz-remaining')).toHaveTextContent('30 sn');
+
+    payload = screenPayload({ infoText: 'Normal yayına dönüldü', broadcast: liveBroadcast() });
+    await emitQuizStateChanged();
+
+    expect(await screen.findByText('Normal yayına dönüldü')).toBeInTheDocument();
+    expect(screen.queryByTestId('screen-live-quiz')).not.toBeInTheDocument();
+  });
+
+  it('renders live training with title, optional description, equipment names and Istanbul start time', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ broadcast: liveBroadcast({ training: liveTraining() }) }))
+    );
+
+    const first = render(<SignageScreenPage />);
+
+    const training = await screen.findByTestId('screen-live-training');
+    expect(
+      within(training).getByRole('heading', { level: 2, name: 'Canlı Eğitim' })
+    ).toBeInTheDocument();
+    expect(within(training).getByTestId('live-training-title')).toHaveTextContent(
+      'Yangın güvenliği'
+    );
+    expect(within(training).getByTestId('live-training-description')).toHaveTextContent(
+      'Kısa bilgilendirme'
+    );
+    expect(within(training).getByTestId('live-training-equipment')).toHaveTextContent(
+      'Yangın söndürücü, Kişisel koruyucu donanım (KKD)'
+    );
+    // 20.12.2026 10:00 UTC = 13:00 Europe/Istanbul.
+    expect(within(training).getByTestId('live-training-started-at')).toHaveTextContent(
+      '20.12.2026 13:00'
+    );
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({ training: liveTraining({ description: null }) })
+        })
+      )
+    );
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    expect(screen.queryByTestId('live-training-description')).not.toBeInTheDocument();
+  });
+
+  it('prioritises alert over live broadcast and quiz over training', async () => {
+    let payload = screenPayload({
+      alert: screenAlert({ title: 'Acil duyuru' }),
+      broadcast: liveBroadcast({ quiz: liveQuiz(), training: liveTraining() })
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByTestId('screen-alert')).toHaveTextContent('Acil duyuru');
+    expect(screen.queryByTestId('screen-live-quiz')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-live-training')).not.toBeInTheDocument();
+
+    emitAlert(null);
+
+    expect(await screen.findByTestId('screen-live-quiz')).toBeInTheDocument();
+    expect(screen.queryByTestId('screen-live-training')).not.toBeInTheDocument();
+
+    payload = screenPayload({
+      broadcast: liveBroadcast({ quiz: null, training: liveTraining() })
+    });
+    await emitQuizStateChanged();
+
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    expect(screen.queryByTestId('screen-live-quiz')).not.toBeInTheDocument();
+  });
+
+  it('pauses content rotation while live broadcast is visible and resumes remaining time', async () => {
+    let payload = screenPayload({
+      contents: [
+        content({ id: 'a', title: 'Birinci', body: 'Birinci gövde', durationSeconds: 10 }),
+        content({ id: 'b', title: 'İkinci', body: 'İkinci gövde', durationSeconds: 10 })
+      ]
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+
+    // 6 saniye geçer, 4 saniye kaldı; canlı yayın gelir ve döngü duraklar.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+    });
+    payload = screenPayload({
+      contents: [
+        content({ id: 'a', title: 'Birinci', body: 'Birinci gövde', durationSeconds: 10 }),
+        content({ id: 'b', title: 'İkinci', body: 'İkinci gövde', durationSeconds: 10 })
+      ],
+      broadcast: liveBroadcast({ quiz: liveQuiz(liveQuestion({ remainingSeconds: 60 })) })
+    });
+    await emitQuizStateChanged();
+
+    expect(await screen.findByTestId('screen-live-quiz')).toBeInTheDocument();
+    expect(screen.queryByText('Birinci gövde')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(screen.getByTestId('screen-live-quiz')).toBeInTheDocument();
+    expect(screen.queryByText('İkinci gövde')).not.toBeInTheDocument();
+
+    // Yayın biter: aynı içerik kalan 4 saniyesiyle devam eder.
+    payload = screenPayload({
+      contents: [
+        content({ id: 'a', title: 'Birinci', body: 'Birinci gövde', durationSeconds: 10 }),
+        content({ id: 'b', title: 'İkinci', body: 'İkinci gövde', durationSeconds: 10 })
+      ],
+      broadcast: liveBroadcast()
+    });
+    await emitQuizStateChanged();
+
+    expect(await screen.findByText('Birinci gövde')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(screen.getByText('Birinci gövde')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText('İkinci gövde')).toBeInTheDocument();
+  });
+
+  it('refreshes screen state on quiz and training hub events', async () => {
+    let payload = screenPayload({ infoText: 'İlk durum', contents: [] });
+    const fetchMock = vi.fn(async () => jsonResponse(payload));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('İlk durum')).toBeInTheDocument();
+    expect(quizHubMock.start).toHaveBeenCalledTimes(1);
+    expect(trainingHubMock.start).toHaveBeenCalledTimes(1);
+
+    payload = screenPayload({
+      infoText: 'Sınav durumu',
+      contents: [],
+      broadcast: liveBroadcast({ quiz: liveQuiz() })
+    });
+    await emitQuizStateChanged();
+    expect(await screen.findByTestId('screen-live-quiz')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    payload = screenPayload({
+      contents: [],
+      broadcast: liveBroadcast({ training: liveTraining() })
+    });
+    await emitTrainingSessionChanged();
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps working when live hub connections fail and refreshes within the poll interval', async () => {
+    let payload = screenPayload({ infoText: 'Hub olayı gelmedi', contents: [] });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('Hub olayı gelmedi')).toBeInTheDocument();
+
+    payload = screenPayload({
+      contents: [],
+      broadcast: liveBroadcast({ quiz: liveQuiz() })
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(await screen.findByTestId('screen-live-quiz')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Ekran bilgileri alınamadı, yeniden deneniyor.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps side panel and wraps long live broadcast text without overflow at 390px', async () => {
+    vi.stubGlobal('innerWidth', 390);
+    const longText = 'Çok uzun soru metni '.repeat(25);
+    const longOption = 'Çok uzun seçenek metni '.repeat(10);
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          weather: { description: 'Açık', temperatureC: 20 },
+          broadcast: liveBroadcast({
+            quiz: liveQuiz(liveQuestion({ text: longText, options: [longOption, 'Kısa seçenek'] }))
+          })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const quiz = await screen.findByTestId('screen-live-quiz');
+    expect(screen.getByTestId('days-without-accident')).toHaveTextContent('42');
+    expect(screen.getByTestId('screen-clock')).toHaveTextContent('13:30');
+    expect(screen.getByRole('group', { name: 'Hava durumu' })).toHaveTextContent('Açık · 20°C');
+    expect(within(quiz).getByTestId('live-quiz-text')).toHaveTextContent(longText.trim());
+    expect(within(quiz).getByTestId('live-quiz-text')).toHaveStyle({
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'anywhere'
+    });
+    expect(within(quiz).getByTestId('live-quiz-option-A')).toHaveStyle({
+      overflowWrap: 'anywhere',
+      whiteSpace: 'pre-wrap'
+    });
+    expect(quiz).toHaveStyle({ maxWidth: '100%' });
+  });
+
+  it('supports portrait layout with live broadcast', async () => {
+    stubMatchMedia(true);
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ broadcast: liveBroadcast({ training: liveTraining() }) }))
+    );
+
+    render(<SignageScreenPage />);
+
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('data-orientation', 'portrait');
+    expect(screen.getByLabelText('Ekran kenar alanı')).toBeInTheDocument();
+  });
+
+  it('renders live broadcast headings, text correct-answer marker and existing error states', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            quiz: liveQuiz(
+              liveQuestion({ isOpen: false, remainingSeconds: 0, correctAnswer: 'B' })
+            )
+          })
+        })
+      )
+    );
+
+    const first = render(<SignageScreenPage />);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Canlı Sınav' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('live-quiz-correct-marker')).toHaveTextContent('Doğru cevap');
+    expect(screen.getByTestId('live-quiz-option-B')).toHaveAttribute('data-correct', 'true');
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ broadcast: liveBroadcast({ training: liveTraining() }) }))
+    );
+    const second = render(<SignageScreenPage />);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Canlı Eğitim' })
+    ).toBeInTheDocument();
+    second.unmount();
+
+    vi.stubGlobal('fetch', stubScreenFetch({ title: 'Sunucu hatası' }, 500));
+    render(<SignageScreenPage />);
+    const error = await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.');
+    expect(error).toHaveAttribute('role', 'alert');
+    expect(error).not.toHaveTextContent('Exception');
+    expect(error).not.toHaveTextContent('at ');
+  });
+
+  it('offers no answer controls on live quiz', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(screenPayload({ broadcast: liveBroadcast({ quiz: liveQuiz() }) }))
+    );
+
+    render(<SignageScreenPage />);
+
+    const quiz = await screen.findByTestId('screen-live-quiz');
+    expect(within(quiz).queryAllByRole('button')).toHaveLength(0);
+    expect(within(quiz).queryAllByRole('radio')).toHaveLength(0);
+    expect(within(quiz).queryAllByRole('checkbox')).toHaveLength(0);
+    expect(within(quiz).queryAllByRole('textbox')).toHaveLength(0);
+    expect(quiz.querySelectorAll('button, input, form, select, textarea')).toHaveLength(0);
   });
 });
