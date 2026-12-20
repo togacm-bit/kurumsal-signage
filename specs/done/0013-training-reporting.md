@@ -1,6 +1,6 @@
 # Spec 0013 — training-reporting
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
@@ -35,31 +35,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici`/`İSG Sorumlusu` rol ana sayfasındaki "Eğitim Raporları" bağlantısıyla bitmiş eğitim oturumlarının listesine ulaşır; liste en yeniden eskiye en fazla son 100 bitmiş oturumu gösterir ve her satırda başlık, başlangıç/bitiş zamanı (`Europe/Istanbul`), katılımcı sayısı ve toplam katılım süresi (`X dk Y sn`) bulunur; aktif oturum listede yer almaz, oturum bittiği anda listede görünür; bitmiş oturum yoksa boş durum gösterilir.
-- [ ] AC-2 — Oturum detayı özeti (başlık, doluysa açıklama, ekipmanların katalog adları virgülle ayrılmış olarak, başlangıç/bitiş, katılımcı sayısı, toplam katılım süresi) gösterir; katılımcı yoksa katılımcı bölümü boş durum gösterirken özet görünür ve toplam süre `0 dk 0 sn`dir; boş açıklama ekranda satır olarak gösterilmez.
-- [ ] AC-3 — Katılımcı tablosu her katılımcı için katılım anındaki ad soyad anlık görüntüsünü, katılım zamanını, ayrılma zamanını ("Oturum sonu" ya da ayrılma zamanı) ve `X dk Y sn` biçiminde tam saniyeye aşağı yuvarlanmış katılım süresini gösterir; ayrılmamış katılımcının süresi oturum bitişi − katılım anıdır; Türk alfabesine göre ada göre A→Z sıralanır, eşitlikte önce katılan, sonra kullanıcı kimliği gelir.
-- [ ] AC-4 — Oturum detayından o oturumun `.xlsx` raporu indirilebilir; dosyada `Özet` ve `Katılımcılar` sayfaları, Türkçe başlıklar, `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanları, `X dk Y sn` süreleri, boş açıklamada `—`, ayrılmamış katılımcıda oturum bitiş zamanı ve dosya adında `egitim-raporu-yyyyMMdd-HHmm.xlsx` biçimi bulunur; katılımcısı olmayan oturumda Katılımcılar sayfası yalnız başlık satırıdır.
-- [ ] AC-5 — Excel dışa aktarmada `=`, `+`, `-`, `@` ile başlayan serbest metin hücreleri (başlık, açıklama, ekipmanlar, ad soyad) ve zaman/süre metin hücreleri Excel'de formül olarak çalıştırılmaz, metin olarak korunur; yalnız Katılımcı Sayısı sayısal hücredir; dışa aktarma başarısız olursa ekranda Türkçe hata gösterilir ve yarım/bozuk dosya indirilmez.
-- [ ] AC-6 — Rapor listeleme, detay görüntüleme ve indirme yalnız `Yönetici`/`İSG Sorumlusu` içindir; `Katılımcı` ve `Görüntüleyici` dahil diğer roller 403, anonim istekler 401 alır; `Katılımcı` başka katılımcıların kayıtlarını göremez; rapor ekranına erişemeyen roller "Yetkiniz yok" görür; rapor işlemleri oturum/katılım verisini değiştirmez.
-- [ ] AC-7 — Oturum detayının her görüntülenmesi (`training_report_view`) ve her Excel indirme (`training_report_export`) `audit_logs`'a (aktör, işlem, `TrainingSession`, oturum kimliği, UTC zaman) yazılır; denetim kaydında katılımcı adı/süre/ekipman gibi kişisel içerik bulunmaz; liste loglanmaz; başarısız istekler loglanmaz; tablo append-only (UPDATE/DELETE reddi) davranışını korur; audit yazılamazsa sonuç dönmez.
-- [ ] AC-8 — Var olmayan veya aktif oturum için detay ve indirme Türkçe 404 ("Eğitim bulunamadı."), GUID olmayan veya boş kimlik için Türkçe 400 ("Geçersiz istek.") döner; bozuk/eksik istekler Türkçe 400 döner; sunucu/ağ hataları ekranda Türkçe gösterilir, teknik ayrıntı sızmaz.
-- [ ] AC-9 — Rapor listesi ve detay ekranları yükleniyor, boş, hata, indiriliyor, indirme hatası, eğitim bulunamadı ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun başlık/açıklama/ekipman metinleri taşmadan sarılır, dar ekranda yatay taşma yoktur.
-- [ ] AC-10 — Rapor verisi salt-okunurdur: görüntüleme ve indirme oturumu, katılımları veya ekipmanları değiştirmez; raporlar sunucu yeniden başlatmasından sonra da kalıcıdır; sayfa yenileme veya doğrudan bağlantı listeyi/detayı sunucudan yeniden yükler.
+- [x] AC-1 — `Yönetici`/`İSG Sorumlusu` rol ana sayfasındaki "Eğitim Raporları" bağlantısıyla bitmiş eğitim oturumlarının listesine ulaşır; liste en yeniden eskiye en fazla son 100 bitmiş oturumu gösterir ve her satırda başlık, başlangıç/bitiş zamanı (`Europe/Istanbul`), katılımcı sayısı ve toplam katılım süresi (`X dk Y sn`) bulunur; aktif oturum listede yer almaz, oturum bittiği anda listede görünür; bitmiş oturum yoksa boş durum gösterilir.
+- [x] AC-2 — Oturum detayı özeti (başlık, doluysa açıklama, ekipmanların katalog adları virgülle ayrılmış olarak, başlangıç/bitiş, katılımcı sayısı, toplam katılım süresi) gösterir; katılımcı yoksa katılımcı bölümü boş durum gösterirken özet görünür ve toplam süre `0 dk 0 sn`dir; boş açıklama ekranda satır olarak gösterilmez.
+- [x] AC-3 — Katılımcı tablosu her katılımcı için katılım anındaki ad soyad anlık görüntüsünü, katılım zamanını, ayrılma zamanını ("Oturum sonu" ya da ayrılma zamanı) ve `X dk Y sn` biçiminde tam saniyeye aşağı yuvarlanmış katılım süresini gösterir; ayrılmamış katılımcının süresi oturum bitişi − katılım anıdır; Türk alfabesine göre ada göre A→Z sıralanır, eşitlikte önce katılan, sonra kullanıcı kimliği gelir.
+- [x] AC-4 — Oturum detayından o oturumun `.xlsx` raporu indirilebilir; dosyada `Özet` ve `Katılımcılar` sayfaları, Türkçe başlıklar, `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanları, `X dk Y sn` süreleri, boş açıklamada `—`, ayrılmamış katılımcıda oturum bitiş zamanı ve dosya adında `egitim-raporu-yyyyMMdd-HHmm.xlsx` biçimi bulunur; katılımcısı olmayan oturumda Katılımcılar sayfası yalnız başlık satırıdır.
+- [x] AC-5 — Excel dışa aktarmada `=`, `+`, `-`, `@` ile başlayan serbest metin hücreleri (başlık, açıklama, ekipmanlar, ad soyad) ve zaman/süre metin hücreleri Excel'de formül olarak çalıştırılmaz, metin olarak korunur; yalnız Katılımcı Sayısı sayısal hücredir; dışa aktarma başarısız olursa ekranda Türkçe hata gösterilir ve yarım/bozuk dosya indirilmez.
+- [x] AC-6 — Rapor listeleme, detay görüntüleme ve indirme yalnız `Yönetici`/`İSG Sorumlusu` içindir; `Katılımcı` ve `Görüntüleyici` dahil diğer roller 403, anonim istekler 401 alır; `Katılımcı` başka katılımcıların kayıtlarını göremez; rapor ekranına erişemeyen roller "Yetkiniz yok" görür; rapor işlemleri oturum/katılım verisini değiştirmez.
+- [x] AC-7 — Oturum detayının her görüntülenmesi (`training_report_view`) ve her Excel indirme (`training_report_export`) `audit_logs`'a (aktör, işlem, `TrainingSession`, oturum kimliği, UTC zaman) yazılır; denetim kaydında katılımcı adı/süre/ekipman gibi kişisel içerik bulunmaz; liste loglanmaz; başarısız istekler loglanmaz; tablo append-only (UPDATE/DELETE reddi) davranışını korur; audit yazılamazsa sonuç dönmez.
+- [x] AC-8 — Var olmayan veya aktif oturum için detay ve indirme Türkçe 404 ("Eğitim bulunamadı."), GUID olmayan veya boş kimlik için Türkçe 400 ("Geçersiz istek.") döner; bozuk/eksik istekler Türkçe 400 döner; sunucu/ağ hataları ekranda Türkçe gösterilir, teknik ayrıntı sızmaz.
+- [x] AC-9 — Rapor listesi ve detay ekranları yükleniyor, boş, hata, indiriliyor, indirme hatası, eğitim bulunamadı ve "Yetkiniz yok" durumlarını Türkçe, etiketli, klavyeyle kullanılabilir ve `alert`/`status` duyurularıyla gösterir; uzun başlık/açıklama/ekipman metinleri taşmadan sarılır, dar ekranda yatay taşma yoktur.
+- [x] AC-10 — Rapor verisi salt-okunurdur: görüntüleme ve indirme oturumu, katılımları veya ekipmanları değiştirmez; raporlar sunucu yeniden başlatmasından sonra da kalıcıdır; sayfa yenileme veya doğrudan bağlantı listeyi/detayı sunucudan yeniden yükler.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (`fix-1` — b5023e6) |
+| Review findings: real / noise / deferred | 2 / 6 / 1 (Review 3 tur + VERIFY 2 tur; real: H-1 ekran, M-1 kayıt; defer: B-22) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
