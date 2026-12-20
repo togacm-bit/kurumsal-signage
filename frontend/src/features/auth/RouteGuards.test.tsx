@@ -196,6 +196,26 @@ function renderRoutes(initialPath: string) {
               </RequireAuth>
             }
           />
+          <Route
+            path="/training/reports"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Eğitim Raporları</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training/reports/:sessionId"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Eğitim Raporu</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -610,6 +630,62 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/quiz/reports/session-1');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-managers from the training reports page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/training/reports');
+    expect(await screen.findByRole('heading', { name: 'Eğitim Raporları' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/training/reports');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('blocks non-managers from the training report detail page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/training/reports/session-1');
+    expect(await screen.findByRole('heading', { name: 'Eğitim Raporu' })).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/training/reports/session-1');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }

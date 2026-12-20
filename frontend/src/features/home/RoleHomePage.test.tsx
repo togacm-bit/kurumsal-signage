@@ -65,6 +65,10 @@ describe('RoleHomePage', () => {
       'href',
       '/quiz/reports'
     );
+    expect(screen.getByRole('link', { name: 'Eğitim Raporları' })).toHaveAttribute(
+      'href',
+      '/training/reports'
+    );
   });
 
   it('shows the signage content link to the safety specialist without the user management link', async () => {
@@ -112,6 +116,10 @@ describe('RoleHomePage', () => {
       'href',
       '/quiz/reports'
     );
+    expect(screen.getByRole('link', { name: 'Eğitim Raporları' })).toHaveAttribute(
+      'href',
+      '/training/reports'
+    );
     expect(screen.queryByRole('link', { name: 'Kullanıcı yönetimi' })).not.toBeInTheDocument();
   });
 
@@ -155,5 +163,6 @@ describe('RoleHomePage', () => {
     expect(screen.queryByRole('link', { name: 'Soru Bankası' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Canlı Sınav' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Sınav Raporları' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Eğitim Raporları' })).not.toBeInTheDocument();
   });
 });

@@ -17,7 +17,12 @@ import {
   QuizReportsPage
 } from './features/quiz';
 import { SafetyCounterAdminPage, SignageAlertAdminPage, SignageContentAdminPage, SignageScreenPage } from './features/signage';
-import { TrainingAdminPage, TrainingParticipantPage } from './features/training';
+import {
+  TrainingAdminPage,
+  TrainingParticipantPage,
+  TrainingReportDetailPage,
+  TrainingReportsPage
+} from './features/training';
 import { UserManagementPage } from './features/users/UserManagementPage';
 
 export function App() {
@@ -98,6 +103,26 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Participant']}>
                   <TrainingParticipantPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training/reports"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <TrainingReportsPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/training/reports/:sessionId"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <TrainingReportDetailPage />
                 </RequireRole>
               </RequireAuth>
             }

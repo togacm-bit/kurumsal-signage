@@ -805,3 +805,74 @@ export async function downloadQuizReportExport(
     parseDownloadFileName(response.headers.get('Content-Disposition')) ?? fallbackFileName;
   return { blob, fileName };
 }
+
+export interface TrainingReportSessionListItem {
+  sessionId: string;
+  title: string;
+  startedAtUtc: string;
+  endedAtUtc: string;
+  participantCount: number;
+  totalDurationSeconds: number;
+}
+
+export interface TrainingReportListView {
+  sessions: TrainingReportSessionListItem[];
+}
+
+export interface TrainingReportParticipant {
+  userId: string;
+  displayName: string;
+  joinedAtUtc: string;
+  leftAtUtc: string | null;
+  durationSeconds: number;
+}
+
+export interface TrainingReportDetail {
+  sessionId: string;
+  title: string;
+  description: string | null;
+  equipmentNames: string[];
+  startedAtUtc: string;
+  endedAtUtc: string;
+  participantCount: number;
+  totalDurationSeconds: number;
+  participants: TrainingReportParticipant[];
+}
+
+export interface TrainingReportDownload {
+  blob: Blob;
+  fileName: string;
+}
+
+export function fetchTrainingReportSessions(): Promise<TrainingReportListView> {
+  return apiRequest<TrainingReportListView>('/api/training/reports/sessions');
+}
+
+export function fetchTrainingReportSession(sessionId: string): Promise<TrainingReportDetail> {
+  return apiRequest<TrainingReportDetail>(
+    `/api/training/reports/sessions/${encodeURIComponent(sessionId)}`
+  );
+}
+
+export async function downloadTrainingReportExport(
+  sessionId: string,
+  fallbackFileName: string
+): Promise<TrainingReportDownload> {
+  const response = await fetch(
+    `/api/training/reports/sessions/${encodeURIComponent(sessionId)}/export`,
+    { credentials: 'include' }
+  );
+
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const blob = await response.blob();
+  const fileName =
+    parseDownloadFileName(response.headers.get('Content-Disposition')) ?? fallbackFileName;
+  return { blob, fileName };
+}
