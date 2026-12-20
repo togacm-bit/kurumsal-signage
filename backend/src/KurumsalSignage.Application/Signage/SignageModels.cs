@@ -3,14 +3,52 @@ using KurumsalSignage.Domain.Signage;
 
 namespace KurumsalSignage.Application.Signage;
 
-/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1; 0006 R-6; 0007 R-3).</summary>
+/// <summary>Signage ekranının tüm durumunu taşıyan payload (spec 0003 R-1, R-2, R-4, R-7; 0004 R-1; 0006 R-6; 0007 R-3; 0014 R-1).</summary>
 public sealed record SignageScreenState(
     bool CounterConfigured,
     int? DaysWithoutAccident,
     string InfoText,
     SignageWeather? Weather,
     IReadOnlyList<SignageScreenContent> Contents,
-    SignageScreenAlert? Alert);
+    SignageScreenAlert? Alert,
+    SignageBroadcast? Broadcast);
+
+/// <summary>
+/// Ekrandaki canlı yayın durumu (spec 0014 R-1..R-3): aktif canlı sınav ve aktif canlı eğitim.
+/// İkisi de yoksa payload'da null gelir. Öncelik (uyarı → sınav → eğitim) istemcide uygulanır.
+/// </summary>
+public sealed record SignageBroadcast(
+    SignageBroadcastQuiz? Quiz,
+    SignageBroadcastTraining? Training);
+
+/// <summary>Ekranda gösterilen aktif canlı sınav (spec 0014 R-2); katılımcı/cevap verisi yoktur.</summary>
+public sealed record SignageBroadcastQuiz(
+    Guid SessionId,
+    DateTimeOffset StartedAtUtc,
+    SignageBroadcastQuestion? CurrentQuestion);
+
+/// <summary>
+/// Ekranda gösterilen canlı sınav sorusu. <see cref="CorrectAnswer"/> yalnız soru kapalıyken
+/// dolu olur; açık soruda null'dır (0011 genel görünüm kuralı).
+/// </summary>
+public sealed record SignageBroadcastQuestion(
+    Guid Id,
+    int Order,
+    int TotalQuestions,
+    string Text,
+    IReadOnlyList<string> Options,
+    bool IsOpen,
+    int DurationSeconds,
+    int RemainingSeconds,
+    string? CorrectAnswer);
+
+/// <summary>Ekranda gösterilen aktif canlı eğitim (spec 0014 R-3); katılımcı verisi yoktur.</summary>
+public sealed record SignageBroadcastTraining(
+    Guid Id,
+    string Title,
+    string? Description,
+    IReadOnlyList<string> EquipmentNames,
+    DateTimeOffset StartedAtUtc);
 
 /// <summary>Ekranın gösterdiği aktif anlık uyarı (spec 0007 R-3, R-4): kalan süre sunucu saatinden.</summary>
 public sealed record SignageScreenAlert(
