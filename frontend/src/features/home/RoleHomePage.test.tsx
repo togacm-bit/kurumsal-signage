@@ -259,4 +259,79 @@ describe('RoleHomePage', () => {
       view.unmount();
     }
   });
+
+  it('shows consent links to personnel and records link to admin only', async () => {
+    const roles = [
+      {
+        role: 'Admin',
+        username: 'admin',
+        displayName: 'Sistem Yöneticisi',
+        consentVisible: true,
+        recordsVisible: true
+      },
+      {
+        role: 'SafetySpecialist',
+        username: 'isg',
+        displayName: 'İSG Sorumlusu',
+        consentVisible: true,
+        recordsVisible: false
+      },
+      {
+        role: 'Participant',
+        username: 'katilimci',
+        displayName: 'Katılımcı',
+        consentVisible: true,
+        recordsVisible: false
+      },
+      {
+        role: 'Viewer',
+        username: 'viewer',
+        displayName: 'Ekran',
+        consentVisible: false,
+        recordsVisible: false
+      }
+    ];
+
+    for (const entry of roles) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) {
+            return jsonResponse({
+              id: '1',
+              username: entry.username,
+              displayName: entry.displayName,
+              role: entry.role,
+              mustChangePassword: false
+            });
+          }
+          return jsonResponse({ status: 'healthy', timestampUtc: '2026-12-14T10:00:00Z' });
+        })
+      );
+
+      const view = render(
+        <MemoryRouter>
+          <AuthProvider>
+            <RoleHomePage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+      if (entry.consentVisible) {
+        expect(screen.getByRole('link', { name: 'Açık Rıza' })).toHaveAttribute('href', '/consent');
+      } else {
+        expect(screen.queryByRole('link', { name: 'Açık Rıza' })).not.toBeInTheDocument();
+      }
+      if (entry.recordsVisible) {
+        expect(screen.getByRole('link', { name: 'Rıza Kayıtları' })).toHaveAttribute(
+          'href',
+          '/admin/consent'
+        );
+      } else {
+        expect(screen.queryByRole('link', { name: 'Rıza Kayıtları' })).not.toBeInTheDocument();
+      }
+      view.unmount();
+    }
+  });
 });
