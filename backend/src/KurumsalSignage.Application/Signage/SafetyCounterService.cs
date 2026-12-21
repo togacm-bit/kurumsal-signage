@@ -63,7 +63,14 @@ public sealed class SafetyCounterService
             InfoText: settings?.InfoText ?? string.Empty,
             Weather: cachedWeather is null
                 ? null
-                : new SignageWeather(cachedWeather.Description, cachedWeather.TemperatureC),
+                : new SignageWeather(
+                    cachedWeather.Description,
+                    cachedWeather.TemperatureC,
+                    WeatherDisplayDetails.BuildDetails(
+                            cachedWeather,
+                            WeatherDisplayDetails.Deserialize(settings?.WeatherDetails))
+                        .Select(detail => new SignageWeatherDetail(detail.Key, detail.Label, detail.Value))
+                        .ToList()),
             Contents: contents,
             Alert: alert,
             Broadcast: broadcast);
@@ -178,5 +185,48 @@ public sealed class SafetyCounterService
 
         return ServiceResult<SignageSettingsState>.Success(
             new SignageSettingsState(settings.CounterStartDate, settings.InfoText));
+    }
+
+    public async Task<ServiceResult<WeatherSettingsState>> GetWeatherSettingsAsync(
+        UserRole actorRole,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<WeatherSettingsState>.Failure(SignageErrors.Forbidden());
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        var stored = WeatherDisplayDetails.Deserialize(settings?.WeatherDetails);
+        var details = WeatherDisplayDetails.TryNormalize(stored, out var normalized) ? normalized : [];
+        return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(details));
+    }
+
+    public async Task<ServiceResult<WeatherSettingsState>> UpdateWeatherSettingsAsync(
+        UserRole actorRole,
+        IReadOnlyList<string>? details,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<WeatherSettingsState>.Failure(SignageErrors.Forbidden());
+        }
+
+        if (!WeatherDisplayDetails.TryNormalize(details, out var normalized))
+        {
+            return ServiceResult<WeatherSettingsState>.Failure(SignageErrors.InvalidWeatherDetail());
+        }
+
+        var settings = await _repository.FindSettingsAsync(cancellationToken);
+        if (settings is null)
+        {
+            settings = SignageSettings.Create(null, string.Empty);
+            _repository.AddSettings(settings);
+        }
+
+        settings.UpdateWeatherDetails(normalized);
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(normalized));
     }
 }

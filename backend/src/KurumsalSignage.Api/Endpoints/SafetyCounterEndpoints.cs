@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using KurumsalSignage.Api.Auth;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Signage;
@@ -95,6 +96,66 @@ public static class SafetyCounterEndpoints
                     startDate,
                     request.InfoText,
                     httpContext.RequestAborted);
+
+                return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
+            })
+            .AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        // Hava durumu detay seçimi (spec 0015 R-2, R-6, R-7): GET filtresiz, PUT CSRF korumalı.
+        signage.MapGet("/weather/settings", async (
+                HttpContext httpContext,
+                SafetyCounterService safetyCounter) =>
+            {
+                var result = await safetyCounter.GetWeatherSettingsAsync(
+                    Actor(httpContext), httpContext.RequestAborted);
+
+                return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
+            });
+
+        signage.MapPut("/weather/settings", async (
+                HttpContext httpContext,
+                SafetyCounterService safetyCounter) =>
+            {
+                // Gövde elle okunur: minimal API gövde bağlama hatası çerçevenin İngilizce 400'üne
+                // düşmesin; bozuk/eksik/yanlış tipli gövde Türkçe 400 döner (plan 0015 A-2).
+                List<string> details;
+                try
+                {
+                    using var document = await JsonDocument.ParseAsync(
+                        httpContext.Request.Body,
+                        cancellationToken: httpContext.RequestAborted);
+                    var root = document.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object
+                        || !root.TryGetProperty("details", out var detailsElement)
+                        || detailsElement.ValueKind != JsonValueKind.Array)
+                    {
+                        return Results.Problem(
+                            statusCode: StatusCodes.Status400BadRequest,
+                            title: "Geçersiz istek.");
+                    }
+
+                    details = [];
+                    foreach (var item in detailsElement.EnumerateArray())
+                    {
+                        if (item.ValueKind != JsonValueKind.String)
+                        {
+                            return Results.Problem(
+                                statusCode: StatusCodes.Status400BadRequest,
+                                title: "Geçersiz istek.");
+                        }
+
+                        details.Add(item.GetString()!);
+                    }
+                }
+                catch (JsonException)
+                {
+                    return Results.Problem(
+                        statusCode: StatusCodes.Status400BadRequest,
+                        title: "Geçersiz istek.");
+                }
+
+                var result = await safetyCounter.UpdateWeatherSettingsAsync(
+                    Actor(httpContext), details, httpContext.RequestAborted);
 
                 return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
             })
