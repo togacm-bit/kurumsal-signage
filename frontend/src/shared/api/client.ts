@@ -937,3 +937,52 @@ export async function downloadTrainingReportExport(
     parseDownloadFileName(response.headers.get('Content-Disposition')) ?? fallbackFileName;
   return { blob, fileName };
 }
+
+export interface AuditLogEntry {
+  id: string;
+  occurredAtUtc: string;
+  actorUserId: string;
+  actorUsername: string | null;
+  actorDisplayName: string | null;
+  action: string;
+  actionLabel: string;
+  entityType: string;
+  entityTypeLabel: string;
+  entityId: string;
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface AuditLogQuery {
+  page?: number;
+  action?: string;
+  entityType?: string;
+  from?: string;
+  to?: string;
+}
+
+export function fetchAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogPage> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) {
+    params.set('page', String(query.page));
+  }
+  if (query.action) {
+    params.set('action', query.action);
+  }
+  if (query.entityType) {
+    params.set('entityType', query.entityType);
+  }
+  if (query.from) {
+    params.set('from', query.from);
+  }
+  if (query.to) {
+    params.set('to', query.to);
+  }
+  const suffix = params.toString();
+  return apiRequest<AuditLogPage>(`/api/audit/logs${suffix ? `?${suffix}` : ''}`);
+}
