@@ -986,3 +986,50 @@ export function fetchAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogPage>
   const suffix = params.toString();
   return apiRequest<AuditLogPage>(`/api/audit/logs${suffix ? `?${suffix}` : ''}`);
 }
+
+export type ConsentType = 'audio' | 'video';
+export type ConsentStatus = 'granted' | 'not_given' | 'withdrawn';
+export type ConsentEvent = 'granted' | 'withdrawn';
+
+export interface MyConsentItem {
+  type: ConsentType;
+  typeLabel: string;
+  textVersion: string;
+  text: string;
+  status: ConsentStatus;
+  statusLabel: string;
+}
+
+export interface MyConsent {
+  items: MyConsentItem[];
+}
+
+export interface ConsentRecordRow {
+  userId: string;
+  username: string | null;
+  displayName: string | null;
+  type: ConsentType;
+  typeLabel: string;
+  status: ConsentStatus;
+  statusLabel: string;
+  lastEventAtUtc: string | null;
+}
+
+export interface ConsentRecords {
+  items: ConsentRecordRow[];
+}
+
+export function fetchMyConsent(): Promise<MyConsent> {
+  return apiRequest<MyConsent>('/api/consent/me');
+}
+
+export function submitConsentEvent(type: ConsentType, event: ConsentEvent): Promise<MyConsent> {
+  return apiRequest<MyConsent>('/api/consent/events', {
+    method: 'POST',
+    body: { type, event }
+  });
+}
+
+export function fetchConsentRecords(): Promise<ConsentRecords> {
+  return apiRequest<ConsentRecords>('/api/consent/records');
+}
