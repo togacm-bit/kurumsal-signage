@@ -971,16 +971,16 @@ export function fetchAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogPage>
   if (query.page !== undefined) {
     params.set('page', String(query.page));
   }
-  if (query.action) {
+  if (query.action !== undefined) {
     params.set('action', query.action);
   }
-  if (query.entityType) {
+  if (query.entityType !== undefined) {
     params.set('entityType', query.entityType);
   }
-  if (query.from) {
+  if (query.from !== undefined) {
     params.set('from', query.from);
   }
-  if (query.to) {
+  if (query.to !== undefined) {
     params.set('to', query.to);
   }
   const suffix = params.toString();
