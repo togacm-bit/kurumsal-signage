@@ -134,6 +134,16 @@ function renderRoutes(initialPath: string) {
             }
           />
           <Route
+            path="/signage/weather"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <h1>Hava durumu ayarları</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
             path="/training"
             element={
               <RequireAuth>
@@ -665,6 +675,36 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/training/reports');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('weather settings route is limited to managers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(safetySpecialist);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const specialistView = renderRoutes('/signage/weather');
+    expect(
+      await screen.findByRole('heading', { name: 'Hava durumu ayarları' })
+    ).toBeInTheDocument();
+    specialistView.unmount();
+
+    for (const nonManager of [viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonManager);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/signage/weather');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }

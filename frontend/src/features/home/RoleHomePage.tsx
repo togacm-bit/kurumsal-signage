@@ -40,6 +40,11 @@ export function RoleHomePage() {
       )}
       {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
         <p>
+          <Link to="/signage/weather">{texts.weatherSettingsLink}</Link>
+        </p>
+      )}
+      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
+        <p>
           <Link to="/training">{texts.trainingLink}</Link>
         </p>
       )}

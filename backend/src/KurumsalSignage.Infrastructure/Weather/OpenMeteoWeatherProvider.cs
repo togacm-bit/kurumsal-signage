@@ -36,7 +36,7 @@ public sealed class OpenMeteoWeatherProvider : IWeatherProvider
             var baseUri = _options.BaseAddress.AbsoluteUri;
             var separator = _options.BaseAddress.Query.Length == 0 ? '?' : '&';
             var url = FormattableString.Invariant(
-                $"{baseUri}{separator}latitude={_options.Latitude}&longitude={_options.Longitude}&current=temperature_2m,weather_code");
+                $"{baseUri}{separator}latitude={_options.Latitude}&longitude={_options.Longitude}&current=temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m,wind_direction_10m");
 
             using var response = await client.GetAsync(
                 url,
@@ -72,7 +72,12 @@ public sealed class OpenMeteoWeatherProvider : IWeatherProvider
 
             return new WeatherReading(
                 WeatherFormatting.Describe(code),
-                WeatherFormatting.RoundCelsius(temperature));
+                WeatherFormatting.RoundCelsius(temperature),
+                ApparentTemperatureC: ReadOptionalFinite(current, "apparent_temperature"),
+                RelativeHumidityPercent: ReadOptionalFinite(current, "relative_humidity_2m"),
+                WindSpeedKmh: ReadOptionalFinite(current, "wind_speed_10m"),
+                WindDirectionDegrees: ReadOptionalFinite(current, "wind_direction_10m"),
+                PrecipitationMm: ReadOptionalFinite(current, "precipitation"));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -83,5 +88,19 @@ public sealed class OpenMeteoWeatherProvider : IWeatherProvider
             // HTTP hatası, 10 sn zaman aşımı, bozuk JSON, ağ/IO hatası: çekim hatası (spec R-5).
             return null;
         }
+    }
+
+    // İsteğe bağlı detay alanı sayı ve sonlu değilse null kalır; çekim başarısız sayılmaz (0015 R-5).
+    private static double? ReadOptionalFinite(JsonElement current, string propertyName)
+    {
+        if (!current.TryGetProperty(propertyName, out var element)
+            || element.ValueKind != JsonValueKind.Number
+            || !element.TryGetDouble(out var value)
+            || !double.IsFinite(value))
+        {
+            return null;
+        }
+
+        return value;
     }
 }

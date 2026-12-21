@@ -16,12 +16,17 @@ public sealed class SignageSettingsConfiguration : IEntityTypeConfiguration<Sign
         builder.Property(settings => settings.InfoText).HasColumnName("info_text")
             .HasMaxLength(SignageSettings.InfoTextMaxLength)
             .IsRequired();
+        builder.Property(settings => settings.WeatherDetails).HasColumnName("weather_details")
+            .HasMaxLength(SignageSettings.WeatherDetailsMaxLength)
+            .IsRequired()
+            .HasDefaultValue(string.Empty);
 
         builder.HasData(new
         {
             Id = SignageSettings.SingletonId,
             CounterStartDate = (DateOnly?)null,
-            InfoText = string.Empty
+            InfoText = string.Empty,
+            WeatherDetails = string.Empty
         });
     }
 }

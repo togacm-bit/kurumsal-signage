@@ -129,8 +129,17 @@ public static class SignageContentUrls
     public static string File(Guid id) => $"/api/signage/contents/{id}/file";
 }
 
-/// <summary>Ekranda gösterilen hava durumu (kısa Türkçe açıklama + tam sayı °C).</summary>
-public sealed record SignageWeather(string Description, int TemperatureC);
+/// <summary>Ekranda gösterilen hava durumu (kısa Türkçe açıklama + tam sayı °C; spec 0004).</summary>
+public sealed record SignageWeather(
+    string Description,
+    int TemperatureC,
+    IReadOnlyList<SignageWeatherDetail> Details);
+
+/// <summary>Ekranda gösterilen seçili hava durumu detayı satırı (spec 0015 R-4).</summary>
+public sealed record SignageWeatherDetail(string Key, string Label, string Value);
+
+/// <summary>Hava durumu detay ayarı ekranının durumu (spec 0015 R-2, R-7); kanonik sıralı anahtarlar.</summary>
+public sealed record WeatherSettingsState(IReadOnlyList<string> Details);
 
 public sealed record AccidentSummary(
     Guid Id,
@@ -158,6 +167,9 @@ public static class SignageErrors
 
     public static ServiceError InfoTextTooLong() =>
         new("info_text_too_long", $"Bilgi metni en fazla {SignageSettings.InfoTextMaxLength} karakter olabilir.");
+
+    public static ServiceError InvalidWeatherDetail() =>
+        new("weather_invalid_detail", "Geçersiz hava durumu detayı.");
 
     public static ServiceError InvalidContentType() =>
         new("invalid_content_type", "Geçersiz içerik türü.");

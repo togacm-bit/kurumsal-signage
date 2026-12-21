@@ -200,9 +200,27 @@ export function changeUserRole(userId: string, role: Role): Promise<UserSummary>
   });
 }
 
+export type WeatherDetailKey =
+  | 'feels-like'
+  | 'humidity'
+  | 'wind-speed'
+  | 'wind-direction'
+  | 'precipitation';
+
+export interface SignageWeatherDetail {
+  key: WeatherDetailKey;
+  label: string;
+  value: string;
+}
+
 export interface SignageWeather {
   description: string;
   temperatureC: number;
+  details?: SignageWeatherDetail[];
+}
+
+export interface WeatherSettingsState {
+  details: WeatherDetailKey[];
 }
 
 export type SignageContentType = 'Text' | 'Image' | 'Video' | 'Slide' | 'Pdf' | 'WebPage';
@@ -439,6 +457,17 @@ export function updateSignageSettings(input: {
   return apiRequest<SignageSettingsState>('/api/signage/settings', {
     method: 'PUT',
     body: input
+  });
+}
+
+export function getWeatherSettings(): Promise<WeatherSettingsState> {
+  return apiRequest<WeatherSettingsState>('/api/signage/weather/settings');
+}
+
+export function updateWeatherSettings(details: WeatherDetailKey[]): Promise<WeatherSettingsState> {
+  return apiRequest<WeatherSettingsState>('/api/signage/weather/settings', {
+    method: 'PUT',
+    body: { details }
   });
 }
 

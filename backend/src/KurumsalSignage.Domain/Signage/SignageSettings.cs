@@ -7,6 +7,7 @@ namespace KurumsalSignage.Domain.Signage;
 public sealed class SignageSettings
 {
     public const int InfoTextMaxLength = 4000;
+    public const int WeatherDetailsMaxLength = 128;
     public static readonly Guid SingletonId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private SignageSettings()
@@ -18,6 +19,7 @@ public sealed class SignageSettings
         Id = id;
         CounterStartDate = counterStartDate;
         InfoText = infoText;
+        WeatherDetails = string.Empty;
     }
 
     public Guid Id { get; private set; }
@@ -26,6 +28,23 @@ public sealed class SignageSettings
     public DateOnly? CounterStartDate { get; private set; }
 
     public string InfoText { get; private set; } = string.Empty;
+
+    /// <summary>Seçili hava durumu detaylarının virgülle ayrılmış kanonik anahtarları (spec 0015 R-2, R-3).</summary>
+    public string WeatherDetails { get; private set; } = string.Empty;
+
+    /// <summary>Seçili hava durumu detaylarını (doğrulanmış, sabit sıralı) kaydeder.</summary>
+    public void UpdateWeatherDetails(IReadOnlyList<string> normalizedDetails)
+    {
+        var serialized = WeatherDisplayDetails.Serialize(normalizedDetails);
+        if (serialized.Length > WeatherDetailsMaxLength)
+        {
+            throw new ArgumentException(
+                $"Hava durumu detayları en fazla {WeatherDetailsMaxLength} karakter olabilir.",
+                nameof(normalizedDetails));
+        }
+
+        WeatherDetails = serialized;
+    }
 
     public static SignageSettings Create(DateOnly? counterStartDate, string infoText)
     {

@@ -463,6 +463,14 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("info_text");
 
+                    b.Property<string>("WeatherDetails")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasDefaultValue("")
+                        .HasColumnName("weather_details");
+
                     b.HasKey("Id")
                         .HasName("pk_signage_settings");
 
@@ -472,7 +480,8 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000001"),
-                            InfoText = ""
+                            InfoText = "",
+                            WeatherDetails = ""
                         });
                 });
 

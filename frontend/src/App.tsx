@@ -16,7 +16,7 @@ import {
   QuizReportDetailPage,
   QuizReportsPage
 } from './features/quiz';
-import { SafetyCounterAdminPage, SignageAlertAdminPage, SignageContentAdminPage, SignageScreenPage } from './features/signage';
+import { SafetyCounterAdminPage, SignageAlertAdminPage, SignageContentAdminPage, SignageScreenPage, WeatherSettingsPage } from './features/signage';
 import {
   TrainingAdminPage,
   TrainingParticipantPage,
@@ -83,6 +83,16 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Admin', 'SafetySpecialist']}>
                   <SignageAlertAdminPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/signage/weather"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist']}>
+                  <WeatherSettingsPage />
                 </RequireRole>
               </RequireAuth>
             }

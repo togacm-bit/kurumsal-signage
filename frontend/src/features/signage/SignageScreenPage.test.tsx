@@ -1436,6 +1436,73 @@ describe('SignageScreenPage', () => {
     expect(error).not.toHaveTextContent('at ');
   });
 
+  it('refreshes weather details on the next poll', async () => {
+    let weather: Record<string, unknown> = {
+      description: 'Parçalı bulutlu',
+      temperatureC: 13,
+      details: []
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(screenPayload({ weather }))));
+
+    render(<SignageScreenPage />);
+    const widget = await screen.findByRole('group', { name: 'Hava durumu' });
+    expect(widget).toHaveTextContent('Parçalı bulutlu · 13°C');
+    expect(screen.queryByText('Nem: %48')).not.toBeInTheDocument();
+
+    weather = {
+      description: 'Parçalı bulutlu',
+      temperatureC: 13,
+      details: [
+        { key: 'humidity', label: 'Nem', value: '%48' },
+        { key: 'wind-direction', label: 'Rüzgâr yönü', value: 'KB' }
+      ]
+    };
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(await screen.findByText('Nem: %48')).toBeInTheDocument();
+    expect(screen.getByText('Rüzgâr yönü: KB')).toBeInTheDocument();
+  });
+
+  it('renders weather details in landscape and portrait without overflow', async () => {
+    const details = [
+      { key: 'feels-like', label: 'Hissedilen', value: '15°C' },
+      { key: 'humidity', label: 'Nem', value: '%48' },
+      { key: 'wind-speed', label: 'Rüzgâr', value: '12 km/sa' },
+      { key: 'wind-direction', label: 'Rüzgâr yönü', value: 'KB' },
+      { key: 'precipitation', label: 'Yağış', value: '0,5 mm' }
+    ];
+
+    for (const portrait of [false, true]) {
+      stubMatchMedia(portrait);
+      vi.stubGlobal(
+        'fetch',
+        stubScreenFetch(
+          screenPayload({ weather: { description: 'Parçalı bulutlu', temperatureC: 13, details } })
+        )
+      );
+
+      const view = render(<SignageScreenPage />);
+      const widget = await screen.findByRole('group', { name: 'Hava durumu' });
+      expect(widget).toHaveTextContent('Parçalı bulutlu · 13°C');
+      expect(within(widget).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Hissedilen: 15°C',
+        'Nem: %48',
+        'Rüzgâr: 12 km/sa',
+        'Rüzgâr yönü: KB',
+        'Yağış: 0,5 mm'
+      ]);
+      expect(within(widget).getByRole('list')).toHaveStyle({ overflowWrap: 'anywhere' });
+      expect(screen.getByLabelText('Ekran kenar alanı')).toBeInTheDocument();
+      expect(screen.getByRole('main')).toHaveAttribute(
+        'data-orientation',
+        portrait ? 'portrait' : 'landscape'
+      );
+      view.unmount();
+    }
+  });
+
   it('offers no answer controls on live quiz', async () => {
     vi.stubGlobal(
       'fetch',
