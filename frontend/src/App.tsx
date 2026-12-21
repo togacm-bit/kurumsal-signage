@@ -6,6 +6,7 @@ import {
   RequireAuth,
   RequireRole
 } from './features/auth';
+import { AuditLogPage } from './features/audit';
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
@@ -193,6 +194,16 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Admin']}>
                   <UserManagementPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/audit"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin']}>
+                  <AuditLogPage />
                 </RequireRole>
               </RequireAuth>
             }

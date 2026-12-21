@@ -36,6 +36,14 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+const admin = {
+  id: '1',
+  username: 'admin',
+  displayName: 'Sistem Yöneticisi',
+  role: 'Admin',
+  mustChangePassword: false
+};
+
 const viewer = {
   id: '2',
   username: 'viewer',
@@ -99,6 +107,16 @@ function renderRoutes(initialPath: string) {
               <RequireAuth>
                 <RequireRole roles={['Admin']}>
                   <h1>Kullanıcı yönetimi</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/audit"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin']}>
+                  <h1>Denetim Kayıtları</h1>
                 </RequireRole>
               </RequireAuth>
             }
@@ -705,6 +723,34 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/signage/weather');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('audit log route is limited to admin', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(admin);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const adminView = renderRoutes('/admin/audit');
+    expect(await screen.findByRole('heading', { name: 'Denetim Kayıtları' })).toBeInTheDocument();
+    adminView.unmount();
+
+    for (const nonAdmin of [safetySpecialist, viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonAdmin);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/admin/audit');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }
