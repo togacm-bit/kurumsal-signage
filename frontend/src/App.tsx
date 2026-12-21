@@ -7,6 +7,7 @@ import {
   RequireRole
 } from './features/auth';
 import { AuditLogPage } from './features/audit';
+import { ConsentPage, ConsentRecordsPage } from './features/consent';
 import { NoPermissionPage } from './features/errors/NoPermissionPage';
 import { SessionExpiredPage } from './features/errors/SessionExpiredPage';
 import { RoleHomePage } from './features/home/RoleHomePage';
@@ -204,6 +205,26 @@ export function App() {
               <RequireAuth>
                 <RequireRole roles={['Admin']}>
                   <AuditLogPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/consent"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist', 'Participant']}>
+                  <ConsentPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/consent"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin']}>
+                  <ConsentRecordsPage />
                 </RequireRole>
               </RequireAuth>
             }

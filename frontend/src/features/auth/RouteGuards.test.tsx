@@ -122,6 +122,26 @@ function renderRoutes(initialPath: string) {
             }
           />
           <Route
+            path="/consent"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin', 'SafetySpecialist', 'Participant']}>
+                  <h1>Açık Rıza</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/consent"
+            element={
+              <RequireAuth>
+                <RequireRole roles={['Admin']}>
+                  <h1>Rıza Kayıtları</h1>
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
             path="/safety-counter"
             element={
               <RequireAuth>
@@ -751,6 +771,61 @@ describe('route guards', () => {
       );
 
       const denied = renderRoutes('/admin/audit');
+      expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+      denied.unmount();
+    }
+  });
+
+  it('consent route admits personnel and denies viewer', async () => {
+    for (const allowed of [admin, safetySpecialist, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(allowed);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const view = renderRoutes('/consent');
+      expect(await screen.findByRole('heading', { name: 'Açık Rıza' })).toBeInTheDocument();
+      view.unmount();
+    }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(viewer);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    renderRoutes('/consent');
+    expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('consent records route is limited to admin', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse(admin);
+        return jsonResponse(screenPayload);
+      })
+    );
+
+    const adminView = renderRoutes('/admin/consent');
+    expect(await screen.findByRole('heading', { name: 'Rıza Kayıtları' })).toBeInTheDocument();
+    adminView.unmount();
+
+    for (const nonAdmin of [safetySpecialist, viewer, participant]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) return jsonResponse(nonAdmin);
+          return jsonResponse(screenPayload);
+        })
+      );
+
+      const denied = renderRoutes('/admin/consent');
       expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
       denied.unmount();
     }
