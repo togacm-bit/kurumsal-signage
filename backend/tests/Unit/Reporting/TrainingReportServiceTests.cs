@@ -378,6 +378,24 @@ public sealed class TrainingReportServiceTests
             Entries.Add(entry);
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<AuditLogEntry>> ListAsync(
+            string? action,
+            string? entityType,
+            DateTimeOffset? fromUtc,
+            DateTimeOffset? toUtcExclusive,
+            int offset,
+            int limit,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AuditLogEntry>>([]);
+
+        public Task<int> CountAsync(
+            string? action,
+            string? entityType,
+            DateTimeOffset? fromUtc,
+            DateTimeOffset? toUtcExclusive,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(0);
     }
 
     private sealed class FakeWorkbook : ITrainingReportWorkbook
