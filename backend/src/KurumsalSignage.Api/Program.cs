@@ -68,6 +68,7 @@ builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<IdentitySeeder>();
 builder.Services.AddScoped<ISafetyCounterRepository, SafetyCounterRepository>();
+builder.Services.AddScoped<SignageBroadcastService>();
 builder.Services.AddScoped<SafetyCounterService>();
 builder.Services.AddSingleton(provider =>
 {

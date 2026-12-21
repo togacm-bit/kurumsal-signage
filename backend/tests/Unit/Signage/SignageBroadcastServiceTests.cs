@@ -1,0 +1,228 @@
+using KurumsalSignage.Application.Quiz.Abstractions;
+using KurumsalSignage.Application.Signage;
+using KurumsalSignage.Application.Training.Abstractions;
+using KurumsalSignage.Domain.Quiz;
+using KurumsalSignage.Domain.Training;
+
+namespace KurumsalSignage.UnitTests.Signage;
+
+public sealed class SignageBroadcastServiceTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+
+    private static QuizLiveQuestionSnapshot Snapshot(string text, int durationSeconds = 20, int correctIndex = 1) =>
+        new(Guid.CreateVersion7(), text, ["Birinci", "İkinci", "Üçüncü"], correctIndex, durationSeconds);
+
+    [Fact]
+    public async Task GetCurrentAsync_OpenQuiz_ExposesQuestionWithoutCorrectAnswer()
+    {
+        var clock = new FixedClock(Now.AddSeconds(5));
+        var session = QuizLiveSession.Start([Snapshot("İlk soru", 20), Snapshot("İkinci soru", 30)], Now);
+        var quiz = new FakeQuizRepository { Active = session };
+        var training = new FakeTrainingRepository();
+        var service = new SignageBroadcastService(training, quiz, clock);
+
+        var result = await service.GetCurrentAsync(CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result!.Training);
+        Assert.NotNull(result.Quiz);
+        var question = result.Quiz!.CurrentQuestion;
+        Assert.NotNull(question);
+        Assert.Equal(session.Id, result.Quiz.SessionId);
+        Assert.Equal(1, question!.Order);
+        Assert.Equal(2, question.TotalQuestions);
+        Assert.Equal("İlk soru", question.Text);
+        Assert.Equal(["Birinci", "İkinci", "Üçüncü"], question.Options);
+        Assert.True(question.IsOpen);
+        Assert.Equal(15, question.RemainingSeconds);
+        Assert.Null(question.CorrectAnswer);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_ClosedQuiz_ExposesCorrectAnswerAndZeroRemaining()
+    {
+        var clock = new FixedClock(Now.AddSeconds(21));
+        var session = QuizLiveSession.Start([Snapshot("İlk soru", 20, correctIndex: 1)], Now);
+        var quiz = new FakeQuizRepository { Active = session };
+        var service = new SignageBroadcastService(new FakeTrainingRepository(), quiz, clock);
+
+        // Süre dolmuş ama açıkça kapatılmamış: okuma anında kapalı kabul edilir (0011).
+        var expired = await service.GetCurrentAsync(CancellationToken.None);
+
+        var expiredQuestion = expired!.Quiz!.CurrentQuestion!;
+        Assert.False(expiredQuestion.IsOpen);
+        Assert.Equal(0, expiredQuestion.RemainingSeconds);
+        Assert.Equal("B", expiredQuestion.CorrectAnswer);
+
+        // Erken kapatma da aynı kuralı uygular.
+        clock.Set(Now.AddSeconds(4));
+        session.CloseQuestion(Now.AddSeconds(4));
+        var closed = await service.GetCurrentAsync(CancellationToken.None);
+
+        var closedQuestion = closed!.Quiz!.CurrentQuestion!;
+        Assert.False(closedQuestion.IsOpen);
+        Assert.Equal(0, closedQuestion.RemainingSeconds);
+        Assert.Equal("B", closedQuestion.CorrectAnswer);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_ActiveTraining_UsesCatalogOrderAndOmitsEmptyDescription()
+    {
+        var clock = new FixedClock(Now);
+        var session = TrainingSession.Start(
+            "Yangın güvenliği",
+            null,
+            ["ppe", "fire-extinguisher"],
+            Now.AddMinutes(-5));
+        var training = new FakeTrainingRepository { Active = session };
+        var service = new SignageBroadcastService(training, new FakeQuizRepository(), clock);
+
+        var result = await service.GetCurrentAsync(CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result!.Quiz);
+        var view = result.Training;
+        Assert.NotNull(view);
+        Assert.Equal(session.Id, view!.Id);
+        Assert.Equal("Yangın güvenliği", view.Title);
+        Assert.Null(view.Description);
+        Assert.Equal(["Yangın söndürücü", "Kişisel koruyucu donanım (KKD)"], view.EquipmentNames);
+        Assert.Equal(Now.AddMinutes(-5), view.StartedAtUtc);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_NoActiveBroadcast_ReturnsNull()
+    {
+        var service = new SignageBroadcastService(
+            new FakeTrainingRepository(),
+            new FakeQuizRepository(),
+            new FixedClock(Now));
+
+        var result = await service.GetCurrentAsync(CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_IsReadOnly_NoWrites()
+    {
+        var clock = new FixedClock(Now);
+        var session = QuizLiveSession.Start([Snapshot("İlk soru")], Now);
+        var quiz = new FakeQuizRepository { Active = session };
+        var training = new FakeTrainingRepository
+        {
+            Active = TrainingSession.Start("Konu", "Açıklama", ["forklift"], Now)
+        };
+        var service = new SignageBroadcastService(training, quiz, clock);
+
+        var result = await service.GetCurrentAsync(CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(0, quiz.WriteCalls);
+        Assert.Equal(0, training.WriteCalls);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        private DateTimeOffset _now;
+
+        public FixedClock(DateTimeOffset now) => _now = now;
+
+        public void Set(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
+
+    private sealed class FakeQuizRepository : IQuizLiveSessionRepository
+    {
+        public QuizLiveSession? Active { get; init; }
+
+        public int WriteCalls { get; private set; }
+
+        public Task<QuizLiveSession?> FindActiveAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(Active is { IsActive: true } ? Active : null);
+
+        public Task<QuizLiveSession?> FindLastEndedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<QuizLiveSession?>(null);
+
+        public Task<QuizLiveSession?> FindLastEndedForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<QuizLiveSession?>(null);
+
+        public Task<QuizLiveParticipation?> FindParticipationAsync(
+            Guid sessionId,
+            Guid userId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<QuizLiveParticipation?>(null);
+
+        public Task<IReadOnlyList<QuizLiveParticipation>> ListParticipationsAsync(
+            Guid sessionId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<QuizLiveParticipation>>([]);
+
+        public Task<IReadOnlyList<QuizLiveAnswer>> ListAnswersAsync(
+            Guid sessionId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<QuizLiveAnswer>>([]);
+
+        public Task<QuizLiveAnswer?> FindAnswerAsync(
+            Guid questionId,
+            Guid userId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<QuizLiveAnswer?>(null);
+
+        public void AddSession(QuizLiveSession session) => WriteCalls += 1;
+
+        public void AddParticipation(QuizLiveParticipation participation) => WriteCalls += 1;
+
+        public void AddAnswer(QuizLiveAnswer answer) => WriteCalls += 1;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            WriteCalls += 1;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeTrainingRepository : ITrainingSessionRepository
+    {
+        public TrainingSession? Active { get; init; }
+
+        public int WriteCalls { get; private set; }
+
+        public Task<TrainingSession?> FindActiveAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(Active is { IsActive: true } ? Active : null);
+
+        public Task<TrainingSession?> FindLastEndedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<TrainingSession?>(null);
+
+        public Task<TrainingSession?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult<TrainingSession?>(null);
+
+        public Task<IReadOnlyList<TrainingParticipation>> ListParticipationsAsync(
+            Guid sessionId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TrainingParticipation>>([]);
+
+        public Task<TrainingParticipation?> FindParticipationAsync(
+            Guid sessionId,
+            Guid userId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<TrainingParticipation?>(null);
+
+        public Task<(TrainingSession Session, TrainingParticipation Participation)?> FindLastEndedForUserAsync(
+            Guid userId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<(TrainingSession, TrainingParticipation)?>(null);
+
+        public void AddSession(TrainingSession session) => WriteCalls += 1;
+
+        public void AddParticipation(TrainingParticipation participation) => WriteCalls += 1;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            WriteCalls += 1;
+            return Task.CompletedTask;
+        }
+    }
+}

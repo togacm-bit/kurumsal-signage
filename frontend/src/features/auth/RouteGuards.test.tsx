@@ -15,6 +15,13 @@ vi.mock('../../shared/api/alertHub', () => ({
   }))
 }));
 
+vi.mock('../../shared/api/quizLiveHub', () => ({
+  createQuizLiveConnection: vi.fn(() => ({
+    start: vi.fn(async () => {}),
+    stop: vi.fn(async () => {})
+  }))
+}));
+
 vi.mock('../../shared/api/trainingHub', () => ({
   createTrainingConnection: vi.fn(() => ({
     start: vi.fn(async () => {}),
