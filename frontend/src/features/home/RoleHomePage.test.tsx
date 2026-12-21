@@ -165,4 +165,52 @@ describe('RoleHomePage', () => {
     expect(screen.queryByRole('link', { name: 'Sınav Raporları' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Eğitim Raporları' })).not.toBeInTheDocument();
   });
+
+  it('shows weather settings link to managers only', async () => {
+    const roles = [
+      { role: 'Admin', username: 'admin', displayName: 'Sistem Yöneticisi', visible: true },
+      { role: 'SafetySpecialist', username: 'isg', displayName: 'İSG Sorumlusu', visible: true },
+      { role: 'Viewer', username: 'viewer', displayName: 'Ekran', visible: false },
+      { role: 'Participant', username: 'katilimci', displayName: 'Katılımcı', visible: false }
+    ];
+
+    for (const entry of roles) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/api/auth/me')) {
+            return jsonResponse({
+              id: '1',
+              username: entry.username,
+              displayName: entry.displayName,
+              role: entry.role,
+              mustChangePassword: false
+            });
+          }
+          return jsonResponse({ status: 'healthy', timestampUtc: '2026-12-14T10:00:00Z' });
+        })
+      );
+
+      const view = render(
+        <MemoryRouter>
+          <AuthProvider>
+            <RoleHomePage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+      if (entry.visible) {
+        expect(screen.getByRole('link', { name: 'Hava durumu ayarları' })).toHaveAttribute(
+          'href',
+          '/signage/weather'
+        );
+      } else {
+        expect(
+          screen.queryByRole('link', { name: 'Hava durumu ayarları' })
+        ).not.toBeInTheDocument();
+      }
+      view.unmount();
+    }
+  });
 });
