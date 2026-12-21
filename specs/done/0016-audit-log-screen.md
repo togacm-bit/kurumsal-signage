@@ -1,6 +1,6 @@
 # Spec 0016 — audit-log-screen
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
 - Self-critique: done
@@ -36,31 +36,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Denetim kaydı ekranına ve okuma ucuna yalnız `Yönetici` erişir; rol ana sayfasında "Denetim Kayıtları" bağlantısı yalnız `Yönetici`'ye görünür; `İSG Sorumlusu`, `Görüntüleyici`, `Katılımcı` 403 ve doğrudan bağlantıda "Yetkiniz yok", anonim istekler 401 alır.
-- [ ] AC-2 — Kayıtlar en yeniden eskiye (zaman azalan, eşitlikte kayıt kimliği azalan) ve sayfa başına 50 kayıt döner/gösterilir; yanıt toplam kayıt sayısını içerir; ekranda aralık ve toplam (ör. `1–50 / 123`) doğru gösterilir ve ileri/geri sayfalama çalışır.
-- [ ] AC-3 — Her kayıt satırında `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanı, aktörün kullanıcı adı ve görünen adı (kullanıcı bulunamazsa yalnız kimlik), işlem Türkçe etiketi ve ham kodu, hedef türü Türkçe etiketi ve hedef kimliği görünür; bilinmeyen işlem veya hedef türü kodu ham koduyla gösterilir; kayıtta olmayan türetilmiş kişisel içerik gösterilmez.
-- [ ] AC-4 — İşlem türü, hedef türü ve tarih aralığı filtreleri birlikte (VE ile) uygulanır; tarih sınırları `Europe/Istanbul` takvim gününe göre başlangıç 00:00 dahil, bitiş günü sonu dahildir; filtre uygulanınca sayfa 1'e dönülür; filtreler ve sayfa adreste korunur ve sayfa yenileme veya doğrudan bağlantı aynı görünümü sunucudan yeniden yükler.
-- [ ] AC-5 — Geçersiz filtre/sayfa isteği (bilinmeyen işlem veya hedef türü, geçersiz tarih, başlangıç > bitiş, sayı olmayan veya 1'den küçük sayfa, bozuk sorgu) Türkçe 400 ProblemDetails döner ve teknik ayrıntı sızdırmaz; geçerli ama aralık dışı sayfa boş kayıt listesi ve doğru toplamla döner.
-- [ ] AC-6 — Boş ve hata durumları: hiç kayıt yoksa "Henüz denetim kaydı yok.", filtreye uyan kayıt yoksa "Filtreye uyan kayıt yok.", aralık dışı sayfada "Bu sayfada kayıt yok."; yükleme `status` ile "Yükleniyor...", sunucu/ağ hatası Türkçe `alert` ile gösterilir ve teknik ayrıntı sızmaz.
-- [ ] AC-7 — Ekran ve API salt-okunurdur: güncelleme/silme ucu yoktur; görüntüleme ve filtreleme `audit_logs`'a yeni kayıt yazmaz ve hiçbir veriyi değiştirmez; append-only trigger davranışı ve mevcut rapor log yazımı değişmez; ekranda dışa aktarma/indirme kontrolü yoktur.
-- [ ] AC-8 — Aktör eşlemesi: kaydın aktör kullanıcısı güncel kullanıcı tablosunda bulunuyorsa kullanıcı adı ve görünen adı gösterilir; kayıt pasifleştirilmiş kullanıcıyı da gösterir; kullanıcı kaydı bulunamazsa yalnız kullanıcı kimliği gösterilir ve sayfa hata vermez.
-- [ ] AC-9 — Filtre formu alanları etiketli ve klavyeyle kullanılabilirdir; tablo başlık hücreleriyle (`th`) yapılandırılır; başarı/hata/boş durumlar `status`/`alert` ile duyurulur; uzun aktör/işlem/hedef kimliği metinleri taşmadan sarılır ve 390 px genişlikte yatay sayfa taşması olmaz.
-- [ ] AC-10 — API yanıtı yalnız denetim kaydı alanlarını (kimlik, aktör kimliği ve eşlenen kullanıcı adı/görünen adı, işlem, hedef türü, hedef kimliği, UTC zaman) ve sayfalama bilgisini (sayfa, toplam) içerir; başka kişisel içerik döndürmez.
+- [x] AC-1 — Denetim kaydı ekranına ve okuma ucuna yalnız `Yönetici` erişir; rol ana sayfasında "Denetim Kayıtları" bağlantısı yalnız `Yönetici`'ye görünür; `İSG Sorumlusu`, `Görüntüleyici`, `Katılımcı` 403 ve doğrudan bağlantıda "Yetkiniz yok", anonim istekler 401 alır.
+- [x] AC-2 — Kayıtlar en yeniden eskiye (zaman azalan, eşitlikte kayıt kimliği azalan) ve sayfa başına 50 kayıt döner/gösterilir; yanıt toplam kayıt sayısını içerir; ekranda aralık ve toplam (ör. `1–50 / 123`) doğru gösterilir ve ileri/geri sayfalama çalışır.
+- [x] AC-3 — Her kayıt satırında `Europe/Istanbul` `dd.MM.yyyy HH:mm` zamanı, aktörün kullanıcı adı ve görünen adı (kullanıcı bulunamazsa yalnız kimlik), işlem Türkçe etiketi ve ham kodu, hedef türü Türkçe etiketi ve hedef kimliği görünür; bilinmeyen işlem veya hedef türü kodu ham koduyla gösterilir; kayıtta olmayan türetilmiş kişisel içerik gösterilmez.
+- [x] AC-4 — İşlem türü, hedef türü ve tarih aralığı filtreleri birlikte (VE ile) uygulanır; tarih sınırları `Europe/Istanbul` takvim gününe göre başlangıç 00:00 dahil, bitiş günü sonu dahildir; filtre uygulanınca sayfa 1'e dönülür; filtreler ve sayfa adreste korunur ve sayfa yenileme veya doğrudan bağlantı aynı görünümü sunucudan yeniden yükler.
+- [x] AC-5 — Geçersiz filtre/sayfa isteği (bilinmeyen işlem veya hedef türü, geçersiz tarih, başlangıç > bitiş, sayı olmayan veya 1'den küçük sayfa, bozuk sorgu) Türkçe 400 ProblemDetails döner ve teknik ayrıntı sızdırmaz; geçerli ama aralık dışı sayfa boş kayıt listesi ve doğru toplamla döner.
+- [x] AC-6 — Boş ve hata durumları: hiç kayıt yoksa "Henüz denetim kaydı yok.", filtreye uyan kayıt yoksa "Filtreye uyan kayıt yok.", aralık dışı sayfada "Bu sayfada kayıt yok."; yükleme `status` ile "Yükleniyor...", sunucu/ağ hatası Türkçe `alert` ile gösterilir ve teknik ayrıntı sızmaz.
+- [x] AC-7 — Ekran ve API salt-okunurdur: güncelleme/silme ucu yoktur; görüntüleme ve filtreleme `audit_logs`'a yeni kayıt yazmaz ve hiçbir veriyi değiştirmez; append-only trigger davranışı ve mevcut rapor log yazımı değişmez; ekranda dışa aktarma/indirme kontrolü yoktur.
+- [x] AC-8 — Aktör eşlemesi: kaydın aktör kullanıcısı güncel kullanıcı tablosunda bulunuyorsa kullanıcı adı ve görünen adı gösterilir; kayıt pasifleştirilmiş kullanıcıyı da gösterir; kullanıcı kaydı bulunamazsa yalnız kullanıcı kimliği gösterilir ve sayfa hata vermez.
+- [x] AC-9 — Filtre formu alanları etiketli ve klavyeyle kullanılabilirdir; tablo başlık hücreleriyle (`th`) yapılandırılır; başarı/hata/boş durumlar `status`/`alert` ile duyurulur; uzun aktör/işlem/hedef kimliği metinleri taşmadan sarılır ve 390 px genişlikte yatay sayfa taşması olmaz.
+- [x] AC-10 — API yanıtı yalnız denetim kaydı alanlarını (kimlik, aktör kimliği ve eşlenen kullanıcı adı/görünen adı, işlem, hedef türü, hedef kimliği, UTC zaman) ve sayfalama bilgisini (sayfa, toplam) içerir; başka kişisel içerik döndürmez.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 5 / 1 (Review 1 tur + VERIFY 1 tur; real yok; defer: B-27) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
