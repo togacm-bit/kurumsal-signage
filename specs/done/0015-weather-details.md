@@ -1,6 +1,6 @@
 # Spec 0015 — weather-details
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
 - Self-critique: done
@@ -39,31 +39,31 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Temel görünüm korunur: geçerli veri varken widget kısa Türkçe açıklama ve tam sayı sıcaklığı (°C) gösterir; hiçbir detay seçili değilken yalnız bu görünür; veri yok/bayat/yapılandırma yokken widget gizli kalır ve yer kaplamaz.
-- [ ] AC-2 — `Yönetici` veya `İSG Sorumlusu` beş detayı (Hissedilen sıcaklık, Nem, Rüzgâr hızı, Rüzgâr yönü, Yağış) bağımsız olarak seçip kaydedebilir; seçim kalıcıdır ve sunucu yeniden başlatmasından sonra korunur.
-- [ ] AC-3 — Ekran seçilen detayları sabit sırayla (Hissedilen → Nem → Rüzgâr hızı → Rüzgâr yönü → Yağış) ve etiketli biçimde gösterir (`Hissedilen: 15°C`, `Nem: %48`, `Rüzgâr: 12 km/sa`, `Rüzgâr yönü: KB`, `Yağış: 0,5 mm`); yuvarlama ve 8 yönlü pusula kuralları uygulanır (tam sayı; yağış bir ondalık virgülle; derece en yakın 45° sektörü, 22,5° sınırı yukarı); seçilmeyen detay görünmez.
-- [ ] AC-4 — Kaydedilen seçim sonraki ekran yanıtlarına hemen yansır; açık ekran en geç 60 saniyelik yenileme döngüsünde güncel görünümü alır ve elle yenileme gerektirmez.
-- [ ] AC-5 — Seçili bir detayın sağlayıcı verisi yok/geçersizse yalnız o detay gizlenir, temel açıklama/sıcaklık ve diğer geçerli seçili detaylar gösterilir ve çekim başarısız sayılmaz; temel alanlardan biri eksik/geçersizse mevcut kural (son başarılı önbellek korunur, sonraki periyotta yeniden denenir) sürer.
-- [ ] AC-6 — Bilinmeyen detay adı Türkçe 400 ile reddedilir ve hiçbir değişiklik kaydedilmez; yinelenen detay adları tekilleştirilir; boş liste geçerlidir ve detaysız görünümü seçer.
-- [ ] AC-7 — Ayar okuma/kaydetme yalnız `Yönetici` ve `İSG Sorumlusu` içindir; `Görüntüleyici`/`Katılımcı` 403, anonim istekler 401 alır; kaydetme CSRF korumalıdır; hata yanıtları Türkçe ve teknik ayrıntı sızdırmaz.
-- [ ] AC-8 — Ayar ekranına rol ana sayfasındaki "Hava durumu ayarları" bağlantısıyla ulaşılır; beş etiketli onay kutusu kayıtlı seçimi gösterir; kaydetme başarısında Türkçe geri bildirim (`status`), hatada Türkçe mesaj (`alert`) gösterilir ve kullanıcının seçimi korunur; yükleme/yükleme hatası/yetkisiz ("Yetkiniz yok") durumları gösterilir.
-- [ ] AC-9 — Ayar ekranı klavyeyle kullanılabilir ve onay kutuları etiketlidir; signage widget'ı seçili detaylarla birlikte yatay ve dikey yerleşimde kenar alanda okunabilir kalır; dar ekranda yatay taşma oluşmaz.
-- [ ] AC-10 — Seçilen detaylar tüm kimlik doğrulanmış rollerin ekran yanıtında yer alır; `Görüntüleyici` istemcisi dış hava durumu servisine istek göndermez; ayar işlemleri oturum/sınav/eğitim/içerik verisini değiştirmez, yeni dış çağrı yapılmaz ve `AuditLog`/`ConsentLog` yazılmaz.
+- [x] AC-1 — Temel görünüm korunur: geçerli veri varken widget kısa Türkçe açıklama ve tam sayı sıcaklığı (°C) gösterir; hiçbir detay seçili değilken yalnız bu görünür; veri yok/bayat/yapılandırma yokken widget gizli kalır ve yer kaplamaz.
+- [x] AC-2 — `Yönetici` veya `İSG Sorumlusu` beş detayı (Hissedilen sıcaklık, Nem, Rüzgâr hızı, Rüzgâr yönü, Yağış) bağımsız olarak seçip kaydedebilir; seçim kalıcıdır ve sunucu yeniden başlatmasından sonra korunur.
+- [x] AC-3 — Ekran seçilen detayları sabit sırayla (Hissedilen → Nem → Rüzgâr hızı → Rüzgâr yönü → Yağış) ve etiketli biçimde gösterir (`Hissedilen: 15°C`, `Nem: %48`, `Rüzgâr: 12 km/sa`, `Rüzgâr yönü: KB`, `Yağış: 0,5 mm`); yuvarlama ve 8 yönlü pusula kuralları uygulanır (tam sayı; yağış bir ondalık virgülle; derece en yakın 45° sektörü, 22,5° sınırı yukarı); seçilmeyen detay görünmez.
+- [x] AC-4 — Kaydedilen seçim sonraki ekran yanıtlarına hemen yansır; açık ekran en geç 60 saniyelik yenileme döngüsünde güncel görünümü alır ve elle yenileme gerektirmez.
+- [x] AC-5 — Seçili bir detayın sağlayıcı verisi yok/geçersizse yalnız o detay gizlenir, temel açıklama/sıcaklık ve diğer geçerli seçili detaylar gösterilir ve çekim başarısız sayılmaz; temel alanlardan biri eksik/geçersizse mevcut kural (son başarılı önbellek korunur, sonraki periyotta yeniden denenir) sürer.
+- [x] AC-6 — Bilinmeyen detay adı Türkçe 400 ile reddedilir ve hiçbir değişiklik kaydedilmez; yinelenen detay adları tekilleştirilir; boş liste geçerlidir ve detaysız görünümü seçer.
+- [x] AC-7 — Ayar okuma/kaydetme yalnız `Yönetici` ve `İSG Sorumlusu` içindir; `Görüntüleyici`/`Katılımcı` 403, anonim istekler 401 alır; kaydetme CSRF korumalıdır; hata yanıtları Türkçe ve teknik ayrıntı sızdırmaz.
+- [x] AC-8 — Ayar ekranına rol ana sayfasındaki "Hava durumu ayarları" bağlantısıyla ulaşılır; beş etiketli onay kutusu kayıtlı seçimi gösterir; kaydetme başarısında Türkçe geri bildirim (`status`), hatada Türkçe mesaj (`alert`) gösterilir ve kullanıcının seçimi korunur; yükleme/yükleme hatası/yetkisiz ("Yetkiniz yok") durumları gösterilir.
+- [x] AC-9 — Ayar ekranı klavyeyle kullanılabilir ve onay kutuları etiketlidir; signage widget'ı seçili detaylarla birlikte yatay ve dikey yerleşimde kenar alanda okunabilir kalır; dar ekranda yatay taşma oluşmaz.
+- [x] AC-10 — Seçilen detaylar tüm kimlik doğrulanmış rollerin ekran yanıtında yer alır; `Görüntüleyici` istemcisi dış hava durumu servisine istek göndermez; ayar işlemleri oturum/sınav/eğitim/içerik verisini değiştirmez, yeni dış çağrı yapılmaz ve `AuditLog`/`ConsentLog` yazılmaz.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (`fix-1` — 488469f, docs-only plan map düzeltmesi) |
+| Review findings: real / noise / deferred | 1 / 5 / 2 (Review 1 tur + VERIFY 1 tur; real: L-1 plan map ölü test adı; defer: B-25, B-26) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
