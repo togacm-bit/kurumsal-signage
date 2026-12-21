@@ -63,6 +63,50 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Audit.ConsentLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConsentType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("consent_type");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("event");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("TextVersion")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("text_version");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consent_logs");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("ix_consent_logs_occurred_at_utc");
+
+                    b.HasIndex("UserId", "ConsentType", "OccurredAtUtc")
+                        .HasDatabaseName("ix_consent_logs_user_type_time");
+
+                    b.ToTable("consent_logs", (string)null);
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Identity.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -573,6 +617,16 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_audit_logs_users");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Audit.ConsentLogEntry", b =>
+                {
+                    b.HasOne("KurumsalSignage.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consent_logs_users");
                 });
 
             modelBuilder.Entity("KurumsalSignage.Domain.Identity.UserSession", b =>

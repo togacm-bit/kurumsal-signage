@@ -40,6 +40,8 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
 
+    public DbSet<ConsentLogEntry> ConsentLogEntries => Set<ConsentLogEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
@@ -55,5 +57,6 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new QuizLiveParticipationConfiguration());
         modelBuilder.ApplyConfiguration(new QuizLiveAnswerConfiguration());
         modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
+        modelBuilder.ApplyConfiguration(new ConsentLogConfiguration());
     }
 }
