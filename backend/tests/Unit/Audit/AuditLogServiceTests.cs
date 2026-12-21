@@ -42,7 +42,8 @@ public sealed class AuditLogServiceTests
         var admin = NewUser("admin", "Sistem Yöneticisi", UserRole.Admin);
         var (service, audit, _) = Create(admin);
         var unknown = Entry(Guid.NewGuid(), "custom_action", "CustomEntity");
-        var known = Entry(admin.Id, AuditLogEntry.QuizReportView, AuditLogEntry.QuizReportEntityType);
+        // Bilinen kayıt daha yeni: sıralama zaman azalan olduğundan Guid sırasından bağımsızdır.
+        var known = Entry(admin.Id, AuditLogEntry.QuizReportView, AuditLogEntry.QuizReportEntityType, Now.AddMinutes(1));
         audit.Entries.Add(unknown);
         audit.Entries.Add(known);
 
