@@ -1,6 +1,6 @@
 # Spec 0014 — signage-live-broadcast
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done
@@ -35,30 +35,30 @@ Fabrikadaki dinlenme odası ekranlarını (`Görüntüleyici` cihazları) izleye
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Aktif canlı sınavda açık soru varken signage ekranının orta alanında "Canlı Sınav" başlığı, `Soru X / Y` sırası, soru metni, tüm dolu seçenekler harf etiketiyle ve saniye cinsinden kalan süre görünür; açık soruda doğru cevap gösterilmez; ekran cevap veya mutasyon gönderebilecek bir etkileşim sunmaz.
-- [ ] AC-2 — Kalan süre saniye başına azalır; süre 0 olduğunda veya eğitmen soruyu kapatınca soru kapalı görünür (kalan süre kaldırılır, doğru cevap "Doğru cevap" metin işaretiyle ve renkten bağımsız biçimsel farkla belirtilir); sonraki soru açılınca yeni soru gösterilir; sınav bitince canlı sınav görünümü kalkar.
-- [ ] AC-3 — Aktif canlı eğitim varken ve görünür öncelikte sınav yokken orta alan "Canlı Eğitim" başlığı, konu, doluysa açıklama (boşsa satır yok), ekipmanların katalog sırasıyla virgülle ayrılmış adları ve `Europe/Istanbul` `dd.MM.yyyy HH:mm` başlangıç zamanını gösterir; katılımcı adı/sayısı/listesi/süresi görünmez; oturum bitince görünüm kalkar.
-- [ ] AC-4 — Görünürlük önceliği: anlık uyarı görünürken ekran yalnız uyarıyı gösterir; uyarı kalkınca aktif canlı yayın veya normal içerik geri gelir; aynı anda aktif sınav ve aktif eğitim varsa sınav görünür, sınav bitince eğitim görünür.
-- [ ] AC-5 — Canlı yayın veya anlık uyarı görünürken içerik döngüsü duraklar; ikisi de yokken ekran kaldığı içerikten kalan süresiyle devam eder; yayın yokken mevcut signage davranışı (0003/0004/0006/0007) değişmez.
-- [ ] AC-6 — Eğitim/sınav başlama, soru açma/kapama, sonraki soru, bitirme ve uyarı değişimleri elle yenileme olmadan birkaç saniye içinde ekrana yansır; sayfa yenileme veya doğrudan bağlantı güncel durumu sunucudan yükler; yayın kanalı kopukken ekran hata göstermeden çalışmaya devam eder ve durum en geç 60 saniyelik ekran yenilemesiyle tazelenir.
-- [ ] AC-7 — Canlı yayın sırasında kenar alan (Kazasız Gün Sayacı, saat, hava durumu) ve yatay/dikey yerleşim değişmeden kalır; uzun soru/seçenek/konu/açıklama/ekipman metinleri taşmadan sarılır; 390 px genişlikte yatay sayfa taşması olmaz.
-- [ ] AC-8 — Erişilebilirlik ve hata durumları: canlı yayın bölgesi başlıkla işaretlidir, doğru cevap yalnız renkle değil "Doğru cevap" metniyle belirtilir, kalan süre ve soru sırası metin olarak okunur; yükleme/hata/yetkisiz durumları mevcut Türkçe signage davranışıyla gösterilir, teknik ayrıntı sızmaz.
-- [ ] AC-9 — Salt-okunurluk ve veri: yayın görünümü katılımcı adı, sayısı, cevabı/dağılımı veya başka kişisel veri göstermez; yayın işlemleri eğitim/sınav/içerik verisini değiştirmez ve `AuditLog`/`ConsentLog` kaydı yazmaz; `Görüntüleyici` signage'dan soru yanıtı veya mutasyon gönderemez; anonim istekler 401 ile reddedilir.
+- [x] AC-1 — Aktif canlı sınavda açık soru varken signage ekranının orta alanında "Canlı Sınav" başlığı, `Soru X / Y` sırası, soru metni, tüm dolu seçenekler harf etiketiyle ve saniye cinsinden kalan süre görünür; açık soruda doğru cevap gösterilmez; ekran cevap veya mutasyon gönderebilecek bir etkileşim sunmaz.
+- [x] AC-2 — Kalan süre saniye başına azalır; süre 0 olduğunda veya eğitmen soruyu kapatınca soru kapalı görünür (kalan süre kaldırılır, doğru cevap "Doğru cevap" metin işaretiyle ve renkten bağımsız biçimsel farkla belirtilir); sonraki soru açılınca yeni soru gösterilir; sınav bitince canlı sınav görünümü kalkar.
+- [x] AC-3 — Aktif canlı eğitim varken ve görünür öncelikte sınav yokken orta alan "Canlı Eğitim" başlığı, konu, doluysa açıklama (boşsa satır yok), ekipmanların katalog sırasıyla virgülle ayrılmış adları ve `Europe/Istanbul` `dd.MM.yyyy HH:mm` başlangıç zamanını gösterir; katılımcı adı/sayısı/listesi/süresi görünmez; oturum bitince görünüm kalkar.
+- [x] AC-4 — Görünürlük önceliği: anlık uyarı görünürken ekran yalnız uyarıyı gösterir; uyarı kalkınca aktif canlı yayın veya normal içerik geri gelir; aynı anda aktif sınav ve aktif eğitim varsa sınav görünür, sınav bitince eğitim görünür.
+- [x] AC-5 — Canlı yayın veya anlık uyarı görünürken içerik döngüsü duraklar; ikisi de yokken ekran kaldığı içerikten kalan süresiyle devam eder; yayın yokken mevcut signage davranışı (0003/0004/0006/0007) değişmez.
+- [x] AC-6 — Eğitim/sınav başlama, soru açma/kapama, sonraki soru, bitirme ve uyarı değişimleri elle yenileme olmadan birkaç saniye içinde ekrana yansır; sayfa yenileme veya doğrudan bağlantı güncel durumu sunucudan yükler; yayın kanalı kopukken ekran hata göstermeden çalışmaya devam eder ve durum en geç 60 saniyelik ekran yenilemesiyle tazelenir.
+- [x] AC-7 — Canlı yayın sırasında kenar alan (Kazasız Gün Sayacı, saat, hava durumu) ve yatay/dikey yerleşim değişmeden kalır; uzun soru/seçenek/konu/açıklama/ekipman metinleri taşmadan sarılır; 390 px genişlikte yatay sayfa taşması olmaz.
+- [x] AC-8 — Erişilebilirlik ve hata durumları: canlı yayın bölgesi başlıkla işaretlidir, doğru cevap yalnız renkle değil "Doğru cevap" metniyle belirtilir, kalan süre ve soru sırası metin olarak okunur; yükleme/hata/yetkisiz durumları mevcut Türkçe signage davranışıyla gösterilir, teknik ayrıntı sızmaz.
+- [x] AC-9 — Salt-okunurluk ve veri: yayın görünümü katılımcı adı, sayısı, cevabı/dağılımı veya başka kişisel veri göstermez; yayın işlemleri eğitim/sınav/içerik verisini değiştirmez ve `AuditLog`/`ConsentLog` kaydı yazmaz; `Görüntüleyici` signage'dan soru yanıtı veya mutasyon gönderemez; anonim istekler 401 ile reddedilir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 (`fix-1` — eea7e0d) |
+| Review findings: real / noise / deferred | 1 / 3 / 2 (Review 1 tur + VERIFY 1 tur; real: L-1 sr-only etiket; defer: B-23, B-24) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
