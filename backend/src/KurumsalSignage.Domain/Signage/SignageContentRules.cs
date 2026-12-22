@@ -76,6 +76,18 @@ public static class SignageContentRules
     public const string WebMMime = "video/webm";
     public const string PdfMime = "application/pdf";
 
+    /// <summary>Doğrulanmış MIME türünden depolama dosya uzantısı (kopyalama dahil tüm çağıranlar kullanır).</summary>
+    public static string ExtensionForMime(string mime) => mime switch
+    {
+        JpegMime => ".jpg",
+        PngMime => ".png",
+        WebPMime => ".webp",
+        Mp4Mime => ".mp4",
+        WebMMime => ".webm",
+        PdfMime => ".pdf",
+        _ => ".bin"
+    };
+
     /// <summary>İmza kontrolü için gereken en uzun önek (WebP: 12 bayt).</summary>
     public const int SignaturePrefixLength = 12;
 
