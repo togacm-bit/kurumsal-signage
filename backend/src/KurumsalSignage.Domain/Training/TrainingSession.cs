@@ -1,15 +1,19 @@
+using KurumsalSignage.Domain.Signage;
+
 namespace KurumsalSignage.Domain.Training;
 
 /// <summary>
-/// Canlı eğitim oturumu (spec 0009 R-1, R-2, R-5, R-6). Aynı anda en fazla bir aktif oturum
-/// bulunur; kalıcılık katmanı bunu koşullu benzersiz indeksle garanti eder. Aktif oturumun
-/// konusu, açıklaması ve ekipmanları değiştirilemez; oturum yalnız eğitmen tarafından bitirilir.
+/// Canlı eğitim oturumu (spec 0009 R-1, R-2, R-5, R-6; 0018 R-1..R-3). Aynı anda en fazla bir
+/// aktif oturum bulunur; kalıcılık katmanı bunu koşullu benzersiz indeksle garanti eder. Aktif
+/// oturumun konusu, açıklaması, ekipmanları ve sunum listesi/sırası değiştirilemez; sunum
+/// konumu yalnız ileri/geri komutlarıyla değişir.
 /// </summary>
 public sealed class TrainingSession
 {
     public const int TitleMaxLength = 120;
     public const int DescriptionMaxLength = 500;
     public const int EquipmentIdMaxLength = 64;
+    public const int MaxPresentationItems = 50;
 
     private TrainingSession()
     {
@@ -20,6 +24,7 @@ public sealed class TrainingSession
         string title,
         string? description,
         IEnumerable<string> equipmentIds,
+        IEnumerable<TrainingPresentationSeed> presentationItems,
         DateTimeOffset startedAtUtc)
     {
         Id = id;
@@ -30,6 +35,25 @@ public sealed class TrainingSession
         {
             Equipment.Add(new TrainingSessionEquipment(id, equipmentId));
         }
+
+        var position = 0;
+        foreach (var seed in presentationItems)
+        {
+            position++;
+            PresentationItems.Add(new TrainingPresentationItem(
+                id,
+                position,
+                seed.SourceContentId,
+                seed.Type,
+                seed.Title,
+                seed.Body,
+                seed.Url,
+                seed.MediaFileName,
+                seed.MediaContentType,
+                seed.MediaSizeBytes));
+        }
+
+        CurrentPresentationPosition = position > 0 ? 1 : null;
     }
 
     public Guid Id { get; private set; }
@@ -46,12 +70,30 @@ public sealed class TrainingSession
 
     public IReadOnlyList<string> EquipmentIds => Equipment.Select(entry => entry.EquipmentId).ToList();
 
+    public List<TrainingPresentationItem> PresentationItems { get; private set; } = [];
+
+    /// <summary>O anki sunum içeriğinin 1 tabanlı sırası; sunum listesi boşsa null.</summary>
+    public int? CurrentPresentationPosition { get; private set; }
+
+    public TrainingPresentationItem? CurrentPresentationItem =>
+        CurrentPresentationPosition is { } position
+            ? PresentationItems.FirstOrDefault(item => item.Position == position)
+            : null;
+
     public bool IsActive => EndedAtUtc is null;
 
     public static TrainingSession Start(
         string title,
         string? description,
         IEnumerable<string> equipmentIds,
+        DateTimeOffset startedAtUtc) =>
+        Start(title, description, equipmentIds, [], startedAtUtc);
+
+    public static TrainingSession Start(
+        string title,
+        string? description,
+        IEnumerable<string> equipmentIds,
+        IEnumerable<TrainingPresentationSeed> presentationItems,
         DateTimeOffset startedAtUtc)
     {
         if (title is null)
@@ -92,12 +134,76 @@ public sealed class TrainingSession
             throw new ArgumentException("Ekipmanlar benzersiz olmalıdır.", nameof(equipmentIds));
         }
 
+        if (presentationItems is null)
+        {
+            throw new ArgumentNullException(nameof(presentationItems));
+        }
+
+        var presentation = presentationItems.ToList();
+        if (presentation.Count > MaxPresentationItems)
+        {
+            throw new ArgumentException(
+                $"Sunum listesine en fazla {MaxPresentationItems} içerik eklenebilir.",
+                nameof(presentationItems));
+        }
+
+        if (presentation.Any(seed => seed.SourceContentId == Guid.Empty))
+        {
+            throw new ArgumentException("Sunum içeriği kimliği gerekli.", nameof(presentationItems));
+        }
+
+        if (presentation.Select(seed => seed.SourceContentId).Distinct().Count() != presentation.Count)
+        {
+            throw new ArgumentException("Sunum içerikleri benzersiz olmalıdır.", nameof(presentationItems));
+        }
+
+        if (presentation.Any(seed => string.IsNullOrWhiteSpace(seed.Title)
+                || seed.Title.Length > SignageContent.TitleMaxLength))
+        {
+            throw new ArgumentException("Sunum içeriği başlığı geçersiz.", nameof(presentationItems));
+        }
+
         return new TrainingSession(
             Guid.CreateVersion7(),
             title,
             string.IsNullOrEmpty(description) ? null : description,
             selected,
+            presentation,
             startedAtUtc.ToUniversalTime());
+    }
+
+    /// <summary>Bir sonraki sunum içeriğine geçer; son içerikte veya sunum boşsa etkisizdir (false).</summary>
+    public bool MoveNext()
+    {
+        EnsureActive();
+        if (CurrentPresentationPosition is not { } position || position >= PresentationItems.Count)
+        {
+            return false;
+        }
+
+        CurrentPresentationPosition = position + 1;
+        return true;
+    }
+
+    /// <summary>Bir önceki sunum içeriğine döner; ilk içerikte veya sunum boşsa etkisizdir (false).</summary>
+    public bool MovePrevious()
+    {
+        EnsureActive();
+        if (CurrentPresentationPosition is not { } position || position <= 1)
+        {
+            return false;
+        }
+
+        CurrentPresentationPosition = position - 1;
+        return true;
+    }
+
+    private void EnsureActive()
+    {
+        if (!IsActive)
+        {
+            throw new InvalidOperationException("Oturum zaten bitmiş.");
+        }
     }
 
     public void End(DateTimeOffset endedAtUtc)
