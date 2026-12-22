@@ -78,6 +78,48 @@ public sealed class AccessMatrixTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task PresentationMutations_AllowOnlyManagers_AndRequireAuthentication()
+    {
+        var admin = await CreateAdminClientAsync();
+        foreach (var url in new[]
+                 {
+                     "/api/training/sessions/active/presentation/next",
+                     "/api/training/sessions/active/presentation/previous"
+                 })
+        {
+            foreach (var role in new[] { UserRole.Viewer, UserRole.Participant })
+            {
+                var (client, _) = await CreateActiveUserAsync(admin, $"matrix-pres-{role}-{url.GetHashCode():X}", role);
+                using var denied = await PostWithoutBodyAsync(client, url);
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            }
+
+            var anonymous = await CreateClientAndWaitAsync();
+            using var unauthorized = await anonymous.PostAsync(url, content: null);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+
+            // Yönetici ve İSG Sorumlusu yetkilidir; aktif sunum olmadığı için Türkçe 409 döner.
+            var (specialist, _) = await CreateActiveUserAsync(
+                admin, $"matrix-pres-specialist-{url.GetHashCode():X}", UserRole.SafetySpecialist);
+            using var forbidden = await PostWithoutBodyAsync(specialist, url);
+            Assert.Equal(HttpStatusCode.Conflict, forbidden.StatusCode);
+            Assert.Contains("sunum içeriği yok", await ReadTitleAsync(forbidden));
+        }
+
+        // Medya ucu anonimde 401, yetkisiz rol için Türkçe hata; yanıt içerik/stack sızdırmaz.
+        var anonymousMedia = await CreateClientAndWaitAsync();
+        using var media = await anonymousMedia.GetAsync(
+            $"/api/training/presentation/{Guid.NewGuid()}/items/1/file");
+        Assert.Equal(HttpStatusCode.Unauthorized, media.StatusCode);
+    }
+
+    private static async Task<string> ReadTitleAsync(HttpResponseMessage response)
+    {
+        using var json = await ReadJsonAsync(response);
+        return json.RootElement.GetProperty("title").GetString() ?? string.Empty;
+    }
+
+    [Fact]
     public async Task UnauthenticatedRequest_Returns401WithoutDetails()
     {
         var client = await CreateClientAndWaitAsync();

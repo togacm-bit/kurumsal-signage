@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.IntegrationTests.Fixtures;
@@ -237,6 +239,98 @@ public sealed class SignageLiveBroadcastTests : IdentityTestBase
         Assert.DoesNotContain("participants", screen.Raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("selectedOptionIndex", screen.Raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Test Kullanıcı", screen.Raw, StringComparison.Ordinal);
+    }
+
+    private async Task<Guid> CreateTextContentAsync(HttpClient admin, string title, string body)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("Text", Encoding.UTF8), "type");
+        form.Add(new StringContent(title, Encoding.UTF8), "title");
+        form.Add(new StringContent(body, Encoding.UTF8), "body");
+        form.Add(new StringContent("10", Encoding.UTF8), "durationSeconds");
+        form.Add(new StringContent("true", Encoding.UTF8), "isActive");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/signage/contents") { Content = form };
+        request.Headers.Add("X-XSRF-TOKEN", await SignageApiFactory.GetAntiforgeryTokenAsync(admin));
+        using var response = await admin.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        return json.RootElement.GetProperty("id").GetGuid();
+    }
+
+    private async Task StartTrainingWithContentAsync(HttpClient admin, params Guid[] contentIds)
+    {
+        using var response = await PostAsync(admin, TrainingStartUrl, new
+        {
+            title = "Yangın güvenliği",
+            description = (string?)null,
+            equipmentIds = new[] { "ppe" },
+            contentIds = contentIds.Select(id => id.ToString()).ToArray()
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ScreenPayload_ShowsTrainingPresentationToViewerButNotParticipant_AndKeepsPriority()
+    {
+        var (admin, viewer) = await CreateClientsAtNowAsync();
+        var (participant, _) = await CreateActiveUserAsync(admin, "katilimci-sunum", UserRole.Participant);
+        var contentId = await CreateTextContentAsync(admin, "Sunum başlığı", "Sunum gövdesi");
+        await StartTrainingWithContentAsync(admin, contentId);
+
+        // Görüntüleyici o anki sunum içeriğini başlık ve X / N konumuyla görür.
+        using (var screen = await GetScreenAsync(viewer))
+        {
+            var presentation = screen.Json.RootElement
+                .GetProperty("broadcast")
+                .GetProperty("training")
+                .GetProperty("presentation");
+            Assert.Equal(1, presentation.GetProperty("position").GetInt32());
+            Assert.Equal(1, presentation.GetProperty("total").GetInt32());
+            Assert.Equal("Text", presentation.GetProperty("type").GetString());
+            Assert.Equal("Sunum başlığı", presentation.GetProperty("title").GetString());
+            Assert.Equal("Sunum gövdesi", presentation.GetProperty("body").GetString());
+            Assert.False(presentation.TryGetProperty("participants", out _));
+        }
+
+        // Katılımcı rolü /screen yanıtında sunum içeriğini görmez (R-4, AC-6).
+        using (var participantScreen = await GetScreenAsync(participant))
+        {
+            var training = participantScreen.Json.RootElement.GetProperty("broadcast").GetProperty("training");
+            Assert.Equal("Yangın güvenliği", training.GetProperty("title").GetString());
+            Assert.Equal(JsonValueKind.Null, training.GetProperty("presentation").ValueKind);
+        }
+
+        // Öncelik değişmez: canlı sınav açılınca ekran sınavı gösterir; kapanınca sunumlu eğitime döner.
+        var questionId = await AddQuestionAsync(admin, "Öncelik sorusu");
+        await StartQuizAsync(admin, questionId);
+        using (var quizScreen = await GetScreenAsync(viewer))
+        {
+            var broadcast = quizScreen.Json.RootElement.GetProperty("broadcast");
+            Assert.Equal(
+                "Öncelik sorusu",
+                broadcast.GetProperty("quiz").GetProperty("currentQuestion").GetProperty("text").GetString());
+            Assert.Equal(
+                "Sunum başlığı",
+                broadcast.GetProperty("training").GetProperty("presentation").GetProperty("title").GetString());
+        }
+
+        using (var endQuiz = await PostWithoutBodyAsync(admin, QuizEndUrl))
+        {
+            Assert.Equal(HttpStatusCode.OK, endQuiz.StatusCode);
+        }
+
+        // Oturum bitince eğitim yayını ve sunum kaybolur; normal içerik döngüsüne dönülür.
+        using (var endTraining = await PostWithoutBodyAsync(admin, TrainingEndUrl))
+        {
+            Assert.Equal(HttpStatusCode.OK, endTraining.StatusCode);
+        }
+
+        using var afterEnd = await GetScreenAsync(viewer);
+        Assert.False(afterEnd.Json.RootElement.TryGetProperty("broadcast", out var remainingBroadcast)
+            && remainingBroadcast.ValueKind == JsonValueKind.Object);
+        Assert.Equal(
+            "Sunum başlığı",
+            afterEnd.Json.RootElement.GetProperty("contents")[0].GetProperty("title").GetString());
     }
 
     [Fact]
