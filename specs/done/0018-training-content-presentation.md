@@ -1,6 +1,6 @@
 # Spec 0018 — training-content-presentation
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
 - Self-critique: done
@@ -36,21 +36,21 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici` ve `İSG Sorumlusu` oturum başlatırken 0–50 benzersiz **aktif** içerikten sıralı sunum listesi seçebilir; seçim sırası korunur, liste boş bırakıldığında oturum 0009 davranışıyla çalışır; pasif/var olmayan/yinelenen içerik ve 50 üstü seçim Türkçe hata mesajıyla reddedilir ve girilen diğer değerler korunur.
-- [ ] AC-2 — Sunum listesi oturum başlatıldığı andaki içeriklerin anlık görüntüsüdür: kütüphanede sonradan yapılan düzenleme, pasifleştirme veya silme aktif oturumdaki sunumu değiştirmez; aktif oturumda sunum listesi/sırası değiştirilemez; sunum konumu sunucu yeniden başlatması ve istemci yeniden bağlanmasında korunur.
-- [ ] AC-3 — Sunum listesi dolu oturum başladığında ilk içerik sunulmaya başlar; eğitmen "Sonraki"/"Önceki" ile sırayla ilerler/geri döner; ilk içerikte geri, son içerikte ileri komutu mevcut içeriği değiştirmez; eğitmen paneli o anki içeriği, türünü ve "X / N" konumunu gösterir.
-- [ ] AC-4 — Oturuma katılmış `Katılımcı` kendi ekranında o anki sunum içeriğini (başlık + türe özgü içerik) ve "X / N" konumunu görür ve eğitmenin ilerleme komutundan en geç 5 saniye içinde güncellenir; katılmamış veya ayrılmış katılımcı sunum içeriğini göremez; katılımcı içeriği değiştiremez.
-- [ ] AC-5 — Signage ekranı eğitim yayını sırasında sunum doluysa o anki içeriği başlık ve "X / N" ile en geç 5 saniye içinde gösterir; boşsa 0014 eğitim görünümü değişmeden kalır; anlık uyarı ve canlı sınav önceliği değişmez; yayın salt-okunurdur, kişisel veri içermez, web sayfası 0006 R-3 sandbox/http(s) kurallarıyla gösterilir; oturum bitince normal döngüye dönülür.
-- [ ] AC-6 — Sunum listesi seçimi ve ilerleme komutları yalnız `Yönetici` ve `İSG Sorumlusu` içindir (diğer roller 403, anonim 401, `Görüntüleyici`/`Katılımcı` mutasyon gönderemez); mutasyonlar CSRF korumalıdır; sunum içeriğine erişim mevcut oturum/rol sınırlarını aşmaz.
-- [ ] AC-7 — Eğitmen ekranı (içerik seçimi boş/seçili/hatalı, sunumlu ilk/orta/son içerik, sunumsuz aktif oturum, ilerletme hatası, bitmiş özet, yükleniyor, sunucu hatası, yetkisiz erişim) ve katılımcı ekranı (katılmadı, katıldı sunumsuz/sunumlu, tüm içerik türleri, ayrıldı, oturum sona erdi, yükleniyor, hata) tüm durumları Türkçe, etiketli, klavye/ekran okuyucu erişilebilir ve mobil uyumlu biçimde gösterir; hatalar `alert`, durum/içerik değişimi `status` ile duyurulur.
-- [ ] AC-8 — Bu akış `ConsentLog`/`AuditLog`'a yazmaz, yeni kişisel veri toplamaz ve mevcut eğitim raporu/katılım kayıtları (0013) ile sınav/signage davranışlarını değiştirmez; ilgili mevcut testler regresyonsuz geçer.
+- [x] AC-1 — `Yönetici` ve `İSG Sorumlusu` oturum başlatırken 0–50 benzersiz **aktif** içerikten sıralı sunum listesi seçebilir; seçim sırası korunur, liste boş bırakıldığında oturum 0009 davranışıyla çalışır; pasif/var olmayan/yinelenen içerik ve 50 üstü seçim Türkçe hata mesajıyla reddedilir ve girilen diğer değerler korunur.
+- [x] AC-2 — Sunum listesi oturum başlatıldığı andaki içeriklerin anlık görüntüsüdür: kütüphanede sonradan yapılan düzenleme, pasifleştirme veya silme aktif oturumdaki sunumu değiştirmez; aktif oturumda sunum listesi/sırası değiştirilemez; sunum konumu sunucu yeniden başlatması ve istemci yeniden bağlanmasında korunur.
+- [x] AC-3 — Sunum listesi dolu oturum başladığında ilk içerik sunulmaya başlar; eğitmen "Sonraki"/"Önceki" ile sırayla ilerler/geri döner; ilk içerikte geri, son içerikte ileri komutu mevcut içeriği değiştirmez; eğitmen paneli o anki içeriği, türünü ve "X / N" konumunu gösterir.
+- [x] AC-4 — Oturuma katılmış `Katılımcı` kendi ekranında o anki sunum içeriğini (başlık + türe özgü içerik) ve "X / N" konumunu görür ve eğitmenin ilerleme komutundan en geç 5 saniye içinde güncellenir; katılmamış veya ayrılmış katılımcı sunum içeriğini göremez; katılımcı içeriği değiştiremez.
+- [x] AC-5 — Signage ekranı eğitim yayını sırasında sunum doluysa o anki içeriği başlık ve "X / N" ile en geç 5 saniye içinde gösterir; boşsa 0014 eğitim görünümü değişmeden kalır; anlık uyarı ve canlı sınav önceliği değişmez; yayın salt-okunurdur, kişisel veri içermez, web sayfası 0006 R-3 sandbox/http(s) kurallarıyla gösterilir; oturum bitince normal döngüye dönülür.
+- [x] AC-6 — Sunum listesi seçimi ve ilerleme komutları yalnız `Yönetici` ve `İSG Sorumlusu` içindir (diğer roller 403, anonim 401, `Görüntüleyici`/`Katılımcı` mutasyon gönderemez); mutasyonlar CSRF korumalıdır; sunum içeriğine erişim mevcut oturum/rol sınırlarını aşmaz.
+- [x] AC-7 — Eğitmen ekranı (içerik seçimi boş/seçili/hatalı, sunumlu ilk/orta/son içerik, sunumsuz aktif oturum, ilerletme hatası, bitmiş özet, yükleniyor, sunucu hatası, yetkisiz erişim) ve katılımcı ekranı (katılmadı, katıldı sunumsuz/sunumlu, tüm içerik türleri, ayrıldı, oturum sona erdi, yükleniyor, hata) tüm durumları Türkçe, etiketli, klavye/ekran okuyucu erişilebilir ve mobil uyumlu biçimde gösterir; hatalar `alert`, durum/içerik değişimi `status` ile duyurulur.
+- [x] AC-8 — Bu akış `ConsentLog`/`AuditLog`'a yazmaz, yeni kişisel veri toplamaz ve mevcut eğitim raporu/katılım kayıtları (0013) ile sınav/signage davranışlarını değiştirmez; ilgili mevcut testler regresyonsuz geçer.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
