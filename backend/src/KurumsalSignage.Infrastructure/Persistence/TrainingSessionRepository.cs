@@ -14,6 +14,7 @@ public sealed class TrainingSessionRepository : ITrainingSessionRepository
     public Task<TrainingSession?> FindActiveAsync(CancellationToken cancellationToken) =>
         _db.TrainingSessions
             .Include(session => session.Equipment)
+            .Include(session => session.PresentationItems)
             .FirstOrDefaultAsync(session => session.EndedAtUtc == null, cancellationToken);
 
     public Task<TrainingSession?> FindLastEndedAsync(CancellationToken cancellationToken) =>
@@ -27,6 +28,7 @@ public sealed class TrainingSessionRepository : ITrainingSessionRepository
     public Task<TrainingSession?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
         _db.TrainingSessions
             .Include(session => session.Equipment)
+            .Include(session => session.PresentationItems)
             .FirstOrDefaultAsync(session => session.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<TrainingParticipation>> ListParticipationsAsync(
@@ -71,6 +73,11 @@ public sealed class TrainingSessionRepository : ITrainingSessionRepository
         try
         {
             await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            _db.ChangeTracker.Clear();
+            throw new SignageConflictException("Eğitim oturumu başka bir işlemle değişti.", exception);
         }
         catch (Exception exception) when (PostgresConflict.IsConflict(exception))
         {

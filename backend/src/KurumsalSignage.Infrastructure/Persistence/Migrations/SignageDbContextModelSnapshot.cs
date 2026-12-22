@@ -577,6 +577,10 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("CurrentPresentationPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_presentation_position");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -595,6 +599,12 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("title");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_training_sessions");
@@ -808,6 +818,66 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingSession", b =>
                 {
+                    b.OwnsMany("KurumsalSignage.Domain.Training.TrainingPresentationItem", "PresentationItems", b1 =>
+                        {
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("session_id");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer")
+                                .HasColumnName("position");
+
+                            b1.Property<string>("Body")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("body");
+
+                            b1.Property<string>("MediaContentType")
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("media_content_type");
+
+                            b1.Property<string>("MediaFileName")
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("media_file_name");
+
+                            b1.Property<long?>("MediaSizeBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("media_size_bytes");
+
+                            b1.Property<Guid>("SourceContentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("source_content_id");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(120)
+                                .HasColumnType("character varying(120)")
+                                .HasColumnName("title");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("type");
+
+                            b1.Property<string>("Url")
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("url");
+
+                            b1.HasKey("SessionId", "Position")
+                                .HasName("pk_training_session_presentation_items");
+
+                            b1.ToTable("training_session_presentation_items", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId")
+                                .HasConstraintName("fk_training_presentation_items_sessions");
+                        });
+
                     b.OwnsMany("KurumsalSignage.Domain.Training.TrainingSessionEquipment", "Equipment", b1 =>
                         {
                             b1.Property<Guid>("SessionId")
@@ -830,6 +900,8 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Equipment");
+
+                    b.Navigation("PresentationItems");
                 });
 #pragma warning restore 612, 618
         }
