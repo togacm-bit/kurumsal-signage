@@ -543,44 +543,53 @@ public sealed class TrainingService
     {
         var seeds = new List<TrainingPresentationSeed>(contents.Count);
         var copied = new List<string>();
-        foreach (var content in contents)
+        try
         {
-            string? copiedName = null;
-            if (content.MediaFileName is not null)
+            foreach (var content in contents)
             {
-                try
+                string? copiedName = null;
+                if (content.MediaFileName is not null)
                 {
-                    var source = _storage.OpenRead(content.MediaFileName);
-                    if (source is null)
+                    try
+                    {
+                        var source = _storage.OpenRead(content.MediaFileName);
+                        if (source is null)
+                        {
+                            DeleteCopiedFiles(copied);
+                            return ([], [], TrainingErrors.PresentationMediaCopyFailed());
+                        }
+
+                        await using (source)
+                        {
+                            var extension = SignageContentRules.ExtensionForMime(content.MediaContentType ?? string.Empty);
+                            copiedName = await _storage.SaveAsync(source, extension, cancellationToken);
+                        }
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                     {
                         DeleteCopiedFiles(copied);
                         return ([], [], TrainingErrors.PresentationMediaCopyFailed());
                     }
 
-                    await using (source)
-                    {
-                        var extension = SignageContentRules.ExtensionForMime(content.MediaContentType ?? string.Empty);
-                        copiedName = await _storage.SaveAsync(source, extension, cancellationToken);
-                    }
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                {
-                    DeleteCopiedFiles(copied);
-                    return ([], [], TrainingErrors.PresentationMediaCopyFailed());
+                    copied.Add(copiedName);
                 }
 
-                copied.Add(copiedName);
+                seeds.Add(new TrainingPresentationSeed(
+                    content.Id,
+                    content.Type,
+                    content.Title,
+                    content.Body,
+                    content.Url,
+                    copiedName,
+                    copiedName is null ? null : content.MediaContentType,
+                    copiedName is null ? null : content.MediaSizeBytes));
             }
-
-            seeds.Add(new TrainingPresentationSeed(
-                content.Id,
-                content.Type,
-                content.Title,
-                content.Body,
-                content.Url,
-                copiedName,
-                copiedName is null ? null : content.MediaContentType,
-                copiedName is null ? null : content.MediaSizeBytes));
+        }
+        catch
+        {
+            // Beklenmeyen istisna (ör. istek iptali) yarım kopyaları bırakmaz (inceleme L-1).
+            DeleteCopiedFiles(copied);
+            throw;
         }
 
         return (seeds, copied, null);

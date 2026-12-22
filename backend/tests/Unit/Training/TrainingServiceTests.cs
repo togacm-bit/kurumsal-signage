@@ -198,6 +198,32 @@ public sealed class TrainingServiceTests
     }
 
     [Fact]
+    public async Task StartSession_UnexpectedCopyFailure_CleansPartiallyCopiedFiles()
+    {
+        var harness = new Harness();
+        var first = NewContent(SignageContentType.Image, "Birinci görsel", storedFile: "source-1.png", mediaType: "image/png");
+        var second = NewContent(SignageContentType.Image, "İkinci görsel", storedFile: "source-2.png", mediaType: "image/png");
+        harness.Contents.Add(first);
+        harness.Contents.Add(second);
+        harness.Storage.Put("source-1.png", [1, 2, 3, 4]);
+        harness.Storage.Put("source-2.png", [5, 6, 7, 8]);
+
+        // İkinci kopyalama istek iptaliyle kesilir; ilk kopya diskte kalmamalı (inceleme L-1).
+        harness.Storage.ThrowOnSaveNumber = 2;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => harness.Service.StartSessionAsync(
+            AdminActor,
+            Input([first.Id.ToString(), second.Id.ToString()]),
+            CancellationToken.None));
+
+        Assert.Single(harness.Storage.SavedFiles);
+        Assert.True(harness.Storage.Contains("source-1.png"));
+        Assert.True(harness.Storage.Contains("source-2.png"));
+        Assert.Equal(2, harness.Storage.CountFiles());
+        Assert.Null(harness.Sessions.Active);
+        Assert.Empty(harness.Notifier.SessionSnapshots);
+    }
+
+    [Fact]
     public async Task MoveNextAndPrevious_AuthorizeOrderBoundariesAndConflict()
     {
         var harness = new Harness();
@@ -488,6 +514,8 @@ public sealed class TrainingServiceTests
 
         public List<string> SavedFiles { get; } = [];
 
+        public int? ThrowOnSaveNumber { get; set; }
+
         public void Put(string fileName, byte[] content) => _files[fileName] = content;
 
         public bool Contains(string fileName) => _files.ContainsKey(fileName);
@@ -497,6 +525,11 @@ public sealed class TrainingServiceTests
         public Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken)
         {
             _counter += 1;
+            if (_counter == ThrowOnSaveNumber)
+            {
+                throw new OperationCanceledException();
+            }
+
             var name = $"copy-{_counter}{extension}";
             using var buffer = new MemoryStream();
             content.CopyTo(buffer);
