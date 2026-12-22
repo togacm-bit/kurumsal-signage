@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createTrainingConnection } from '../../shared/api/trainingHub';
 import {
+  advanceTrainingPresentation,
   ApiError,
   endTrainingSession,
   fetchTrainingCurrent,
+  listSignageContents,
   listTrainingEquipment,
+  retreatTrainingPresentation,
   startTrainingSession,
+  type SignageContentSummary,
   type TrainingEquipment,
   type TrainingParticipant,
   type TrainingSessionSummary,
   type TrainingSessionView
 } from '../../shared/api/client';
+import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
+
+const MAX_PRESENTATION_CONTENTS = 50;
 
 function formatTrainingTime(iso: string): string {
   return new Intl.DateTimeFormat('tr-TR', {
@@ -26,8 +33,16 @@ function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
 }
 
+function positionText(position: number, total: number): string {
+  return texts.presentationPosition
+    .replace('{position}', String(position))
+    .replace('{total}', String(total));
+}
+
 export function TrainingAdminPage() {
   const [equipment, setEquipment] = useState<TrainingEquipment[] | null>(null);
+  const [contents, setContents] = useState<SignageContentSummary[] | null>(null);
+  const [contentsError, setContentsError] = useState<string | null>(null);
   const [active, setActive] = useState<TrainingSessionView | null>(null);
   const [lastEnded, setLastEnded] = useState<TrainingSessionSummary | null>(null);
   const [currentLoaded, setCurrentLoaded] = useState(false);
@@ -38,10 +53,13 @@ export function TrainingAdminPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<string[]>([]);
+  const [selectedContentIds, setSelectedContentIds] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
+  const [presentationError, setPresentationError] = useState<string | null>(null);
+  const [advancing, setAdvancing] = useState(false);
 
   const reloadCurrent = useCallback(async () => {
     try {
@@ -74,7 +92,25 @@ export function TrainingAdminPage() {
       }
     }
 
+    async function loadContents() {
+      try {
+        const list = await listSignageContents();
+        if (!cancelled) {
+          setContents(list.filter((content) => content.isActive));
+          setContentsError(null);
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setContents([]);
+          setContentsError(
+            caught instanceof ApiError && caught.title ? caught.title : texts.presentationContentsLoadError
+          );
+        }
+      }
+    }
+
     void loadEquipment();
+    void loadContents();
     return () => {
       cancelled = true;
     };
@@ -119,6 +155,24 @@ export function TrainingAdminPage() {
     );
   }
 
+  function toggleContent(id: string) {
+    setSelectedContentIds((previous) => {
+      if (previous.includes(id)) {
+        return previous;
+      }
+
+      if (previous.length >= MAX_PRESENTATION_CONTENTS) {
+        return previous;
+      }
+
+      return [...previous, id];
+    });
+  }
+
+  function removeContent(id: string) {
+    setSelectedContentIds((previous) => previous.filter((item) => item !== id));
+  }
+
   async function handleStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -129,13 +183,16 @@ export function TrainingAdminPage() {
       const session = await startTrainingSession({
         title,
         description: description.trim() === '' ? null : description,
-        equipmentIds: selectedEquipmentIds
+        equipmentIds: selectedEquipmentIds,
+        contentIds: selectedContentIds
       });
       setActive(session);
       setLastEnded(null);
       setTitle('');
       setDescription('');
       setSelectedEquipmentIds([]);
+      setSelectedContentIds([]);
+      setPresentationError(null);
       setStatusMessage(texts.trainingStartedStatus);
     } catch (caught) {
       setFormError(messageOf(caught));
@@ -144,9 +201,37 @@ export function TrainingAdminPage() {
     }
   }
 
+  async function handleAdvance(direction: 'next' | 'previous') {
+    setPresentationError(null);
+    setAdvancing(true);
+    try {
+      const updated =
+        direction === 'next'
+          ? await advanceTrainingPresentation()
+          : await retreatTrainingPresentation();
+      setActive(updated);
+      if (updated.presentation) {
+        setStatusMessage(
+          texts.presentationUpdatedStatus
+            .replace('{position}', String(updated.presentation.position))
+            .replace('{total}', String(updated.presentation.total))
+        );
+      }
+    } catch (caught) {
+      setPresentationError(messageOf(caught));
+      if (caught instanceof ApiError && caught.status === 409) {
+        // Çakışma: güncel konum sunucudan tazelenir (spec 0018 R-3).
+        await reloadCurrent();
+      }
+    } finally {
+      setAdvancing(false);
+    }
+  }
+
   async function handleEnd() {
     setEndError(null);
     setStatusMessage(null);
+    setPresentationError(null);
     setEnding(true);
 
     try {
@@ -162,12 +247,15 @@ export function TrainingAdminPage() {
   }
 
   const loading = !currentLoaded || !equipmentLoaded;
+  const contentById = new Map((contents ?? []).map((content) => [content.id, content]));
+  const presentation = active?.presentation ?? null;
 
   return (
     <main
       style={{
         fontFamily: 'system-ui, sans-serif',
         maxWidth: '52rem',
+        width: '100%',
         margin: '3rem auto',
         padding: '0 1rem',
         color: '#111827',
@@ -239,6 +327,77 @@ export function TrainingAdminPage() {
                     </label>
                   ))}
                 </fieldset>
+                <fieldset
+                  data-testid="presentation-selection"
+                  style={{
+                    border: '1px solid #d1d5db',
+                    borderRadius: '0.5rem',
+                    padding: '0.75rem',
+                    marginTop: '1rem'
+                  }}
+                >
+                  <legend>{texts.presentationSelectionLegend}</legend>
+                  <p style={{ marginTop: 0, overflowWrap: 'anywhere' }}>
+                    {texts.presentationSelectionHint}
+                  </p>
+                  {contentsError && (
+                    <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+                      {contentsError}
+                    </p>
+                  )}
+                  {contents !== null && contents.length === 0 && !contentsError && (
+                    <p>{texts.presentationNoContents}</p>
+                  )}
+                  {contents !== null && contents.length > 0 && (
+                    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0.75rem' }}>
+                      {contents.map((content) => {
+                        const isSelected = selectedContentIds.includes(content.id);
+                        return (
+                          <li key={content.id} style={{ padding: '0.2rem 0' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleContent(content.id)}
+                              aria-pressed={isSelected}
+                              disabled={isSelected}
+                              style={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
+                            >
+                              {content.title}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <p data-testid="presentation-selection-count" role="status">
+                    {texts.presentationSelectionCount
+                      .replace('{count}', String(selectedContentIds.length))
+                      .replace('{max}', String(MAX_PRESENTATION_CONTENTS))}
+                  </p>
+                  {selectedContentIds.length === 0 ? (
+                    <p>{texts.presentationSelectionEmpty}</p>
+                  ) : (
+                    <ol data-testid="presentation-selected-list" style={{ paddingLeft: '1.25rem' }}>
+                      {selectedContentIds.map((id, index) => {
+                        const content = contentById.get(id);
+                        const contentTitle = content?.title ?? id;
+                        return (
+                          <li key={id} style={{ padding: '0.2rem 0', overflowWrap: 'anywhere' }}>
+                            <span>
+                              {index + 1}. {contentTitle}
+                            </span>{' '}
+                            <button
+                              type="button"
+                              onClick={() => removeContent(id)}
+                              aria-label={`${texts.presentationRemoveButton} ${contentTitle}`}
+                            >
+                              {texts.presentationRemoveButton}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </fieldset>
                 <p>
                   <button type="submit" disabled={starting}>
                     {starting ? texts.trainingStarting : texts.trainingStartButton}
@@ -262,10 +421,57 @@ export function TrainingAdminPage() {
                   {active.description}
                 </p>
               )}
-              <p>
+              <p style={{ overflowWrap: 'anywhere' }}>
                 <strong>{texts.trainingEquipmentHeading}:</strong>{' '}
                 {active.equipment.map((item) => item.name).join(', ')}
               </p>
+              {presentation && (
+                <section
+                  aria-labelledby="training-presentation-heading"
+                  data-testid="trainer-presentation"
+                  style={{
+                    border: '1px solid #d1d5db',
+                    borderRadius: '0.5rem',
+                    padding: '0.75rem',
+                    margin: '1rem 0'
+                  }}
+                >
+                  <h3 id="training-presentation-heading">{texts.presentationHeading}</h3>
+                  <p
+                    data-testid="trainer-presentation-position"
+                    style={{ fontWeight: 700 }}
+                    aria-live="polite"
+                  >
+                    {positionText(presentation.position, presentation.total)}
+                  </p>
+                  {presentationError && (
+                    <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+                      {presentationError}
+                    </p>
+                  )}
+                  <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
+                    <PresentationContent content={presentation} />
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => void handleAdvance('previous')}
+                      disabled={advancing || presentation.position <= 1}
+                      style={{ minHeight: '2.75rem' }}
+                    >
+                      {texts.presentationPreviousButton}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleAdvance('next')}
+                      disabled={advancing || presentation.position >= presentation.total}
+                      style={{ minHeight: '2.75rem' }}
+                    >
+                      {texts.presentationNextButton}
+                    </button>
+                  </div>
+                </section>
+              )}
               <h3>{texts.trainingParticipantsHeading}</h3>
               {active.participants.length === 0 ? (
                 <p>{texts.trainingNoParticipants}</p>

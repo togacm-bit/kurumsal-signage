@@ -9,6 +9,7 @@ import {
   type TrainingMyParticipation,
   type TrainingParticipantSession
 } from '../../shared/api/client';
+import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
 
 function messageOf(error: unknown): string {
@@ -75,6 +76,13 @@ export function TrainingParticipantPage() {
     try {
       const participation = await joinTraining();
       setMyParticipation(participation);
+      // Katıldıktan sonra o anki sunum içeriği yalnız açık katılımda döner; oturum görünümü tazelenir.
+      try {
+        const current = await fetchTrainingParticipation();
+        setActiveSession(current.activeSession);
+      } catch {
+        // İlk yanıt yeterli; sonraki olay/yenileme sunumu getirir.
+      }
     } catch (caught) {
       setActionError(messageOf(caught));
     } finally {
@@ -89,6 +97,10 @@ export function TrainingParticipantPage() {
     try {
       const participation = await leaveTraining();
       setMyParticipation(participation);
+      // Ayrılan katılımcı sunum içeriğini göremez (R-4); görünümden hemen kaldırılır.
+      setActiveSession((previous) =>
+        previous ? { ...previous, presentation: null } : previous
+      );
     } catch (caught) {
       setActionError(messageOf(caught));
     } finally {
@@ -155,6 +167,47 @@ export function TrainingParticipantPage() {
                   <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
                     {texts.trainingJoinedStatus}
                   </p>
+                  {activeSession.presentation && (
+                    <section
+                      aria-labelledby="participant-presentation-heading"
+                      data-testid="participant-presentation"
+                      style={{
+                        border: '1px solid #d1d5db',
+                        borderRadius: '0.5rem',
+                        padding: '0.75rem',
+                        margin: '0.75rem 0',
+                        maxWidth: '100%',
+                        overflowX: 'auto'
+                      }}
+                    >
+                      <h4 id="participant-presentation-heading" style={{ marginTop: 0 }}>
+                        {texts.presentationHeading}
+                      </h4>
+                      <p
+                        data-testid="participant-presentation-position"
+                        style={{ fontWeight: 700 }}
+                        aria-live="polite"
+                      >
+                        {texts.presentationPosition
+                          .replace('{position}', String(activeSession.presentation.position))
+                          .replace('{total}', String(activeSession.presentation.total))}
+                      </p>
+                      <div
+                        role="status"
+                        style={{
+                          position: 'absolute',
+                          width: 1,
+                          height: 1,
+                          overflow: 'hidden',
+                          clip: 'rect(0 0 0 0)',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {activeSession.presentation.title}
+                      </div>
+                      <PresentationContent content={activeSession.presentation} />
+                    </section>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handleLeave()}

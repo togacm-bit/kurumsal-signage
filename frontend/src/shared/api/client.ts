@@ -277,12 +277,25 @@ export interface SignageBroadcastQuiz {
   currentQuestion: SignageBroadcastQuestion | null;
 }
 
+export interface TrainingPresentation {
+  position: number;
+  total: number;
+  type: SignageContentType;
+  title: string;
+  body: string | null;
+  url: string | null;
+  mediaUrl: string | null;
+}
+
+export type SignageBroadcastPresentation = TrainingPresentation;
+
 export interface SignageBroadcastTraining {
   id: string;
   title: string;
   description: string | null;
   equipmentNames: string[];
   startedAtUtc: string;
+  presentation: SignageBroadcastPresentation | null;
 }
 
 export interface SignageBroadcast {
@@ -483,12 +496,15 @@ export interface TrainingParticipant {
   durationSeconds: number | null;
 }
 
+/** İçeriksiz oturum değişim sinyali: sunum içeriği taşımaz, yalnız konum/sayı verir (plan 0018 A-1). */
 export interface TrainingSessionSnapshot {
   id: string;
   title: string;
   description: string | null;
   equipmentIds: string[];
   startedAtUtc: string;
+  presentationPosition: number | null;
+  presentationTotal: number | null;
 }
 
 export interface TrainingSessionView {
@@ -498,6 +514,7 @@ export interface TrainingSessionView {
   equipment: TrainingEquipment[];
   startedAtUtc: string;
   participants: TrainingParticipant[];
+  presentation: TrainingPresentation | null;
 }
 
 export interface TrainingSessionSummary {
@@ -521,6 +538,7 @@ export interface TrainingParticipantSession {
   description: string | null;
   equipment: TrainingEquipment[];
   startedAtUtc: string;
+  presentation: TrainingPresentation | null;
 }
 
 export interface TrainingMyParticipation {
@@ -548,6 +566,7 @@ export interface TrainingSessionInput {
   title: string;
   description?: string | null;
   equipmentIds: string[];
+  contentIds?: string[];
 }
 
 export function listTrainingEquipment(): Promise<TrainingEquipment[]> {
@@ -564,6 +583,18 @@ export function startTrainingSession(input: TrainingSessionInput): Promise<Train
 
 export function endTrainingSession(): Promise<TrainingSessionSummary> {
   return apiRequest<TrainingSessionSummary>('/api/training/sessions/active/end', { method: 'POST' });
+}
+
+export function advanceTrainingPresentation(): Promise<TrainingSessionView> {
+  return apiRequest<TrainingSessionView>('/api/training/sessions/active/presentation/next', {
+    method: 'POST'
+  });
+}
+
+export function retreatTrainingPresentation(): Promise<TrainingSessionView> {
+  return apiRequest<TrainingSessionView>('/api/training/sessions/active/presentation/previous', {
+    method: 'POST'
+  });
 }
 
 export function fetchTrainingParticipation(): Promise<TrainingParticipantCurrentResponse> {

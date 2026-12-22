@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignageScreenPage } from './SignageScreenPage';
 
@@ -1517,5 +1517,172 @@ describe('SignageScreenPage', () => {
     expect(within(quiz).queryAllByRole('checkbox')).toHaveLength(0);
     expect(within(quiz).queryAllByRole('textbox')).toHaveLength(0);
     expect(quiz.querySelectorAll('button, input, form, select, textarea')).toHaveLength(0);
+  });
+
+  function livePresentation(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
+    return {
+      position: 1,
+      total: 2,
+      type: 'Text',
+      title: 'Sunum başlığı',
+      body: 'Sunum gövdesi',
+      url: null,
+      mediaUrl: null,
+      ...overrides
+    };
+  }
+
+  it('shows live training presentation with title and X/N while keeping training title', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: liveTraining({ presentation: livePresentation() })
+          })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const training = await screen.findByTestId('screen-live-training');
+    expect(within(training).getByTestId('live-training-title')).toHaveTextContent('Yangın güvenliği');
+    expect(
+      within(training).getByTestId('live-training-presentation-position')
+    ).toHaveTextContent('Sunum içeriği: 1 / 2');
+    const presentation = within(training).getByTestId('live-training-presentation');
+    expect(within(presentation).getByRole('heading', { name: 'Sunum başlığı' })).toBeInTheDocument();
+    expect(within(presentation).getByText('Sunum gövdesi')).toBeInTheDocument();
+    // Sunum varken 0014 eğitim ayrıntıları (açıklama/ekipman) yerini sunuma bırakır.
+    expect(within(training).queryByTestId('live-training-description')).not.toBeInTheDocument();
+    expect(within(training).queryByTestId('live-training-equipment')).not.toBeInTheDocument();
+  });
+
+  it('renders image, pdf and sandboxed web page training presentation types', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: liveTraining({
+              presentation: livePresentation({
+                type: 'Image',
+                title: 'Görsel slayt',
+                body: null,
+                mediaUrl: '/api/training/presentation/t1/items/1/file'
+              })
+            })
+          })
+        })
+      )
+    );
+    const imageView = render(<SignageScreenPage />);
+    const image = (await screen.findByRole('img', { name: 'Görsel slayt' })) as HTMLImageElement;
+    expect(image.tagName).toBe('IMG');
+    expect(image).toHaveAttribute('src', '/api/training/presentation/t1/items/1/file');
+    imageView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: liveTraining({
+              presentation: livePresentation({
+                position: 2,
+                total: 2,
+                type: 'Pdf',
+                title: 'Talimat PDF',
+                body: null,
+                mediaUrl: '/api/training/presentation/t1/items/2/file'
+              })
+            })
+          })
+        })
+      )
+    );
+    const pdfView = render(<SignageScreenPage />);
+    const pdf = (await screen.findByTitle('Talimat PDF')) as HTMLIFrameElement;
+    expect(pdf.tagName).toBe('IFRAME');
+    expect(pdf).toHaveAttribute('src', '/api/training/presentation/t1/items/2/file');
+    expect(pdf).not.toHaveAttribute('sandbox');
+    pdfView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: liveTraining({
+              presentation: livePresentation({
+                type: 'WebPage',
+                title: 'Web içerik',
+                body: null,
+                url: 'https://example.com/guvenlik'
+              })
+            })
+          })
+        })
+      )
+    );
+    render(<SignageScreenPage />);
+    const web = (await screen.findByTitle('Web içerik')) as HTMLIFrameElement;
+    expect(web).toHaveAttribute('src', 'https://example.com/guvenlik');
+    expect(web).toHaveAttribute('sandbox', '');
+    expect(web).toHaveAttribute('referrerpolicy', 'no-referrer');
+  });
+
+  it('shows player controls when autoplay of a training presentation video is rejected', async () => {
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValue(new Error('Autoplay blocked'));
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: liveTraining({
+              presentation: livePresentation({
+                type: 'Video',
+                title: 'Eğitim videosu',
+                body: null,
+                mediaUrl: '/api/training/presentation/t1/items/1/file'
+              })
+            })
+          })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const video = (await screen.findByLabelText('Eğitim videosu')) as HTMLVideoElement;
+    await waitFor(() => expect(video.controls).toBe(true));
+    expect(video).toHaveAttribute('src', '/api/training/presentation/t1/items/1/file');
+    expect(video.muted).toBe(true);
+    expect(playSpy).toHaveBeenCalled();
+  });
+
+  it('keeps the 0014 live training view when presentation is null or empty', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({ training: liveTraining({ presentation: null }) })
+        })
+      )
+    );
+
+    render(<SignageScreenPage />);
+
+    const training = await screen.findByTestId('screen-live-training');
+    expect(within(training).getByTestId('live-training-description')).toHaveTextContent(
+      'Kısa bilgilendirme'
+    );
+    expect(within(training).getByTestId('live-training-equipment')).toBeInTheDocument();
+    expect(within(training).queryByTestId('live-training-presentation')).not.toBeInTheDocument();
+    expect(within(training).queryByTestId('live-training-presentation-position')).not.toBeInTheDocument();
+    expect(training.querySelectorAll('video, img, iframe')).toHaveLength(0);
   });
 });
