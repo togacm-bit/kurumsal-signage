@@ -74,7 +74,7 @@ public sealed class SignageContentService
         if (file is not null)
         {
             await using var stream = file.OpenReadStream();
-            storedFileName = await _storage.SaveAsync(stream, ExtensionForMime(validatedMime!), cancellationToken);
+            storedFileName = await _storage.SaveAsync(stream, SignageContentRules.ExtensionForMime(validatedMime!), cancellationToken);
         }
 
         try
@@ -188,7 +188,7 @@ public sealed class SignageContentService
         {
             validatedMime = SignageContentRules.NormalizeMime(file.DeclaredContentType);
             await using var stream = file.OpenReadStream();
-            newStoredFileName = await _storage.SaveAsync(stream, ExtensionForMime(validatedMime), cancellationToken);
+            newStoredFileName = await _storage.SaveAsync(stream, SignageContentRules.ExtensionForMime(validatedMime), cancellationToken);
         }
 
         try
@@ -481,17 +481,6 @@ public sealed class SignageContentService
 
         return total;
     }
-
-    private static string ExtensionForMime(string mime) => mime switch
-    {
-        SignageContentRules.JpegMime => ".jpg",
-        SignageContentRules.PngMime => ".png",
-        SignageContentRules.WebPMime => ".webp",
-        SignageContentRules.Mp4Mime => ".mp4",
-        SignageContentRules.WebMMime => ".webm",
-        SignageContentRules.PdfMime => ".pdf",
-        _ => ".bin"
-    };
 
     private void TryDeleteStoredFile(string fileName)
     {

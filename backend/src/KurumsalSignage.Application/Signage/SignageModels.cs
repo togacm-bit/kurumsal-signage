@@ -42,13 +42,27 @@ public sealed record SignageBroadcastQuestion(
     int RemainingSeconds,
     string? CorrectAnswer);
 
-/// <summary>Ekranda gösterilen aktif canlı eğitim (spec 0014 R-3); katılımcı verisi yoktur.</summary>
+/// <summary>
+/// Ekranda gösterilen aktif canlı eğitim (spec 0014 R-3; 0018 R-5). Sunum içeriği yalnız
+/// yetkili rollere döner; <c>Katılımcı</c> rolünde <see cref="Presentation"/> null'dır (R-4).
+/// </summary>
 public sealed record SignageBroadcastTraining(
     Guid Id,
     string Title,
     string? Description,
     IReadOnlyList<string> EquipmentNames,
-    DateTimeOffset StartedAtUtc);
+    DateTimeOffset StartedAtUtc,
+    SignageBroadcastPresentation? Presentation = null);
+
+/// <summary>Signage ekranında gösterilen o anki eğitim sunumu (spec 0018 R-5); salt-okunurdur.</summary>
+public sealed record SignageBroadcastPresentation(
+    int Position,
+    int Total,
+    SignageContentType Type,
+    string Title,
+    string? Body,
+    string? Url,
+    string? MediaUrl);
 
 /// <summary>Ekranın gösterdiği aktif anlık uyarı (spec 0007 R-3, R-4): kalan süre sunucu saatinden.</summary>
 public sealed record SignageScreenAlert(

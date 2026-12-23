@@ -55,7 +55,7 @@ public sealed class SafetyCounterService
         var cachedWeather = _weatherReader.GetCurrent();
         var contents = await _contentService.ListActiveForScreenAsync(cancellationToken);
         var alert = await _alertService.GetScreenAlertAsync(cancellationToken);
-        var broadcast = await _broadcastService.GetCurrentAsync(cancellationToken);
+        var broadcast = await _broadcastService.GetCurrentAsync(actorRole, cancellationToken);
 
         var state = new SignageScreenState(
             CounterConfigured: days is not null,

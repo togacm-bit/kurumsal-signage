@@ -21,15 +21,38 @@ public sealed class LocalContentFileStorage : IContentFileStorage
         var fileName = Guid.NewGuid().ToString("N") + extension;
         var path = Path.Combine(_rootPath, fileName);
 
-        await using var target = new FileStream(
-            path,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 81920,
-            useAsync: true);
-        await content.CopyToAsync(target, cancellationToken);
-        await target.FlushAsync(cancellationToken);
+        try
+        {
+            await using var target = new FileStream(
+                path,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 81920,
+                useAsync: true);
+            await content.CopyToAsync(target, cancellationToken);
+            await target.FlushAsync(cancellationToken);
+        }
+        catch
+        {
+            // Yarım yazılmış dosyayı bırakma (B-29); temizlik hatası asıl istisnayı gölgelemez.
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+
+            throw;
+        }
+
         return fileName;
     }
 

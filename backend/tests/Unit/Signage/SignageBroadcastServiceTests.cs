@@ -1,7 +1,9 @@
 using KurumsalSignage.Application.Quiz.Abstractions;
 using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Training.Abstractions;
+using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.Domain.Quiz;
+using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Domain.Training;
 
 namespace KurumsalSignage.UnitTests.Signage;
@@ -22,7 +24,7 @@ public sealed class SignageBroadcastServiceTests
         var training = new FakeTrainingRepository();
         var service = new SignageBroadcastService(training, quiz, clock);
 
-        var result = await service.GetCurrentAsync(CancellationToken.None);
+        var result = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Null(result!.Training);
@@ -48,7 +50,7 @@ public sealed class SignageBroadcastServiceTests
         var service = new SignageBroadcastService(new FakeTrainingRepository(), quiz, clock);
 
         // Süre dolmuş ama açıkça kapatılmamış: okuma anında kapalı kabul edilir (0011).
-        var expired = await service.GetCurrentAsync(CancellationToken.None);
+        var expired = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         var expiredQuestion = expired!.Quiz!.CurrentQuestion!;
         Assert.False(expiredQuestion.IsOpen);
@@ -58,7 +60,7 @@ public sealed class SignageBroadcastServiceTests
         // Erken kapatma da aynı kuralı uygular.
         clock.Set(Now.AddSeconds(4));
         session.CloseQuestion(Now.AddSeconds(4));
-        var closed = await service.GetCurrentAsync(CancellationToken.None);
+        var closed = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         var closedQuestion = closed!.Quiz!.CurrentQuestion!;
         Assert.False(closedQuestion.IsOpen);
@@ -78,7 +80,7 @@ public sealed class SignageBroadcastServiceTests
         var training = new FakeTrainingRepository { Active = session };
         var service = new SignageBroadcastService(training, new FakeQuizRepository(), clock);
 
-        var result = await service.GetCurrentAsync(CancellationToken.None);
+        var result = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Null(result!.Quiz);
@@ -99,7 +101,7 @@ public sealed class SignageBroadcastServiceTests
             new FakeQuizRepository(),
             new FixedClock(Now));
 
-        var result = await service.GetCurrentAsync(CancellationToken.None);
+        var result = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         Assert.Null(result);
     }
@@ -116,11 +118,78 @@ public sealed class SignageBroadcastServiceTests
         };
         var service = new SignageBroadcastService(training, quiz, clock);
 
-        var result = await service.GetCurrentAsync(CancellationToken.None);
+        var result = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(0, quiz.WriteCalls);
         Assert.Equal(0, training.WriteCalls);
+    }
+
+    private static TrainingSession PresentationSession()
+    {
+        var imageId = Guid.CreateVersion7();
+        return TrainingSession.Start(
+            "Sunumlu eğitim",
+            null,
+            ["forklift"],
+            [
+                new TrainingPresentationSeed(
+                    Guid.CreateVersion7(), SignageContentType.Text, "Giriş", "Gövde", null),
+                new TrainingPresentationSeed(
+                    imageId, SignageContentType.Image, "Uyarı levhası", null, null, "stored.png", "image/png", 128)
+            ],
+            Now);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Viewer)]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.SafetySpecialist)]
+    public async Task GetCurrentAsync_ActiveTrainingWithPresentation_ExposesCurrentItemForNonParticipants(
+        UserRole role)
+    {
+        var training = new FakeTrainingRepository { Active = PresentationSession() };
+        var service = new SignageBroadcastService(training, new FakeQuizRepository(), new FixedClock(Now));
+
+        var result = await service.GetCurrentAsync(role, CancellationToken.None);
+
+        var presentation = result!.Training!.Presentation;
+        Assert.NotNull(presentation);
+        Assert.Equal(1, presentation!.Position);
+        Assert.Equal(2, presentation.Total);
+        Assert.Equal(SignageContentType.Text, presentation.Type);
+        Assert.Equal("Giriş", presentation.Title);
+        Assert.Equal("Gövde", presentation.Body);
+        Assert.Null(presentation.Url);
+        Assert.Null(presentation.MediaUrl);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_ParticipantRole_OmitsTrainingPresentation()
+    {
+        var training = new FakeTrainingRepository { Active = PresentationSession() };
+        var service = new SignageBroadcastService(training, new FakeQuizRepository(), new FixedClock(Now));
+
+        var result = await service.GetCurrentAsync(UserRole.Participant, CancellationToken.None);
+
+        // Katılımcı, katılmamış olsa bile /api/signage/screen'den sunum içeriğini görmez (R-4, AC-6).
+        Assert.NotNull(result!.Training);
+        Assert.Null(result.Training!.Presentation);
+        Assert.Equal("Sunumlu eğitim", result.Training.Title);
+    }
+
+    [Fact]
+    public async Task GetCurrentAsync_EmptyPresentation_Keeps0014TrainingView()
+    {
+        var training = new FakeTrainingRepository
+        {
+            Active = TrainingSession.Start("Sunumsuz", null, ["forklift"], Now)
+        };
+        var service = new SignageBroadcastService(training, new FakeQuizRepository(), new FixedClock(Now));
+
+        var result = await service.GetCurrentAsync(UserRole.Viewer, CancellationToken.None);
+
+        Assert.Null(result!.Training!.Presentation);
     }
 
     private sealed class FixedClock : TimeProvider

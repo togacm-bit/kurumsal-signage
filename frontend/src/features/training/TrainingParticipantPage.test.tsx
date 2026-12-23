@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingConnectionHandlers } from '../../shared/api/trainingHub';
 import { TrainingParticipantPage } from './TrainingParticipantPage';
@@ -35,7 +35,8 @@ const activeSession = {
     { id: 'fire-extinguisher', name: 'Yangın söndürücü' },
     { id: 'ppe', name: 'Kişisel koruyucu donanım (KKD)' }
   ],
-  startedAtUtc: '2026-12-18T10:00:00Z'
+  startedAtUtc: '2026-12-18T10:00:00Z',
+  presentation: null as unknown
 };
 
 const noState = { activeSession: null, myParticipation: null, lastFinished: null };
@@ -108,7 +109,9 @@ describe('TrainingParticipantPage', () => {
         title: activeSession.title,
         description: activeSession.description,
         equipmentIds: ['fire-extinguisher', 'ppe'],
-        startedAtUtc: activeSession.startedAtUtc
+        startedAtUtc: activeSession.startedAtUtc,
+        presentationPosition: null,
+        presentationTotal: null
       });
     });
 
@@ -265,5 +268,212 @@ describe('TrainingParticipantPage', () => {
     expect(currentCalls).toBeGreaterThan(callsBeforeReconnect);
     view.unmount();
     expect(hub.stops).toBeGreaterThan(0);
+  });
+
+  const openParticipation = {
+    sessionId: 'session-1',
+    joinedAtUtc: '2026-12-18T10:05:00Z',
+    leftAtUtc: null,
+    isOpen: true
+  };
+
+  function participantPresentation(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      position: 1,
+      total: 2,
+      type: 'Text',
+      title: 'Paylaşılan slayt',
+      body: 'Sunum gövdesi',
+      url: null,
+      mediaUrl: null,
+      ...overrides
+    };
+  }
+
+  it('shows the current presentation only for joined open participation', async () => {
+    let payload: unknown = {
+      activeSession: { ...activeSession, presentation: participantPresentation() },
+      myParticipation: openParticipation,
+      lastFinished: null
+    };
+    vi.stubGlobal('fetch', stubApi({ current: () => jsonResponse(payload) }));
+
+    const joinedView = render(<TrainingParticipantPage />);
+    const card = await screen.findByTestId('participant-presentation');
+    expect(within(card).getByRole('heading', { name: 'Sunum içeriği' })).toBeInTheDocument();
+    expect(within(card).getByTestId('participant-presentation-position')).toHaveTextContent('1 / 2');
+    expect(within(card).getByRole('heading', { name: 'Paylaşılan slayt' })).toBeInTheDocument();
+    expect(within(card).getByText('Sunum gövdesi')).toBeInTheDocument();
+    expect(card).toHaveStyle({ overflowX: 'auto' });
+    // Katılımcı sunumu değiştiremez: sunum kartında kontrol yoktur.
+    expect(within(card).queryAllByRole('button')).toHaveLength(0);
+    expect(within(card).queryAllByRole('textbox')).toHaveLength(0);
+    joinedView.unmount();
+
+    // Katılmamış: bugünkü katılım ekranı, sunum yok.
+    payload = { activeSession: { ...activeSession, presentation: null }, myParticipation: null, lastFinished: null };
+    const notJoinedView = render(<TrainingParticipantPage />);
+    expect(await screen.findByRole('button', { name: 'Eğitime katıl' })).toBeInTheDocument();
+    expect(screen.queryByTestId('participant-presentation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Paylaşılan slayt')).not.toBeInTheDocument();
+    notJoinedView.unmount();
+
+    // Ayrılmış: sunum kaybolur, ayrılma durumu görünür.
+    payload = {
+      activeSession: { ...activeSession, presentation: null },
+      myParticipation: { ...openParticipation, leftAtUtc: '2026-12-18T10:08:00Z', isOpen: false },
+      lastFinished: null
+    };
+    render(<TrainingParticipantPage />);
+    expect(await screen.findByText('Eğitimden ayrıldınız.')).toBeInTheDocument();
+    expect(screen.queryByTestId('participant-presentation')).not.toBeInTheDocument();
+  });
+
+  it('renders every presentation content type for a joined participant', async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('blocked'));
+    const cases: {
+      type: string;
+      overrides: Record<string, unknown>;
+      assert: (card: HTMLElement) => void;
+    }[] = [
+      {
+        type: 'Text',
+        overrides: {},
+        assert: (card) => expect(within(card).getByText('Sunum gövdesi')).toBeInTheDocument()
+      },
+      {
+        type: 'Slide',
+        overrides: { type: 'Slide', title: 'Slayt içerik', body: 'Slayt gövdesi', mediaUrl: '/media/slide.png' },
+        assert: (card) => {
+          expect(within(card).getByText('Slayt gövdesi')).toBeInTheDocument();
+          expect(within(card).getByRole('img', { name: 'Slayt içerik' })).toHaveAttribute(
+            'src',
+            '/media/slide.png'
+          );
+        }
+      },
+      {
+        type: 'Image',
+        overrides: { type: 'Image', title: 'Görsel içerik', body: null, mediaUrl: '/media/image.png' },
+        assert: (card) =>
+          expect(within(card).getByRole('img', { name: 'Görsel içerik' })).toHaveAttribute(
+            'src',
+            '/media/image.png'
+          )
+      },
+      {
+        type: 'Video',
+        overrides: { type: 'Video', title: 'Video içerik', body: null, mediaUrl: '/media/video.mp4' },
+        assert: (card) => {
+          const video = card.querySelector('video') as HTMLVideoElement;
+          expect(video).not.toBeNull();
+          expect(video).toHaveAttribute('src', '/media/video.mp4');
+          expect(video.muted).toBe(true);
+        }
+      },
+      {
+        type: 'Pdf',
+        overrides: { type: 'Pdf', title: 'PDF içerik', body: null, mediaUrl: '/media/file.pdf' },
+        assert: (card) =>
+          expect(within(card).getByTitle('PDF içerik')).toHaveAttribute('src', '/media/file.pdf')
+      },
+      {
+        type: 'WebPage',
+        overrides: { type: 'WebPage', title: 'Web içerik', body: null, url: 'https://example.com' },
+        assert: (card) => {
+          const frame = within(card).getByTitle('Web içerik');
+          expect(frame).toHaveAttribute('src', 'https://example.com');
+          expect(frame).toHaveAttribute('sandbox', '');
+          expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
+        }
+      }
+    ];
+
+    for (const testCase of cases) {
+      vi.stubGlobal(
+        'fetch',
+        stubApi({
+          current: () =>
+            jsonResponse({
+              activeSession: {
+                ...activeSession,
+                presentation: participantPresentation(testCase.overrides)
+              },
+              myParticipation: openParticipation,
+              lastFinished: null
+            })
+        })
+      );
+      const view = render(<TrainingParticipantPage />);
+      const card = await screen.findByTestId('participant-presentation');
+      testCase.assert(card);
+      view.unmount();
+    }
+
+    // Video reddedilen autoplay'de oynatıcı kontrollerini gösterir (R-7).
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession: {
+              ...activeSession,
+              presentation: participantPresentation({
+                type: 'Video',
+                title: 'Kontrol videolu',
+                body: null,
+                mediaUrl: '/media/video.mp4'
+              })
+            },
+            myParticipation: openParticipation,
+            lastFinished: null
+          })
+      })
+    );
+    render(<TrainingParticipantPage />);
+    const video = await screen.findByLabelText('Kontrol videolu');
+    await waitFor(() => expect((video as HTMLVideoElement).controls).toBe(true));
+    expect(playSpy).toHaveBeenCalled();
+  });
+
+  it('reloads the presentation when the trainer advances (SessionChanged signal)', async () => {
+    let position = 1;
+    const fetchMock = stubApi({
+      current: () =>
+        jsonResponse({
+          activeSession: {
+            ...activeSession,
+            presentation: participantPresentation(
+              position === 1
+                ? {}
+                : { position: 2, title: 'İkinci slayt', body: 'İkinci gövde' }
+            )
+          },
+          myParticipation: openParticipation,
+          lastFinished: null
+        })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingParticipantPage />);
+    const card = await screen.findByTestId('participant-presentation');
+    expect(within(card).getByTestId('participant-presentation-position')).toHaveTextContent('1 / 2');
+    expect(within(card).getByText('Sunum gövdesi')).toBeInTheDocument();
+
+    position = 2;
+    act(() => {
+      hub.handlers!.onSessionChanged({
+        id: 'session-1',
+        title: 'Yangın güvenliği',
+        description: 'Tahliye yolları ve söndürücü kullanımı',
+        equipmentIds: ['fire-extinguisher', 'ppe'],
+        startedAtUtc: activeSession.startedAtUtc,
+        presentationPosition: 2,
+        presentationTotal: 2
+      });
+    });
+
+    expect(await within(card).findByRole('heading', { name: 'İkinci slayt' })).toBeInTheDocument();
+    expect(within(card).getByTestId('participant-presentation-position')).toHaveTextContent('2 / 2');
   });
 });

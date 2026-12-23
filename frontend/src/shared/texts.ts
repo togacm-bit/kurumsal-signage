@@ -384,5 +384,17 @@ export const texts = {
   consentRecordColumnLastEvent: 'Son olay',
   consentRecordsEmpty: 'Henüz rıza kaydı yok.',
   consentRecordsLoadError: 'Rıza kayıtları yüklenemedi. Lütfen tekrar deneyin.',
-  consentNoEvent: '—'
+  consentNoEvent: '—',
+  presentationHeading: 'Sunum içeriği',
+  presentationPosition: '{position} / {total}',
+  presentationPreviousButton: 'Önceki',
+  presentationNextButton: 'Sonraki',
+  presentationUpdatedStatus: 'Sunum içeriği güncellendi: {position} / {total}',
+  presentationSelectionLegend: 'Sunum içerikleri (isteğe bağlı)',
+  presentationSelectionHint: 'İçerikleri tıkladığınız sırayla seçin; bu sıra sunum sırasıdır.',
+  presentationSelectionCount: '{count} / {max} seçildi',
+  presentationSelectionEmpty: 'Henüz içerik seçilmedi.',
+  presentationNoContents: 'Kütüphanede aktif içerik yok.',
+  presentationRemoveButton: 'Kaldır',
+  presentationContentsLoadError: 'İçerik kütüphanesi yüklenemedi. Lütfen tekrar deneyin.'
 } as const;

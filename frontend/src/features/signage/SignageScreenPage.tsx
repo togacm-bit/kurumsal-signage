@@ -12,6 +12,7 @@ import {
 } from '../../shared/api/client';
 import { createQuizLiveConnection } from '../../shared/api/quizLiveHub';
 import { createTrainingConnection } from '../../shared/api/trainingHub';
+import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
 import { formatIstanbulDateTime, optionLetter } from './signageBroadcastFormat';
 import { WeatherWidget } from './WeatherWidget';
@@ -404,89 +405,12 @@ export function SignageScreenPage() {
   }
 
   function renderContent(content: SignageScreenContent) {
-    switch (content.type) {
-      case 'Text':
-        return (
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{content.title}</h2>
-            <p style={{ fontSize: '1.75rem', whiteSpace: 'pre-wrap' }}>{content.body}</p>
-          </div>
-        );
-      case 'Slide':
-        return (
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{content.title}</h2>
-            <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{content.body}</p>
-            {content.mediaUrl && (
-              <img
-                src={content.mediaUrl}
-                alt={content.title}
-                onError={() => handleMediaError(content.id)}
-                style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }}
-              />
-            )}
-          </div>
-        );
-      case 'Image':
-        return (
-          <figure style={{ margin: 0, textAlign: 'center' }}>
-            <img
-              src={content.mediaUrl ?? undefined}
-              alt={content.title}
-              onError={() => handleMediaError(content.id)}
-              style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }}
-            />
-            <figcaption style={{ fontSize: '1.5rem', marginTop: '0.75rem' }}>
-              {content.title}
-            </figcaption>
-          </figure>
-        );
-      case 'Video':
-        return (
-          <figure style={{ margin: 0, textAlign: 'center' }}>
-            <video
-              src={content.mediaUrl ?? undefined}
-              aria-label={content.title}
-              muted
-              autoPlay
-              playsInline
-              onError={() => handleMediaError(content.id)}
-              style={{ maxWidth: '100%', maxHeight: '80vh' }}
-            />
-            <figcaption style={{ fontSize: '1.5rem', marginTop: '0.75rem' }}>
-              {content.title}
-            </figcaption>
-          </figure>
-        );
-      case 'Pdf':
-        // Aynı origin'den servis edilen doğrulanmış PDF: tarayıcı görüntüleyicisi sandbox'ta
-        // çalışmadığı için sandbox'sız same-origin iframe kullanılır (plan 0006 A-7).
-        return (
-          <div style={{ width: '100%' }}>
-            <h2 style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{content.title}</h2>
-            <iframe
-              src={content.mediaUrl ?? undefined}
-              title={content.title}
-              style={{ width: '100%', height: '75vh', border: 0 }}
-            />
-          </div>
-        );
-      case 'WebPage':
-        return (
-          <div style={{ width: '100%' }}>
-            <h2 style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{content.title}</h2>
-            <iframe
-              src={content.url ?? undefined}
-              title={content.title}
-              sandbox=""
-              referrerPolicy="no-referrer"
-              style={{ width: '100%', height: '75vh', border: 0 }}
-            />
-          </div>
-        );
-      default:
-        return null;
-    }
+    return (
+      <PresentationContent
+        content={content}
+        onMediaError={() => handleMediaError(content.id)}
+      />
+    );
   }
 
   function renderLiveQuiz(question: SignageBroadcastQuestion) {
@@ -570,6 +494,45 @@ export function SignageScreenPage() {
   }
 
   function renderLiveTraining(training: SignageBroadcastTraining) {
+    const presentation = training.presentation ?? null;
+    if (presentation) {
+      const positionText = texts.presentationPosition
+        .replace('{position}', String(presentation.position))
+        .replace('{total}', String(presentation.total));
+      return (
+        <div
+          data-testid="screen-live-training"
+          style={{ textAlign: 'center', width: '100%', maxWidth: '100%' }}
+        >
+          <h2 style={{ fontSize: '2rem', margin: '0 0 0.5rem' }}>
+            {texts.signageLiveTrainingTitle}
+          </h2>
+          <p
+            data-testid="live-training-title"
+            style={{
+              fontSize: '1.75rem',
+              fontWeight: 700,
+              margin: '0 0 0.5rem',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere'
+            }}
+          >
+            {training.title}
+          </p>
+          <p
+            data-testid="live-training-presentation-position"
+            style={{ fontSize: '1.5rem', margin: '0 0 1rem' }}
+          >
+            <span style={srOnlyStyle}>{texts.presentationHeading}: </span>
+            {positionText}
+          </p>
+          <div data-testid="live-training-presentation">
+            <PresentationContent content={presentation} />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div
         data-testid="screen-live-training"

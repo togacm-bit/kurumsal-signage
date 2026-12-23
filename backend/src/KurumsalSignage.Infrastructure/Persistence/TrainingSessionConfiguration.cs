@@ -1,3 +1,4 @@
+using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Domain.Training;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,6 +20,11 @@ public sealed class TrainingSessionConfiguration : IEntityTypeConfiguration<Trai
             .HasMaxLength(TrainingSession.DescriptionMaxLength);
         builder.Property(session => session.StartedAtUtc).HasColumnName("started_at_utc").IsRequired();
         builder.Property(session => session.EndedAtUtc).HasColumnName("ended_at_utc");
+        builder.Property(session => session.CurrentPresentationPosition)
+            .HasColumnName("current_presentation_position");
+
+        // İyimser eşzamanlılık (spec 0018 R-3): PostgreSQL sistem kolonu xmin satır sürümüdür.
+        builder.Property<uint>("xmin").IsRowVersion();
 
         // Aynı anda en fazla bir aktif oturum (R-1): ended_at_utc IS NULL satırları için benzersizlik.
         // NULLS NOT DISTINCT (B-16): varsayılan NULLS DISTINCT ile PostgreSQL birden çok NULL satıra izin verir.
@@ -39,6 +45,32 @@ public sealed class TrainingSessionConfiguration : IEntityTypeConfiguration<Trai
             equipment.Property(entry => entry.EquipmentId).HasColumnName("equipment_id")
                 .HasMaxLength(TrainingSession.EquipmentIdMaxLength)
                 .IsRequired();
+        });
+
+        builder.OwnsMany(session => session.PresentationItems, items =>
+        {
+            items.ToTable("training_session_presentation_items");
+            items.WithOwner().HasForeignKey(item => item.SessionId)
+                .HasConstraintName("fk_training_presentation_items_sessions");
+            items.HasKey(item => new { item.SessionId, item.Position })
+                .HasName("pk_training_session_presentation_items");
+            items.Property(item => item.SessionId).HasColumnName("session_id");
+            items.Property(item => item.Position).HasColumnName("position").ValueGeneratedNever();
+            items.Property(item => item.SourceContentId).HasColumnName("source_content_id").IsRequired();
+            items.Property(item => item.Type).HasColumnName("type")
+                .HasConversion<string>()
+                .HasMaxLength(32)
+                .IsRequired();
+            items.Property(item => item.Title).HasColumnName("title")
+                .HasMaxLength(SignageContent.TitleMaxLength)
+                .IsRequired();
+            items.Property(item => item.Body).HasColumnName("body")
+                .HasMaxLength(SignageContent.BodyMaxLength);
+            items.Property(item => item.Url).HasColumnName("url")
+                .HasMaxLength(SignageContent.UrlMaxLength);
+            items.Property(item => item.MediaFileName).HasColumnName("media_file_name").HasMaxLength(128);
+            items.Property(item => item.MediaContentType).HasColumnName("media_content_type").HasMaxLength(128);
+            items.Property(item => item.MediaSizeBytes).HasColumnName("media_size_bytes");
         });
     }
 }

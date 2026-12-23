@@ -50,6 +50,7 @@ interface SessionView {
   equipment: { id: string; name: string }[];
   startedAtUtc: string;
   participants: ParticipantView[];
+  presentation: unknown | null;
 }
 
 interface SummaryView extends SessionView {
@@ -64,6 +65,7 @@ function activeSession(overrides: Partial<SessionView> = {}): SessionView {
     equipment: [equipmentList[0]],
     startedAtUtc: '2026-12-18T10:00:00Z',
     participants: [],
+    presentation: null,
     ...overrides
   };
 }
@@ -88,8 +90,11 @@ function summary(overrides: Partial<SummaryView> = {}): SummaryView {
 interface ApiHandlers {
   current: () => Response | Promise<Response>;
   equipment?: () => Response | Promise<Response>;
+  contents?: () => Response | Promise<Response>;
   start?: (body: Record<string, unknown>) => Response | Promise<Response>;
   end?: () => Response | Promise<Response>;
+  advance?: () => Response | Promise<Response>;
+  retreat?: () => Response | Promise<Response>;
 }
 
 function stubApi(handlers: ApiHandlers) {
@@ -103,12 +108,21 @@ function stubApi(handlers: ApiHandlers) {
     if (url.endsWith('/api/training/sessions/current') && method === 'GET') {
       return handlers.current();
     }
+    if (url.endsWith('/api/signage/contents') && method === 'GET') {
+      return handlers.contents?.() ?? jsonResponse([]);
+    }
     if (url.endsWith('/api/training/sessions') && method === 'POST') {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       return handlers.start?.(body) ?? jsonResponse({}, 500);
     }
     if (url.endsWith('/api/training/sessions/active/end') && method === 'POST') {
       return handlers.end?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/sessions/active/presentation/next') && method === 'POST') {
+      return handlers.advance?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/sessions/active/presentation/previous') && method === 'POST') {
+      return handlers.retreat?.() ?? jsonResponse({}, 500);
     }
     return jsonResponse({}, 404);
   });
@@ -244,7 +258,8 @@ describe('TrainingAdminPage', () => {
     expect(capturedBody).toEqual({
       title: 'Yangın güvenliği',
       description: 'Tahliye yolları ve söndürücü kullanımı',
-      equipmentIds: ['fire-extinguisher', 'ppe']
+      equipmentIds: ['fire-extinguisher', 'ppe'],
+      contentIds: []
     });
 
     resolveStart!(
@@ -433,7 +448,9 @@ describe('TrainingAdminPage', () => {
         title: 'Güncellenmiş oturum',
         description: null,
         equipmentIds: ['fire-extinguisher'],
-        startedAtUtc: '2026-12-18T10:00:00Z'
+        startedAtUtc: '2026-12-18T10:00:00Z',
+        presentationPosition: null,
+        presentationTotal: null
       });
     });
     expect(await screen.findByRole('heading', { name: 'Güncellenmiş oturum' })).toBeInTheDocument();
@@ -449,5 +466,246 @@ describe('TrainingAdminPage', () => {
 
     view.unmount();
     expect(hub.stops).toBeGreaterThan(0);
+  });
+
+  function contentSummary(id: string, title: string, isActive = true): Record<string, unknown> {
+    return {
+      id,
+      type: 'Text',
+      title,
+      body: `${title} gövdesi`,
+      url: null,
+      durationSeconds: 10,
+      isActive,
+      sortOrder: 1,
+      mediaUrl: null,
+      mediaContentType: null,
+      mediaSizeBytes: null,
+      updatedAtUtc: '2026-12-22T10:00:00Z'
+    };
+  }
+
+  function presentation(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      position: 1,
+      total: 3,
+      type: 'Text',
+      title: 'Slayt bir',
+      body: 'Gövde bir',
+      url: null,
+      mediaUrl: null,
+      ...overrides
+    };
+  }
+
+  it('selects active presentation contents in click order, removes them and sends contentIds on start', async () => {
+    let capturedBody: Record<string, unknown> | null = null;
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: null, lastEnded: null }),
+      contents: () =>
+        jsonResponse([
+          contentSummary('c1', 'Birinci içerik'),
+          contentSummary('c2', 'İkinci içerik'),
+          contentSummary('c3', 'Pasif içerik', false)
+        ]),
+      start: (body) => {
+        capturedBody = body;
+        return jsonResponse(activeSession({ equipment: [equipmentList[0]] }));
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    const selection = await screen.findByTestId('presentation-selection');
+    expect(within(selection).queryByRole('button', { name: 'Pasif içerik' })).not.toBeInTheDocument();
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent('0 / 50 seçildi');
+    expect(within(selection).getByText('Henüz içerik seçilmedi.')).toBeInTheDocument();
+
+    fireEvent.click(within(selection).getByRole('button', { name: 'İkinci içerik' }));
+    fireEvent.click(within(selection).getByRole('button', { name: 'Birinci içerik' }));
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent('2 / 50 seçildi');
+    const selectedItems = within(selection)
+      .getByTestId('presentation-selected-list')
+      .querySelectorAll('li');
+    expect(Array.from(selectedItems).map((item) => item.textContent)).toEqual([
+      '1. İkinci içerik Kaldır',
+      '2. Birinci içerik Kaldır'
+    ]);
+    expect(within(selection).getByRole('button', { name: 'İkinci içerik' })).toBeDisabled();
+
+    fireEvent.click(within(selection).getByRole('button', { name: 'Birinci içerik' }));
+    // Seçim sırasını korumak için kaldırma düğmesi etiketlidir.
+    fireEvent.click(within(selection).getByRole('button', { name: 'Kaldır Birinci içerik' }));
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent('1 / 50 seçildi');
+
+    fireEvent.change(screen.getByLabelText('Eğitim konusu'), { target: { value: 'Sunumlu eğitim' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
+
+    await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' });
+    expect(capturedBody).toMatchObject({ title: 'Sunumlu eğitim', contentIds: ['c2'] });
+  });
+
+  it('keeps entered values and selection when start is rejected with a Turkish error', async () => {
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: null, lastEnded: null }),
+      contents: () => jsonResponse([contentSummary('c1', 'Birinci içerik')]),
+      start: () => jsonResponse({ title: 'Seçilen içeriklerden biri bulunamadı veya aktif değil.' }, 400)
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    const selection = await screen.findByTestId('presentation-selection');
+    fireEvent.click(within(selection).getByRole('button', { name: 'Birinci içerik' }));
+    fireEvent.change(screen.getByLabelText('Eğitim konusu'), { target: { value: 'Korunacak konu' } });
+    fireEvent.change(screen.getByLabelText('Açıklama (isteğe bağlı)'), {
+      target: { value: 'Korunacak açıklama' }
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Seçilen içeriklerden biri bulunamadı veya aktif değil.'
+    );
+    expect(screen.getByLabelText('Eğitim konusu')).toHaveValue('Korunacak konu');
+    expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveValue('Korunacak açıklama');
+    expect(screen.getByRole('checkbox', { name: 'Yangın söndürücü' })).toBeChecked();
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent('1 / 50 seçildi');
+    expect(screen.getByRole('button', { name: 'Birinci içerik' })).toBeDisabled();
+  });
+
+  it('advances and retreats the trainer presentation card with X/N and boundary-disabled buttons', async () => {
+    let currentPayload: unknown = {
+      active: activeSession({ presentation: presentation() }),
+      lastEnded: null
+    };
+    const fetchMock = stubApi({
+      current: () => jsonResponse(currentPayload),
+      advance: () => {
+        currentPayload = {
+          active: activeSession({ presentation: presentation({ position: 2, title: 'Slayt iki', body: 'Gövde iki' }) }),
+          lastEnded: null
+        };
+        return jsonResponse((currentPayload as { active: unknown }).active);
+      },
+      retreat: () => {
+        currentPayload = {
+          active: activeSession({ presentation: presentation() }),
+          lastEnded: null
+        };
+        return jsonResponse((currentPayload as { active: unknown }).active);
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    const card = await screen.findByTestId('trainer-presentation');
+    expect(within(card).getByRole('heading', { name: 'Sunum içeriği' })).toBeInTheDocument();
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
+    expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
+    expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
+    expect(await within(card).findByText('Slayt iki')).toBeInTheDocument();
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('2 / 3');
+    expect(screen.getByRole('status')).toHaveTextContent('Sunum içeriği güncellendi: 2 / 3');
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeEnabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Önceki' }));
+    expect(await within(card).findByText('Slayt bir')).toBeInTheDocument();
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+  });
+
+  it('disables Next on the last presentation item and keeps the 0009 view without presentation', async () => {
+    let currentPayload: unknown = {
+      active: activeSession({ presentation: presentation({ position: 3, title: 'Son slayt' }) }),
+      lastEnded: null
+    };
+    const fetchMock = stubApi({ current: () => jsonResponse(currentPayload) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = render(<TrainingAdminPage />);
+    const card = await screen.findByTestId('trainer-presentation');
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('3 / 3');
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeEnabled();
+    view.unmount();
+
+    currentPayload = { active: activeSession({ presentation: null }), lastEnded: null };
+    render(<TrainingAdminPage />);
+    expect(await screen.findByRole('heading', { name: 'Yangın güvenliği' })).toBeInTheDocument();
+    expect(screen.queryByTestId('trainer-presentation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sonraki' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Yangın söndürücü/)).toBeInTheDocument();
+  });
+
+  it('refreshes the current position and shows a Turkish alert on 409 conflict', async () => {
+    let currentCalls = 0;
+    const fetchMock = stubApi({
+      current: () => {
+        currentCalls += 1;
+        return jsonResponse({
+          active: activeSession({
+            presentation:
+              currentCalls === 1
+                ? presentation()
+                : presentation({ position: 2, title: 'Tazelenen slayt' })
+          }),
+          lastEnded: null
+        });
+      },
+      advance: () =>
+        jsonResponse(
+          { title: 'Sunum konumu başka bir işlemle değişti, lütfen güncel durumu yenileyin.' },
+          409
+        )
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    const card = await screen.findByTestId('trainer-presentation');
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'Sunum konumu başka bir işlemle değişti, lütfen güncel durumu yenileyin.'
+    );
+    expect(await within(card).findByText('Tazelenen slayt')).toBeInTheDocument();
+    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('2 / 3');
+    expect(currentCalls).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows player controls in the trainer card when video autoplay is rejected', async () => {
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValue(new Error('Autoplay blocked'));
+    const fetchMock = stubApi({
+      current: () =>
+        jsonResponse({
+          active: activeSession({
+            presentation: presentation({
+              type: 'Video',
+              title: 'Eğitim videosu',
+              body: null,
+              mediaUrl: '/api/training/presentation/session-1/items/1/file'
+            })
+          }),
+          lastEnded: null
+        })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    const card = await screen.findByTestId('trainer-presentation');
+    const video = (await within(card).findByLabelText('Eğitim videosu')) as HTMLVideoElement;
+    await waitFor(() => expect(video.controls).toBe(true));
+    expect(video.muted).toBe(true);
+    expect(video).toHaveAttribute('playsinline');
+    expect(playSpy).toHaveBeenCalled();
   });
 });

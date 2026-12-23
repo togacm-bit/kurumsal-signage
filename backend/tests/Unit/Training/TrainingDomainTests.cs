@@ -1,3 +1,4 @@
+using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Domain.Training;
 
 namespace KurumsalSignage.UnitTests.Training;
@@ -127,5 +128,94 @@ public sealed class TrainingDomainTests
             TrainingParticipation.Create(session.Id, userId, new string('A', TrainingParticipation.DisplayNameMaxLength + 1), startedAt));
         Assert.Throws<ArgumentException>(() => TrainingParticipation.Create(Guid.Empty, userId, "Ad", startedAt));
         Assert.Throws<ArgumentException>(() => TrainingParticipation.Create(session.Id, Guid.Empty, "Ad", startedAt));
+    }
+
+    private static TrainingPresentationSeed Seed(string title = "Sunum", SignageContentType type = SignageContentType.Text) =>
+        new(Guid.CreateVersion7(), type, title, type == SignageContentType.Text ? "Gövde" : null, null);
+
+    [Fact]
+    public void Presentation_StartValidatesSnapshotListAndFirstItemStarts()
+    {
+        var seeds = new[]
+        {
+            Seed("Birinci"),
+            Seed("İkinci", SignageContentType.Image),
+            Seed("Üçüncü", SignageContentType.WebPage)
+        };
+        var session = TrainingSession.Start("Konu", null, ["forklift"], seeds, Now);
+
+        Assert.Equal(3, session.PresentationItems.Count);
+        Assert.Equal([1, 2, 3], session.PresentationItems.Select(item => item.Position).ToArray());
+        Assert.Equal(["Birinci", "İkinci", "Üçüncü"], session.PresentationItems.Select(item => item.Title).ToArray());
+        Assert.Equal(seeds.Select(seed => seed.SourceContentId), session.PresentationItems.Select(item => item.SourceContentId));
+        Assert.Equal(1, session.CurrentPresentationPosition);
+        Assert.Equal("Birinci", session.CurrentPresentationItem!.Title);
+        Assert.All(session.PresentationItems, item => Assert.Equal(session.Id, item.SessionId));
+
+        // Boş sunum: konum yok, görünüm bugünkü davranışla aynı kalır.
+        var empty = TrainingSession.Start("Konu", null, ["forklift"], [], Now);
+        Assert.Empty(empty.PresentationItems);
+        Assert.Null(empty.CurrentPresentationPosition);
+        Assert.Null(empty.CurrentPresentationItem);
+        Assert.False(empty.MoveNext());
+        Assert.False(empty.MovePrevious());
+        Assert.Null(empty.CurrentPresentationPosition);
+    }
+
+    [Fact]
+    public void Presentation_StartRejectsDuplicateInvalidAndTooManyItems()
+    {
+        Assert.Throws<ArgumentException>(() => TrainingSession.Start(
+            "Konu", null, ["forklift"], Enumerable.Range(1, TrainingSession.MaxPresentationItems + 1)
+                .Select(index => Seed($"İçerik {index}")).ToList(), Now));
+
+        // Tam 50 geçerlidir.
+        var max = TrainingSession.Start(
+            "Konu", null, ["forklift"], Enumerable.Range(1, TrainingSession.MaxPresentationItems)
+                .Select(index => Seed($"İçerik {index}")).ToList(), Now);
+        Assert.Equal(TrainingSession.MaxPresentationItems, max.PresentationItems.Count);
+
+        var duplicate = Guid.CreateVersion7();
+        var sameId = new[]
+        {
+            new TrainingPresentationSeed(duplicate, SignageContentType.Text, "A", "Gövde", null),
+            new TrainingPresentationSeed(duplicate, SignageContentType.Text, "B", "Gövde", null)
+        };
+        Assert.Throws<ArgumentException>(() => TrainingSession.Start("Konu", null, ["forklift"], sameId, Now));
+        Assert.Throws<ArgumentException>(() => TrainingSession.Start(
+            "Konu", null, ["forklift"],
+            [new TrainingPresentationSeed(Guid.Empty, SignageContentType.Text, "A", "Gövde", null)], Now));
+        Assert.Throws<ArgumentException>(() => TrainingSession.Start("Konu", null, ["forklift"], [Seed("  ")], Now));
+    }
+
+    [Fact]
+    public void Presentation_MoveNextAndPrevious_AreBoundedAndNoOpAtEdges()
+    {
+        var session = TrainingSession.Start(
+            "Konu", null, ["forklift"],
+            [Seed("Birinci"), Seed("İkinci"), Seed("Üçüncü")], Now);
+
+        // İlk içerikte Önceki etkisizdir.
+        Assert.False(session.MovePrevious());
+        Assert.Equal(1, session.CurrentPresentationPosition);
+
+        Assert.True(session.MoveNext());
+        Assert.Equal(2, session.CurrentPresentationPosition);
+        Assert.Equal("İkinci", session.CurrentPresentationItem!.Title);
+
+        Assert.True(session.MoveNext());
+        Assert.Equal(3, session.CurrentPresentationPosition);
+
+        // Son içerikte Sonraki etkisizdir.
+        Assert.False(session.MoveNext());
+        Assert.Equal(3, session.CurrentPresentationPosition);
+
+        Assert.True(session.MovePrevious());
+        Assert.Equal(2, session.CurrentPresentationPosition);
+
+        // Bitmiş oturumda ilerletme reddedilir.
+        session.End(Now.AddMinutes(1));
+        Assert.Throws<InvalidOperationException>(() => session.MoveNext());
+        Assert.Throws<InvalidOperationException>(() => session.MovePrevious());
     }
 }

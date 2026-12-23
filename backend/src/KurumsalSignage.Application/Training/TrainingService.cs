@@ -1,15 +1,19 @@
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Signage;
+using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Application.Training.Abstractions;
 using KurumsalSignage.Domain.Identity;
+using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Domain.Training;
 
 namespace KurumsalSignage.Application.Training;
 
 /// <summary>
-/// Canlı eğitim oturumu yönetimi, katılım ve canlı izleme (spec 0009). Yetki kapıları servis
-/// düzeyinde zorlanır: oturum yönetimi <see cref="Permission.ManageTraining"/> (Admin,
-/// SafetySpecialist), katılım uçları yalnız <see cref="UserRole.Participant"/> rolü içindir.
+/// Canlı eğitim oturumu yönetimi, katılım, canlı izleme ve sunum (spec 0009; spec 0018). Yetki
+/// kapıları servis düzeyinde zorlanır: oturum yönetimi ve sunum ilerletme
+/// <see cref="Permission.ManageTraining"/> (Admin, SafetySpecialist), katılım uçları yalnız
+/// <see cref="UserRole.Participant"/> rolü içindir. Sunum içeriği yalnız yetkili REST
+/// yanıtlarında taşınır; SignalR <c>SessionChanged</c> olayı içeriksiz sinyaldir.
 /// </summary>
 public sealed class TrainingService
 {
@@ -17,15 +21,21 @@ public sealed class TrainingService
 
     private readonly ITrainingSessionRepository _repository;
     private readonly ITrainingNotifier _notifier;
+    private readonly ISignageContentRepository _contentRepository;
+    private readonly IContentFileStorage _storage;
     private readonly TimeProvider _clock;
 
     public TrainingService(
         ITrainingSessionRepository repository,
         ITrainingNotifier notifier,
+        ISignageContentRepository contentRepository,
+        IContentFileStorage storage,
         TimeProvider clock)
     {
         _repository = repository;
         _notifier = notifier;
+        _contentRepository = contentRepository;
+        _storage = storage;
         _clock = clock;
     }
 
@@ -53,7 +63,9 @@ public sealed class TrainingService
         {
             var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
             return ServiceResult<TrainingCurrentResponse>.Success(
-                new TrainingCurrentResponse(ToActiveView(active, LiveParticipants(participations)), null));
+                new TrainingCurrentResponse(
+                    ToActiveView(active, LiveParticipants(participations), ToPresentationView(active)),
+                    null));
         }
 
         var lastEnded = await _repository.FindLastEndedAsync(cancellationToken);
@@ -81,12 +93,14 @@ public sealed class TrainingService
         if (active is not null)
         {
             var mine = await _repository.FindParticipationAsync(active.Id, actor.UserId, cancellationToken);
+            var joined = mine is not null && mine.IsOpen;
             var activeView = new TrainingParticipantActiveSessionView(
                 active.Id,
                 active.Title,
                 active.Description,
                 EquipmentViews(active),
-                active.StartedAtUtc);
+                active.StartedAtUtc,
+                joined ? ToPresentationView(active) : null);
             return ServiceResult<TrainingParticipantCurrentResponse>.Success(
                 new TrainingParticipantCurrentResponse(
                     activeView,
@@ -159,33 +173,175 @@ public sealed class TrainingService
             return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.EquipmentInvalid());
         }
 
-        for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
+        // İçerik seçimi doğrulaması kopyalamadan önce: geçersiz/pasif/yinelenen/50+ Türkçe hatayla reddedilir.
+        var (contents, contentError) = await ResolvePresentationAsync(input.ContentIds, cancellationToken);
+        if (contentError is not null)
+        {
+            return ServiceResult<TrainingSessionView>.Failure(contentError);
+        }
+
+        // Aktif oturum kontrolü kopyalamadan önce (gereksiz dosya yazımını önler).
+        var existingActive = await _repository.FindActiveAsync(cancellationToken);
+        if (existingActive is not null)
+        {
+            return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.AlreadyActive());
+        }
+
+        // Tek seferlik medya kopyalama (plan 0018 A-9): hata/çakışma/aktiflik durumunda kopyalananlar silinir.
+        var (seeds, copiedFiles, copyError) = await CopyPresentationMediaAsync(contents!, cancellationToken);
+        if (copyError is not null)
+        {
+            return ServiceResult<TrainingSessionView>.Failure(copyError);
+        }
+
+        try
+        {
+            for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
+            {
+                try
+                {
+                    var active = await _repository.FindActiveAsync(cancellationToken);
+                    if (active is not null)
+                    {
+                        DeleteCopiedFiles(copiedFiles);
+                        return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.AlreadyActive());
+                    }
+
+                    var now = _clock.GetUtcNow().ToUniversalTime();
+                    var session = TrainingSession.Start(title, description, equipmentIds, seeds, now);
+                    _repository.AddSession(session);
+                    await _repository.SaveChangesAsync(cancellationToken);
+                    await _notifier.PublishSessionChangedAsync(ToSnapshot(session), cancellationToken);
+                    return ServiceResult<TrainingSessionView>.Success(
+                        ToActiveView(session, [], ToPresentationView(session)));
+                }
+                catch (SignageConflictException)
+                {
+                    if (attempt == MaxWriteAttempts)
+                    {
+                        DeleteCopiedFiles(copiedFiles);
+                        return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.OperationConflict());
+                    }
+                }
+            }
+
+            DeleteCopiedFiles(copiedFiles);
+            return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.OperationConflict());
+        }
+        catch
+        {
+            DeleteCopiedFiles(copiedFiles);
+            throw;
+        }
+    }
+
+    public async Task<ServiceResult<TrainingSessionView>> MoveNextAsync(
+        TrainingActor actor,
+        CancellationToken cancellationToken) =>
+        await MovePresentationAsync(actor, moveNext: true, cancellationToken);
+
+    public async Task<ServiceResult<TrainingSessionView>> MovePreviousAsync(
+        TrainingActor actor,
+        CancellationToken cancellationToken) =>
+        await MovePresentationAsync(actor, moveNext: false, cancellationToken);
+
+    private async Task<ServiceResult<TrainingSessionView>> MovePresentationAsync(
+        TrainingActor actor,
+        bool moveNext,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actor.Role, Permission.ManageTraining))
+        {
+            return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.Forbidden());
+        }
+
+        var active = await _repository.FindActiveAsync(cancellationToken);
+        if (active is null || active.CurrentPresentationPosition is null)
+        {
+            return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.PresentationUnavailable());
+        }
+
+        // Sınırda komut etkisizdir: kaydetme ve yayın yapılmaz (plan 0018 A-9, I-2).
+        var moved = moveNext ? active.MoveNext() : active.MovePrevious();
+        if (moved)
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is not null)
-                {
-                    return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.AlreadyActive());
-                }
-
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                var session = TrainingSession.Start(title, description, equipmentIds, now);
-                _repository.AddSession(session);
                 await _repository.SaveChangesAsync(cancellationToken);
-                await _notifier.PublishSessionChangedAsync(ToSnapshot(session), cancellationToken);
-                return ServiceResult<TrainingSessionView>.Success(ToActiveView(session, []));
             }
             catch (SignageConflictException)
             {
-                if (attempt == MaxWriteAttempts)
+                return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.PresentationConflict());
+            }
+
+            await _notifier.PublishSessionChangedAsync(ToSnapshot(active), cancellationToken);
+        }
+
+        var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+        return ServiceResult<TrainingSessionView>.Success(
+            ToActiveView(active, LiveParticipants(participations), ToPresentationView(active)));
+    }
+
+    public async Task<ServiceResult<ContentFileDownload>> OpenPresentationFileAsync(
+        TrainingActor actor,
+        Guid sessionId,
+        int position,
+        CancellationToken cancellationToken)
+    {
+        // Yetki, varlık sızıntısını önlemek için önce rol/katılım üzerinden değerlendirilir.
+        var mayManage = RolePermissions.Has(actor.Role, Permission.ManageTraining);
+        if (!mayManage)
+        {
+            if (actor.Role == UserRole.Viewer)
+            {
+                // Görüntüleyici signage ekranındaki sunumu dosyasıyla birlikte gösterir.
+            }
+            else if (actor.Role == UserRole.Participant)
+            {
+                var active = await _repository.FindActiveAsync(cancellationToken);
+                if (active is null || active.Id != sessionId)
                 {
-                    return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.OperationConflict());
+                    return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.PresentationNotFound());
                 }
+
+                var participation = await _repository.FindParticipationAsync(sessionId, actor.UserId, cancellationToken);
+                if (participation is null || !participation.IsOpen)
+                {
+                    return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.Forbidden());
+                }
+
+                // Katılımcı yalnız o anki sunum içeriğinin dosyasını açabilir.
+                if (active.CurrentPresentationPosition != position)
+                {
+                    return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.Forbidden());
+                }
+            }
+            else
+            {
+                return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.Forbidden());
             }
         }
 
-        return ServiceResult<TrainingSessionView>.Failure(TrainingErrors.OperationConflict());
+        var session = await _repository.FindByIdAsync(sessionId, cancellationToken);
+        if (session is null || !session.IsActive)
+        {
+            return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.PresentationNotFound());
+        }
+
+        var item = session.PresentationItems.FirstOrDefault(entry => entry.Position == position);
+        if (item?.MediaFileName is null || item.MediaContentType is null)
+        {
+            return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.PresentationNotFound());
+        }
+
+        var stream = _storage.OpenRead(item.MediaFileName);
+        if (stream is null)
+        {
+            return ServiceResult<ContentFileDownload>.Failure(TrainingErrors.PresentationNotFound());
+        }
+
+        return ServiceResult<ContentFileDownload>.Success(
+            new ContentFileDownload(stream, item.MediaContentType, item.MediaSizeBytes ?? 0));
     }
 
     public async Task<ServiceResult<TrainingSessionSummary>> EndSessionAsync(
@@ -216,6 +372,14 @@ public sealed class TrainingService
 
                 active.End(now);
                 await _repository.SaveChangesAsync(cancellationToken);
+                foreach (var item in active.PresentationItems)
+                {
+                    if (item.MediaFileName is not null)
+                    {
+                        TryDeleteStoredFile(item.MediaFileName);
+                    }
+                }
+
                 var summary = ToSummary(active, participations, now);
                 await _notifier.PublishSessionChangedAsync(null, cancellationToken);
                 await _notifier.PublishParticipantsChangedAsync([], cancellationToken);
@@ -324,6 +488,135 @@ public sealed class TrainingService
         return ServiceResult<TrainingMyParticipationView>.Failure(TrainingErrors.OperationConflict());
     }
 
+    private async Task<(List<SignageContent>? Contents, ServiceError? Error)> ResolvePresentationAsync(
+        IReadOnlyList<string>? rawContentIds,
+        CancellationToken cancellationToken)
+    {
+        if (rawContentIds is null || rawContentIds.Count == 0)
+        {
+            return ([], null);
+        }
+
+        if (rawContentIds.Count > TrainingSession.MaxPresentationItems)
+        {
+            return (null, TrainingErrors.PresentationLimit());
+        }
+
+        var ids = new List<Guid>(rawContentIds.Count);
+        var seen = new HashSet<Guid>();
+        foreach (var raw in rawContentIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw)
+                || !Guid.TryParse(raw.Trim(), out var id)
+                || id == Guid.Empty)
+            {
+                return (null, TrainingErrors.PresentationInvalid());
+            }
+
+            if (!seen.Add(id))
+            {
+                return (null, TrainingErrors.PresentationDuplicate());
+            }
+
+            ids.Add(id);
+        }
+
+        var contents = new List<SignageContent>(ids.Count);
+        foreach (var id in ids)
+        {
+            var content = await _contentRepository.FindAsync(id, cancellationToken);
+            if (content is null || !content.IsActive)
+            {
+                return (null, TrainingErrors.PresentationContentUnavailable());
+            }
+
+            contents.Add(content);
+        }
+
+        return (contents, null);
+    }
+
+    private async Task<(List<TrainingPresentationSeed> Seeds, List<string> CopiedFiles, ServiceError? Error)>
+        CopyPresentationMediaAsync(
+            IReadOnlyList<SignageContent> contents,
+            CancellationToken cancellationToken)
+    {
+        var seeds = new List<TrainingPresentationSeed>(contents.Count);
+        var copied = new List<string>();
+        try
+        {
+            foreach (var content in contents)
+            {
+                string? copiedName = null;
+                if (content.MediaFileName is not null)
+                {
+                    try
+                    {
+                        var source = _storage.OpenRead(content.MediaFileName);
+                        if (source is null)
+                        {
+                            DeleteCopiedFiles(copied);
+                            return ([], [], TrainingErrors.PresentationMediaCopyFailed());
+                        }
+
+                        await using (source)
+                        {
+                            var extension = SignageContentRules.ExtensionForMime(content.MediaContentType ?? string.Empty);
+                            copiedName = await _storage.SaveAsync(source, extension, cancellationToken);
+                        }
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        DeleteCopiedFiles(copied);
+                        return ([], [], TrainingErrors.PresentationMediaCopyFailed());
+                    }
+
+                    copied.Add(copiedName);
+                }
+
+                seeds.Add(new TrainingPresentationSeed(
+                    content.Id,
+                    content.Type,
+                    content.Title,
+                    content.Body,
+                    content.Url,
+                    copiedName,
+                    copiedName is null ? null : content.MediaContentType,
+                    copiedName is null ? null : content.MediaSizeBytes));
+            }
+        }
+        catch
+        {
+            // Beklenmeyen istisna (ör. istek iptali) yarım kopyaları bırakmaz (inceleme L-1).
+            DeleteCopiedFiles(copied);
+            throw;
+        }
+
+        return (seeds, copied, null);
+    }
+
+    private void DeleteCopiedFiles(IEnumerable<string> copiedFiles)
+    {
+        foreach (var fileName in copiedFiles)
+        {
+            TryDeleteStoredFile(fileName);
+        }
+    }
+
+    private void TryDeleteStoredFile(string fileName)
+    {
+        try
+        {
+            _storage.Delete(fileName);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
     private static IReadOnlyList<TrainingEquipmentView> EquipmentViews()
     {
         var views = new List<TrainingEquipmentView>(TrainingEquipmentCatalog.All.Count);
@@ -378,14 +671,36 @@ public sealed class TrainingService
 
     private static TrainingSessionView ToActiveView(
         TrainingSession session,
-        IReadOnlyList<TrainingParticipantView> participants) =>
+        IReadOnlyList<TrainingParticipantView> participants,
+        TrainingPresentationView? presentation) =>
         new(
             session.Id,
             session.Title,
             session.Description,
             EquipmentViews(session),
             session.StartedAtUtc,
-            participants);
+            participants,
+            presentation);
+
+    private static TrainingPresentationView? ToPresentationView(TrainingSession session)
+    {
+        if (session.CurrentPresentationPosition is not { } position
+            || session.CurrentPresentationItem is not { } item)
+        {
+            return null;
+        }
+
+        return new TrainingPresentationView(
+            item.Position,
+            session.PresentationItems.Count,
+            item.Type,
+            item.Title,
+            item.Body,
+            item.Url,
+            item.MediaFileName is null
+                ? null
+                : TrainingPresentationUrls.File(session.Id, item.Position));
+    }
 
     private static TrainingSessionSummary ToSummary(
         TrainingSession session,
@@ -406,7 +721,9 @@ public sealed class TrainingService
             session.Title,
             session.Description,
             session.EquipmentIds,
-            session.StartedAtUtc);
+            session.StartedAtUtc,
+            session.CurrentPresentationPosition,
+            session.PresentationItems.Count == 0 ? null : session.PresentationItems.Count);
 
     private static TrainingMyParticipationView ToMyParticipation(TrainingParticipation participation) =>
         new(
