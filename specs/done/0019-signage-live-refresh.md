@@ -1,6 +1,6 @@
 # Spec 0019 — signage-live-refresh
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
 - Self-critique: done
@@ -36,21 +36,21 @@ Fabrika içindeki signage ekranları (`Görüntüleyici`) bugün içerik, ayar, 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Açık bir signage ekranı, içerik kütüphanesindeki bir değişikliği (oluşturma, düzenleme, silme, aktif/pasif yapma, sıralama) sunucuda kaydedildikten sonra en geç 5 saniye içinde kendiliğinden gösterir; 60 saniyelik yenilemeyi beklemez, kullanıcı müdahalesi gerektirmez.
-- [ ] AC-2 — Ekran yönü/ayarları, hava durumu detay seçimi ve kazasız gün sayacını etkileyen değişiklikler (kaza ekleme) açık ekranda en geç 5 saniye içinde görünür; gece yarısı gün dönümü en geç mevcut 60 saniyelik yedek yenilemeyle yansır.
-- [ ] AC-3 — Sunucu hava durumunu başarıyla yenilediğinde açık ekrandaki widget en geç 5 saniye içinde güncel değeri gösterir; veri yok, bayat, ayar yok ve sağlayıcı hatası durumlarının mevcut görünüm kuralları değişmez.
-- [ ] AC-4 — Anlık uyarı gönderme/iptali ve canlı eğitim/sınav yayını değişimleri mevcut gerçek zamanlı davranışlarını ve öncelik sırasını korur; canlı yenileme ile birlikte ekran her sonuçta tutarlı son sunucu durumuna yakınsar.
-- [ ] AC-5 — Gerçek zamanlı kanal başlatılamadığında veya bağlantı koptuğunda ekran görünür hata vermeden çalışmaya devam eder ve mevcut 60 saniyelik yedek yenileme ile güncellenir; bağlantı yeniden kurulduğunda ekran beklemeden güncel veriyi yükler (sunucu yeniden başlatması dahil).
-- [ ] AC-6 — Yeni canlı yenileme sinyali ekran verisi (içerik/uyarı/hava durumu/kaza) veya kişisel veri taşımaz; ekran verisi yetkili ekran ucundan yüklenir; anonim gerçek zamanlı bağlantı reddedilir; mevcut rol/CSRF sınırları ve ekran ucu yanıtı değişmez; mevcut `AlertChanged` yükü değişmez.
-- [ ] AC-7 — Hızlı ardışık değişikliklerde ekran en geç 5 saniye içinde son duruma yakınsar; oynatma/rotasyon konumu, tüm içerik türleri, yatay/dikey yön, bozuk içerik atlama, saat/tarih ve uyarı önceliği regresyonsuz çalışır.
-- [ ] AC-8 — Bu akış yeni kişisel veri toplamaz, `ConsentLog`/`AuditLog`'a yazmaz, yeni uç nokta/yanıt alanı/veritabanı şeması eklemez ve mevcut içerik, ayar, rapor, denetim ve erişilebilirlik davranışlarını değiştirmez.
+- [x] AC-1 — Açık bir signage ekranı, içerik kütüphanesindeki bir değişikliği (oluşturma, düzenleme, silme, aktif/pasif yapma, sıralama) sunucuda kaydedildikten sonra en geç 5 saniye içinde kendiliğinden gösterir; 60 saniyelik yenilemeyi beklemez, kullanıcı müdahalesi gerektirmez.
+- [x] AC-2 — Ekran yönü/ayarları, hava durumu detay seçimi ve kazasız gün sayacını etkileyen değişiklikler (kaza ekleme) açık ekranda en geç 5 saniye içinde görünür; gece yarısı gün dönümü en geç mevcut 60 saniyelik yedek yenilemeyle yansır.
+- [x] AC-3 — Sunucu hava durumunu başarıyla yenilediğinde açık ekrandaki widget en geç 5 saniye içinde güncel değeri gösterir; veri yok, bayat, ayar yok ve sağlayıcı hatası durumlarının mevcut görünüm kuralları değişmez.
+- [x] AC-4 — Anlık uyarı gönderme/iptali ve canlı eğitim/sınav yayını değişimleri mevcut gerçek zamanlı davranışlarını ve öncelik sırasını korur; canlı yenileme ile birlikte ekran her sonuçta tutarlı son sunucu durumuna yakınsar.
+- [x] AC-5 — Gerçek zamanlı kanal başlatılamadığında veya bağlantı koptuğunda ekran görünür hata vermeden çalışmaya devam eder ve mevcut 60 saniyelik yedek yenileme ile güncellenir; bağlantı yeniden kurulduğunda ekran beklemeden güncel veriyi yükler (sunucu yeniden başlatması dahil).
+- [x] AC-6 — Yeni canlı yenileme sinyali ekran verisi (içerik/uyarı/hava durumu/kaza) veya kişisel veri taşımaz; ekran verisi yetkili ekran ucundan yüklenir; anonim gerçek zamanlı bağlantı reddedilir; mevcut rol/CSRF sınırları ve ekran ucu yanıtı değişmez; mevcut `AlertChanged` yükü değişmez.
+- [x] AC-7 — Hızlı ardışık değişikliklerde ekran en geç 5 saniye içinde son duruma yakınsar; oynatma/rotasyon konumu, tüm içerik türleri, yatay/dikey yön, bozuk içerik atlama, saat/tarih ve uyarı önceliği regresyonsuz çalışır.
+- [x] AC-8 — Bu akış yeni kişisel veri toplamaz, `ConsentLog`/`AuditLog`'a yazmaz, yeni uç nokta/yanıt alanı/veritabanı şeması eklemez ve mevcut içerik, ayar, rapor, denetim ve erişilebilirlik davranışlarını değiştirmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
