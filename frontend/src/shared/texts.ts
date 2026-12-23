@@ -91,7 +91,6 @@ export const texts = {
   signageContentNew: 'Yeni içerik',
   signageContentEmpty: 'Henüz içerik yok',
   signageContentEmptyHint: 'İlk içeriği eklemek için "Yeni içerik" düğmesini kullanın.',
-  signageContentScheduleTitle: 'Yayın çizelgesi',
   signageContentTableCaption: 'Signage içerik yayın çizelgesi',
   signageContentType: 'İçerik türü',
   signageContentTypeText: 'Metin',
