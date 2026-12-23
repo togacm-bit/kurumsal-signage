@@ -151,22 +151,29 @@ describe('AppShell', () => {
     renderShell('Admin', '/');
 
     const menuButton = screen.getByRole('button', { name: 'Menü' });
+    const navElement = document.getElementById('app-navigation');
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     expect(menuButton).toHaveAttribute('aria-controls', 'app-navigation');
+    expect(navElement).toHaveAttribute('hidden');
     expect(screen.queryByRole('navigation', { name: 'Ana menü' })).not.toBeInTheDocument();
 
     fireEvent.click(menuButton);
     expect(menuButton).toHaveAttribute('aria-expanded', 'true');
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
     expect(nav).toHaveAttribute('id', 'app-navigation');
+    expect(nav).not.toHaveAttribute('hidden');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveFocus();
+    expect(document.getElementById('app-navigation')).toHaveAttribute('hidden');
     expect(screen.queryByRole('navigation', { name: 'Ana menü' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Menü' }));
     fireEvent.click(screen.getByRole('link', { name: 'Signage içerikleri' }));
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveFocus();
+    expect(document.getElementById('app-navigation')).toHaveAttribute('hidden');
     expect(screen.queryByRole('navigation', { name: 'Ana menü' })).not.toBeInTheDocument();
 
     media.matches = true;

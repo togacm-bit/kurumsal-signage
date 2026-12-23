@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Role } from '../api/client';
 import { texts } from '../texts';
@@ -112,6 +112,14 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
   const location = useLocation();
   const isDesktop = useIsDesktop();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  function closeMenu(returnFocus: boolean) {
+    setMenuOpen(false);
+    if (returnFocus) {
+      menuButtonRef.current?.focus();
+    }
+  }
 
   useEffect(() => {
     setMenuOpen(false);
@@ -124,7 +132,7 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setMenuOpen(false);
+        closeMenu(true);
       }
     };
 
@@ -151,6 +159,7 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
         </Link>
         {!isDesktop && (
           <button
+            ref={menuButtonRef}
             type="button"
             className="ks-shell__menu-button"
             aria-expanded={menuOpen}
@@ -169,8 +178,12 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
         </div>
       </header>
       <div className="ks-shell__body">
-        {showNav && (
-          <nav id="app-navigation" className="ks-shell__nav" aria-label={texts.mainMenuLabel}>
+        <nav
+          id="app-navigation"
+          className="ks-shell__nav"
+          aria-label={texts.mainMenuLabel}
+          hidden={!showNav}
+        >
             {groups.map((group) => (
               <div className="ks-shell__nav-group" key={group.title ?? 'home'}>
                 {group.title && <p className="ks-shell__nav-group-title">{group.title}</p>}
@@ -181,7 +194,7 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
                         className="ks-shell__nav-link"
                         to={item.to}
                         aria-current={isActive(location.pathname, item) ? 'page' : undefined}
-                        onClick={() => setMenuOpen(false)}
+                        onClick={() => closeMenu(true)}
                       >
                         {item.label}
                       </Link>
@@ -190,8 +203,7 @@ function ShellFrame({ role, displayName, roleLabel, onLogout, children }: ShellF
                 </ul>
               </div>
             ))}
-          </nav>
-        )}
+        </nav>
         <div className="ks-shell__content" id="main-content" tabIndex={-1}>
           {children}
         </div>

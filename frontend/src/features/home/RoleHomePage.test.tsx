@@ -375,6 +375,11 @@ describe('RoleHomePage', () => {
       );
 
       expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+      if (role === 'Viewer') {
+        expect(screen.queryByRole('heading', { name: 'Ana sayfa' })).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByRole('heading', { name: 'Ana sayfa' })).toBeInTheDocument();
+      }
       fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
       expect(await screen.findByText('Giriş sayfası')).toBeInTheDocument();
       view.unmount();

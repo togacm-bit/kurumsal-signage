@@ -50,31 +50,29 @@ export function RoleHomePage() {
         </div>
       ) : (
         <>
-          <div className="ks-card-grid">
-            <Card title={texts.homeLink}>
-              <ul className="ks-card-link-list">
-                {role === 'Participant' && (
-                  <>
-                    <li>
-                      <Link className="ks-card-link" to="/training/join">
-                        {texts.trainingLink}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link className="ks-card-link" to="/quiz/live/join">
-                        {texts.quizLiveJoinLink}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link className="ks-card-link" to="/consent">
-                        {texts.consentLink}
-                      </Link>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </Card>
-          </div>
+          {role === 'Participant' && (
+            <div className="ks-card-grid">
+              <Card title={texts.homeLink}>
+                <ul className="ks-card-link-list">
+                  <li>
+                    <Link className="ks-card-link" to="/training/join">
+                      {texts.trainingLink}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link className="ks-card-link" to="/quiz/live/join">
+                      {texts.quizLiveJoinLink}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link className="ks-card-link" to="/consent">
+                      {texts.consentLink}
+                    </Link>
+                  </li>
+                </ul>
+              </Card>
+            </div>
+          )}
           <Button variant="secondary" onClick={() => void handleLogout()}>
             {texts.logoutButton}
           </Button>
