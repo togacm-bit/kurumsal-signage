@@ -3,6 +3,8 @@ import type { SignageScreenAlert } from './client';
 
 export interface SignageAlertConnectionHandlers {
   onAlertChanged: (alert: SignageScreenAlert | null) => void;
+  /** Sunucu ekran verisinin değiştiğini bildirdiğinde çağrılır (spec 0019); olay yük taşımaz. */
+  onScreenChanged?: () => void;
   onReconnected?: () => void;
 }
 
@@ -27,6 +29,9 @@ export function createSignageAlertConnection(
 
   connection.on('AlertChanged', (alert: SignageScreenAlert | null) => {
     handlers.onAlertChanged(alert ?? null);
+  });
+  connection.on('ScreenChanged', () => {
+    handlers.onScreenChanged?.();
   });
   connection.onreconnected(() => {
     handlers.onReconnected?.();
