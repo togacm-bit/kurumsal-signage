@@ -61,5 +61,7 @@
 - `aria-label` generic rol taşıyan öğelerde (`<p>`, `<span>`, `<div>`) yasaktır (`aria-prohibited-attr`); bazı tarayıcı/AT'ler etiketi yok sayıp metni erişilebilir addan düşürür. Etiketi görsel olarak gizli (`sr-only`) metin olarak veya gerçek bir landmark/rol üzerinde verin (spec 0014).
 - EF `xmin` satır-sürüm jetonu (`IsRowVersion`) bir varlığa eklendiğinde o varlığın **tüm** yazma yollarını kapsar: `TrainingSession`'a eklendiğinde katılım/ayrılma/bitiş gibi mevcut `SaveChangesAsync` çağrıları da artık `DbUpdateConcurrencyException` atabilir; repository bu istisnayı `SignageConflictException`'a eşlemeli ve mevcut retry döngüleri (ör. `MaxWriteAttempts`) bunu yutabilmelidir (spec 0018; `TrainingSessionRepository.cs:77-81`).
 
+- `training_sessions` benzersiz aktif oturum indeksi (`ux_training_sessions_single_active`, `NULLS NOT DISTINCT`) `AddTrainingActiveSessionNullsNotDistinct` migration'ında kurulmadan önce kirlenmiş veritabanındaki birden çok aktif satırı (`ended_at_utc IS NULL`) temizler: en eski `started_at_utc`'li (eşitlikte en küçük `id`) satır korunur, diğerleri `ended_at_utc = NOW()` ile kapatılır; satır silinmez (B-17). Bu kural yalnız o migration'ı henüz uygulamamış veritabanlarını etkiler.
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
