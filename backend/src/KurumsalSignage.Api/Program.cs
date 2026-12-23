@@ -90,6 +90,7 @@ builder.Services.AddScoped<SignageContentService>();
 builder.Services.AddScoped<ISignageAlertRepository, SignageAlertRepository>();
 builder.Services.AddScoped<SignageAlertService>();
 builder.Services.AddSingleton<ISignageAlertNotifier, SignalRSignageAlertNotifier>();
+builder.Services.AddSingleton<ISignageScreenNotifier, SignalRSignageScreenNotifier>();
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
 builder.Services.AddScoped<TrainingService>();
 builder.Services.AddSingleton<ITrainingNotifier, SignalRTrainingNotifier>();

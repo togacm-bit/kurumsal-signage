@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using KurumsalSignage.Api.Startup;
 using KurumsalSignage.Domain.Signage;
+using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Infrastructure.Weather;
 using KurumsalSignage.IntegrationTests.Fixtures;
 using Microsoft.Extensions.Logging;
@@ -39,6 +40,7 @@ public sealed class WeatherRefreshTests
         var refresher = new WeatherRefresher(
             provider,
             cache,
+            new RecordingScreenNotifier(),
             clock,
             NullLogger<WeatherRefresher>.Instance);
         var loop = new WeatherRefreshLoop(
@@ -76,6 +78,7 @@ public sealed class WeatherRefreshTests
         var refresher = new WeatherRefresher(
             provider,
             cache,
+            new RecordingScreenNotifier(),
             clock,
             NullLogger<WeatherRefresher>.Instance);
         var loop = new WeatherRefreshLoop(
@@ -107,6 +110,7 @@ public sealed class WeatherRefreshTests
         var refresher = new WeatherRefresher(
             provider,
             cache,
+            new RecordingScreenNotifier(),
             clock,
             NullLogger<WeatherRefresher>.Instance);
         var logger = new CapturingLogger<WeatherRefreshLoop>();
@@ -186,9 +190,11 @@ public sealed class WeatherRefreshTests
         provider.Enqueue(new WeatherReading("Yağmurlu", 14));
         var clock = FixedClock();
         var cache = new WeatherCache(clock);
+        var screenNotifier = new RecordingScreenNotifier();
         var refresher = new WeatherRefresher(
             provider,
             cache,
+            screenNotifier,
             clock,
             NullLogger<WeatherRefresher>.Instance);
         var loop = new WeatherRefreshLoop(
@@ -214,6 +220,19 @@ public sealed class WeatherRefreshTests
         Assert.Equal(new string?[] { "Açık", "Açık", "Açık", "Yağmurlu" }, seenAfterEachRefresh);
         Assert.Equal("Yağmurlu", cache.GetCurrent()!.Description);
         Assert.Equal(14, cache.GetCurrent()!.TemperatureC);
+        // Yalnız başarılı iki okuma ekran değişti sinyali yayar; hata ve null okuma yaymaz (spec 0019 R-3).
+        Assert.Equal(2, screenNotifier.Calls);
+    }
+
+    private sealed class RecordingScreenNotifier : ISignageScreenNotifier
+    {
+        public int Calls { get; private set; }
+
+        public Task PublishChangedAsync(CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

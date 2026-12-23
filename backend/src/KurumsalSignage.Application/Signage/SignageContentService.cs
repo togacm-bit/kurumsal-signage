@@ -17,17 +17,20 @@ public sealed class SignageContentService
     private readonly ISignageContentRepository _repository;
     private readonly IContentFileStorage _storage;
     private readonly SignageContentLimits _limits;
+    private readonly ISignageScreenNotifier _screenNotifier;
     private readonly TimeProvider _clock;
 
     public SignageContentService(
         ISignageContentRepository repository,
         IContentFileStorage storage,
         SignageContentLimits limits,
+        ISignageScreenNotifier screenNotifier,
         TimeProvider clock)
     {
         _repository = repository;
         _storage = storage;
         _limits = limits;
+        _screenNotifier = screenNotifier;
         _clock = clock;
     }
 
@@ -109,6 +112,7 @@ public sealed class SignageContentService
 
                     _repository.Add(content);
                     await _repository.SaveChangesAsync(cancellationToken);
+                    await _screenNotifier.PublishChangedAsync(cancellationToken);
                     return ServiceResult<SignageContentSummary>.Success(ToSummary(content));
                 }
                 catch (SignageConflictException)
@@ -216,6 +220,7 @@ public sealed class SignageContentService
             TryDeleteStoredFile(oldFileName);
         }
 
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
         return ServiceResult<SignageContentSummary>.Success(ToSummary(content));
     }
 
@@ -244,6 +249,7 @@ public sealed class SignageContentService
             TryDeleteStoredFile(fileName);
         }
 
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
         return ServiceResult.Success();
     }
 
@@ -286,6 +292,7 @@ public sealed class SignageContentService
             try
             {
                 await _repository.ReorderAsync(ordered, cancellationToken);
+                await _screenNotifier.PublishChangedAsync(cancellationToken);
                 return ServiceResult<IReadOnlyList<SignageContentSummary>>.Success(
                     ordered.Select(ToSummary).ToList());
             }
