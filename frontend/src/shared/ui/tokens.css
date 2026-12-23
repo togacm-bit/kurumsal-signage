@@ -569,6 +569,8 @@ textarea.ks-field__control {
 }
 
 .ks-schedule caption {
+  display: block;
+  width: 100%;
   padding: 0 0 var(--ks-space-2);
   text-align: left;
   font-family: var(--ks-font-display);
@@ -604,6 +606,7 @@ textarea.ks-field__control {
 
 .ks-schedule__title {
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .ks-schedule__actions {
@@ -619,6 +622,10 @@ textarea.ks-field__control {
 }
 
 @media (max-width: 640px) {
+  .ks-schedule caption {
+    font-size: var(--ks-font-size-md);
+  }
+
   .ks-schedule,
   .ks-schedule tbody,
   .ks-schedule tr,
