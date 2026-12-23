@@ -1,6 +1,6 @@
 # Spec 0020 — app-shell-design-system
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0020-plan.md`
 - Self-critique: done
@@ -37,22 +37,22 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici` ve `İSG Sorumlusu` rollerinin listelenen tüm yönetim/eğitmen sayfaları ortak kabuk içinde (header + navigasyon + kullanıcı alanı) render edilir; `/screen`, `/login`, `/change-password`, `/no-permission`, `/session-expired` ve `Katılımcı` sayfaları kabuk dışında mevcut davranışlarıyla kalır; rota guard'ları ve yönlendirmeler değişmez.
-- [ ] AC-2 — Kabuk navigasyonu erişilebilir tüm personel sayfalarına gruplu bağlantılar gösterir; `Yönetici` yönetim bağlantılarını görür, `İSG Sorumlusu` yalnız `Yönetici`'ye özel olanları (Kullanıcı yönetimi, Denetim Kayıtları, Rıza Kayıtları) görmez; yetkisiz sayfaya bağlantı yoktur; aktif rota (detay rotaları üst rapor bağlantısı altında) `aria-current="page"` ile işaretlenir.
-- [ ] AC-3 — Kabuk her sayfada kullanıcının görünen adını ve rol etiketini gösterir; "Çıkış yap" her kabuklu sayfadan erişilebilirdir, oturumu sonlandırır ve `/login`'e yönlendirir; uzun adlar dar ekranda taşmadan görünür.
-- [ ] AC-4 — Ana sayfa kabuk içinde karşılama metnini, sistem sağlık durumunu ve role göre erişilebilir sayfa bağlantılarının tamamını (Kazasız gün sayacı dahil) gösterir; her bağlantı ilgili sayfaya götürür; yeni veri/yetki/işlem eklenmez.
-- [ ] AC-5 — 1024 px ve üzerinde navigasyon kalıcı; 1024 px altında menü düğmesi (`aria-expanded`, `aria-controls`, erişilebilir ad) ile açılıp kapanır, `Escape` kapatır, bağlantı seçimi kapatır, klavye kullanılabilir; 390 px'te yatay taşma yoktur; `/screen` görünümü değişmez.
-- [ ] AC-6 — Renk/tipografi/boşluk/yarıçap/odak tokenları tek kaynaktan gelir ve kabuk, ana sayfa, giriş, parola değiştirme ekranlarında kullanılır; metin kontrastı AA, etkileşim/odak kontrastı ≥ 3:1'dir; harici font/CDN/görsel yoktur ve CSP değişmez.
-- [ ] AC-7 — Paylaşılan buton, form alanı, kart ve bildirim bileşenleri tüm gerekli durumları (birincil/ikincil/tehlike, devre dışı, odak görünür; etiketli alan, geçersiz alan + hata ilişkisi; başlıklı kart; `alert`/`status` bildirimi) davranışsal olarak destekler ve kabuk, ana sayfa, giriş, parola değiştirme ekranlarında kullanılır.
-- [ ] AC-8 — Kabuklu her sayfada tek `main`, adlandırılmış `nav` ve `header` vardır; "İçeriğe geç" ilk odaklanabilir öğedir ve odağı sayfa içeriğine taşır; tüm gezinme/çıkış/menü öğeleri görünür odak ve Türkçe etiketlerle klavyeyle kullanılabilir.
-- [ ] AC-9 — Mevcut giriş/parola değiştirme/oturum süresi/yetkisiz erişim davranışları, sayfa form doğrulama ve hata/başarı durumları, test id'leri ve API çağrıları değişmez; backend/API/DB/CSRF/CSP değişmez, yeni bağımlılık eklenmez, `ConsentLog`/`AuditLog`'a yazılmaz; tüm mevcut testler (gerekli yapısal uyarlamalarla, assert zayıflatmadan) ve `scripts/check` yeşildir.
+- [x] AC-1 — `Yönetici` ve `İSG Sorumlusu` rollerinin listelenen tüm yönetim/eğitmen sayfaları ortak kabuk içinde (header + navigasyon + kullanıcı alanı) render edilir; `/screen`, `/login`, `/change-password`, `/no-permission`, `/session-expired` ve `Katılımcı` sayfaları kabuk dışında mevcut davranışlarıyla kalır; rota guard'ları ve yönlendirmeler değişmez.
+- [x] AC-2 — Kabuk navigasyonu erişilebilir tüm personel sayfalarına gruplu bağlantılar gösterir; `Yönetici` yönetim bağlantılarını görür, `İSG Sorumlusu` yalnız `Yönetici`'ye özel olanları (Kullanıcı yönetimi, Denetim Kayıtları, Rıza Kayıtları) görmez; yetkisiz sayfaya bağlantı yoktur; aktif rota (detay rotaları üst rapor bağlantısı altında) `aria-current="page"` ile işaretlenir.
+- [x] AC-3 — Kabuk her sayfada kullanıcının görünen adını ve rol etiketini gösterir; "Çıkış yap" her kabuklu sayfadan erişilebilirdir, oturumu sonlandırır ve `/login`'e yönlendirir; uzun adlar dar ekranda taşmadan görünür.
+- [x] AC-4 — Ana sayfa kabuk içinde karşılama metnini, sistem sağlık durumunu ve role göre erişilebilir sayfa bağlantılarının tamamını (Kazasız gün sayacı dahil) gösterir; her bağlantı ilgili sayfaya götürür; yeni veri/yetki/işlem eklenmez.
+- [x] AC-5 — 1024 px ve üzerinde navigasyon kalıcı; 1024 px altında menü düğmesi (`aria-expanded`, `aria-controls`, erişilebilir ad) ile açılıp kapanır, `Escape` kapatır, bağlantı seçimi kapatır, klavye kullanılabilir; 390 px'te yatay taşma yoktur; `/screen` görünümü değişmez.
+- [x] AC-6 — Renk/tipografi/boşluk/yarıçap/odak tokenları tek kaynaktan gelir ve kabuk, ana sayfa, giriş, parola değiştirme ekranlarında kullanılır; metin kontrastı AA, etkileşim/odak kontrastı ≥ 3:1'dir; harici font/CDN/görsel yoktur ve CSP değişmez.
+- [x] AC-7 — Paylaşılan buton, form alanı, kart ve bildirim bileşenleri tüm gerekli durumları (birincil/ikincil/tehlike, devre dışı, odak görünür; etiketli alan, geçersiz alan + hata ilişkisi; başlıklı kart; `alert`/`status` bildirimi) davranışsal olarak destekler ve kabuk, ana sayfa, giriş, parola değiştirme ekranlarında kullanılır.
+- [x] AC-8 — Kabuklu her sayfada tek `main`, adlandırılmış `nav` ve `header` vardır; "İçeriğe geç" ilk odaklanabilir öğedir ve odağı sayfa içeriğine taşır; tüm gezinme/çıkış/menü öğeleri görünür odak ve Türkçe etiketlerle klavyeyle kullanılabilir.
+- [x] AC-9 — Mevcut giriş/parola değiştirme/oturum süresi/yetkisiz erişim davranışları, sayfa form doğrulama ve hata/başarı durumları, test id'leri ve API çağrıları değişmez; backend/API/DB/CSRF/CSP değişmez, yeni bağımlılık eklenmez, `ConsentLog`/`AuditLog`'a yazılmaz; tüm mevcut testler (gerekli yapısal uyarlamalarla, assert zayıflatmadan) ve `scripts/check` yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
