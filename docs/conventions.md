@@ -63,5 +63,7 @@
 
 - `training_sessions` benzersiz aktif oturum indeksi (`ux_training_sessions_single_active`, `NULLS NOT DISTINCT`) `AddTrainingActiveSessionNullsNotDistinct` migration'ında kurulmadan önce kirlenmiş veritabanındaki birden çok aktif satırı (`ended_at_utc IS NULL`) temizler: en eski `started_at_utc`'li (eşitlikte en küçük `id`) satır korunur, diğerleri `ended_at_utc = NOW()` ile kapatılır; satır silinmez (B-17). Bu kural yalnız o migration'ı henüz uygulamamış veritabanlarını etkiler.
 
+- Signage ekranı yenileme sinyali (`/hubs/signage` `ScreenChanged`) içeriksizdir: ekran verisi/uyarı/hava durumu/kişisel veri taşımaz; yalnız tüm kimliği doğrulanmış bağlantılara yayılır ve ekran verisi yetkili `/api/signage/screen` ucundan yüklenir. Yayın hatası mutasyon sonucunu bozmaz (loglanır, yutulur); 60 saniyelik polling yedek olarak kalır. Ekranın aynı anda uçuşan yenilemelerinde en son istek kazanır (latest-request-wins) guard'ı, geç dönen eski yanıtın yeni durumu ezmesini engeller (spec 0019).
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
