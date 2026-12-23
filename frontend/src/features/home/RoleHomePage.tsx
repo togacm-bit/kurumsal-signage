@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { texts } from '../../shared/texts';
+import { Button, Card, staffNavigation } from '../../shared/ui';
 import { roleLabel, useAuth } from '../auth';
 import { HealthIndicator } from '../health';
 
@@ -11,93 +12,74 @@ export function RoleHomePage() {
     return null;
   }
 
+  const role = state.user.role;
+  const isStaff = role === 'Admin' || role === 'SafetySpecialist';
+  const staffGroups = isStaff
+    ? staffNavigation(role)
+        .filter((group) => group.title)
+        .map((group) => ({ ...group, items: group.items.filter((item) => item.to !== '/') }))
+    : [];
+
   async function handleLogout() {
     await signOut();
     navigate('/login', { replace: true });
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem', color: '#111827' }}>
+    <main style={{ maxWidth: '72rem', margin: '0 auto', padding: '0 0 2rem', color: 'var(--ks-color-text)' }}>
       <h1>{texts.appTitle}</h1>
       <p role="status">
-        Hoş geldiniz, <strong>{state.user.displayName}</strong> ({roleLabel(state.user.role)})
+        Hoş geldiniz, <strong>{state.user.displayName}</strong> ({roleLabel(role)})
       </p>
       <HealthIndicator />
-      {state.user.role === 'Admin' && (
-        <p>
-          <Link to="/admin/users">{texts.usersTitle}</Link>
-        </p>
+      {isStaff ? (
+        <div className="ks-card-grid">
+          {staffGroups.map((group) => (
+            <Card key={group.title} title={group.title}>
+              <ul className="ks-card-link-list">
+                {group.items.map((item) => (
+                  <li key={item.to}>
+                    <Link className="ks-card-link" to={item.to}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="ks-card-grid">
+            <Card title={texts.homeLink}>
+              <ul className="ks-card-link-list">
+                {role === 'Participant' && (
+                  <>
+                    <li>
+                      <Link className="ks-card-link" to="/training/join">
+                        {texts.trainingLink}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link className="ks-card-link" to="/quiz/live/join">
+                        {texts.quizLiveJoinLink}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link className="ks-card-link" to="/consent">
+                        {texts.consentLink}
+                      </Link>
+                    </li>
+                  </>
+                )}
+              </ul>
+            </Card>
+          </div>
+          <Button variant="secondary" onClick={() => void handleLogout()}>
+            {texts.logoutButton}
+          </Button>
+        </>
       )}
-      {state.user.role === 'Admin' && (
-        <p>
-          <Link to="/admin/audit">{texts.auditLogsLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' ||
-        state.user.role === 'SafetySpecialist' ||
-        state.user.role === 'Participant') && (
-        <p>
-          <Link to="/consent">{texts.consentLink}</Link>
-        </p>
-      )}
-      {state.user.role === 'Admin' && (
-        <p>
-          <Link to="/admin/consent">{texts.consentRecordsLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/signage/content">{texts.signageContentLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/signage/alert">{texts.alertLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/signage/weather">{texts.weatherSettingsLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/training">{texts.trainingLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/training/reports">{texts.trainingReportsLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/quiz/questions">{texts.quizLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/quiz/live">{texts.quizLiveLink}</Link>
-        </p>
-      )}
-      {(state.user.role === 'Admin' || state.user.role === 'SafetySpecialist') && (
-        <p>
-          <Link to="/quiz/reports">{texts.quizReportsLink}</Link>
-        </p>
-      )}
-      {state.user.role === 'Participant' && (
-        <p>
-          <Link to="/training/join">{texts.trainingLink}</Link>
-        </p>
-      )}
-      {state.user.role === 'Participant' && (
-        <p>
-          <Link to="/quiz/live/join">{texts.quizLiveJoinLink}</Link>
-        </p>
-      )}
-      <button type="button" onClick={handleLogout}>
-        {texts.logoutButton}
-      </button>
     </main>
   );
 }

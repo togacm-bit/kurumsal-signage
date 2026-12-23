@@ -1,10 +1,13 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import type { ReactElement } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import {
   AuthProvider,
   ChangePasswordPage,
   LoginPage,
   RequireAuth,
-  RequireRole
+  RequireRole,
+  roleLabel,
+  useAuth
 } from './features/auth';
 import { AuditLogPage } from './features/audit';
 import { ConsentPage, ConsentRecordsPage } from './features/consent';
@@ -26,6 +29,45 @@ import {
   TrainingReportsPage
 } from './features/training';
 import { UserManagementPage } from './features/users/UserManagementPage';
+import { AppShell } from './shared/ui';
+import type { Role } from './shared/api/client';
+
+const STAFF_ROLES: Role[] = ['Admin', 'SafetySpecialist'];
+
+function StaffShell({ children }: { children: ReactElement }) {
+  const { state, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  if (state.kind !== 'authenticated') {
+    return null;
+  }
+
+  async function handleLogout() {
+    await signOut();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <AppShell
+      role={state.user.role}
+      displayName={state.user.displayName}
+      roleLabel={roleLabel(state.user.role)}
+      onLogout={handleLogout}
+    >
+      {children}
+    </AppShell>
+  );
+}
+
+function staffRoute(roles: Role[], page: ReactElement) {
+  return (
+    <RequireAuth>
+      <RequireRole roles={roles}>
+        <StaffShell>{page}</StaffShell>
+      </RequireRole>
+    </RequireAuth>
+  );
+}
 
 export function App() {
   return (
@@ -47,7 +89,9 @@ export function App() {
             path="/"
             element={
               <RequireAuth>
-                <RoleHomePage />
+                <StaffShell>
+                  <RoleHomePage />
+                </StaffShell>
               </RequireAuth>
             }
           />
@@ -59,56 +103,11 @@ export function App() {
               </RequireAuth>
             }
           />
-          <Route
-            path="/safety-counter"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <SafetyCounterAdminPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/signage/content"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <SignageContentAdminPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/signage/alert"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <SignageAlertAdminPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/signage/weather"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <WeatherSettingsPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/training"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <TrainingAdminPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/safety-counter" element={staffRoute(STAFF_ROLES, <SafetyCounterAdminPage />)} />
+          <Route path="/signage/content" element={staffRoute(STAFF_ROLES, <SignageContentAdminPage />)} />
+          <Route path="/signage/alert" element={staffRoute(STAFF_ROLES, <SignageAlertAdminPage />)} />
+          <Route path="/signage/weather" element={staffRoute(STAFF_ROLES, <WeatherSettingsPage />)} />
+          <Route path="/training" element={staffRoute(STAFF_ROLES, <TrainingAdminPage />)} />
           <Route
             path="/training/join"
             element={
@@ -119,46 +118,13 @@ export function App() {
               </RequireAuth>
             }
           />
-          <Route
-            path="/training/reports"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <TrainingReportsPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/training/reports" element={staffRoute(STAFF_ROLES, <TrainingReportsPage />)} />
           <Route
             path="/training/reports/:sessionId"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <TrainingReportDetailPage />
-                </RequireRole>
-              </RequireAuth>
-            }
+            element={staffRoute(STAFF_ROLES, <TrainingReportDetailPage />)}
           />
-          <Route
-            path="/quiz/questions"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <QuizQuestionBankPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/quiz/live"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <QuizLiveAdminPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/quiz/questions" element={staffRoute(STAFF_ROLES, <QuizQuestionBankPage />)} />
+          <Route path="/quiz/live" element={staffRoute(STAFF_ROLES, <QuizLiveAdminPage />)} />
           <Route
             path="/quiz/live/join"
             element={
@@ -169,66 +135,18 @@ export function App() {
               </RequireAuth>
             }
           />
-          <Route
-            path="/quiz/reports"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <QuizReportsPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/quiz/reports" element={staffRoute(STAFF_ROLES, <QuizReportsPage />)} />
           <Route
             path="/quiz/reports/:sessionId"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist']}>
-                  <QuizReportDetailPage />
-                </RequireRole>
-              </RequireAuth>
-            }
+            element={staffRoute(STAFF_ROLES, <QuizReportDetailPage />)}
           />
-          <Route
-            path="/admin/users"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin']}>
-                  <UserManagementPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/admin/audit"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin']}>
-                  <AuditLogPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/admin/users" element={staffRoute(['Admin'], <UserManagementPage />)} />
+          <Route path="/admin/audit" element={staffRoute(['Admin'], <AuditLogPage />)} />
           <Route
             path="/consent"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin', 'SafetySpecialist', 'Participant']}>
-                  <ConsentPage />
-                </RequireRole>
-              </RequireAuth>
-            }
+            element={staffRoute(['Admin', 'SafetySpecialist', 'Participant'], <ConsentPage />)}
           />
-          <Route
-            path="/admin/consent"
-            element={
-              <RequireAuth>
-                <RequireRole roles={['Admin']}>
-                  <ConsentRecordsPage />
-                </RequireRole>
-              </RequireAuth>
-            }
-          />
+          <Route path="/admin/consent" element={staffRoute(['Admin'], <ConsentRecordsPage />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>

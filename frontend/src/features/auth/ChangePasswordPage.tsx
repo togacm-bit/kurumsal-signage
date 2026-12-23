@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, changePassword } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { Button, FormField, Notice } from '../../shared/ui';
 import { useAuth } from './AuthContext';
 import { roleHomePath } from './roleHome';
 
@@ -32,46 +33,36 @@ export function ChangePasswordPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '26rem', margin: '4rem auto', padding: '0 1rem' }}>
+    <main className="ks-auth-page">
       <h1>{texts.changePasswordTitle}</h1>
       <p>{texts.changePasswordHint}</p>
       <form onSubmit={handleSubmit} noValidate>
-        <p>
-          <label htmlFor="current-password">{texts.currentPassword}</label>
-          <br />
-          <input
-            id="current-password"
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            required
-          />
-        </p>
-        <p>
-          <label htmlFor="new-password">{texts.newPassword}</label>
-          <br />
-          <input
-            id="new-password"
-            name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            required
-          />
-        </p>
-        <p>{texts.passwordMinimum}</p>
-        {error && (
-          <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={submitting}>
+        <FormField
+          id="current-password"
+          label={texts.currentPassword}
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={setCurrentPassword}
+          required
+        />
+        <FormField
+          id="new-password"
+          label={texts.newPassword}
+          name="newPassword"
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={newPassword}
+          onChange={setNewPassword}
+          hint={texts.passwordMinimum}
+          required
+        />
+        {error && <Notice variant="error">{error}</Notice>}
+        <Button type="submit" disabled={submitting}>
           {submitting ? texts.loading : texts.changePasswordButton}
-        </button>
+        </Button>
       </form>
     </main>
   );
