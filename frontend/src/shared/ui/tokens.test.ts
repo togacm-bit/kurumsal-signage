@@ -55,7 +55,12 @@ describe('design tokens', () => {
       'danger',
       'danger-background',
       'info',
-      'info-background'
+      'info-background',
+      'board',
+      'board-muted',
+      'board-rule',
+      'accent',
+      'accent-ink'
     ]) {
       expect(token(name)).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
@@ -74,7 +79,13 @@ describe('design tokens', () => {
       ['info', 'info-background', 4.5],
       ['primary', 'surface', 4.5],
       ['border', 'surface', 3],
-      ['focus', 'surface', 3]
+      ['focus', 'surface', 3],
+      ['text', 'board', 4.5],
+      ['text-muted', 'board', 4.5],
+      ['accent-ink', 'accent', 4.5],
+      ['accent-ink', 'board', 4.5],
+      ['accent', 'board', 3],
+      ['board-rule', 'board', 3]
     ];
 
     for (const [foreground, background, minimum] of pairs) {
@@ -83,6 +94,13 @@ describe('design tokens', () => {
         `${foreground} on ${background}`
       ).toBeGreaterThanOrEqual(minimum);
     }
+  });
+
+  it('defines a display typeface with local fallbacks only', () => {
+    const match = css.match(/--ks-font-display:\s*([^;]+);/);
+    expect(match).not.toBeNull();
+    expect(match![1]).toContain('Bahnschrift');
+    expect(match![1]).toContain('system-ui');
   });
 
   it('loads no external resources', () => {

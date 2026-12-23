@@ -8,6 +8,11 @@ interface FormFieldProps {
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  min?: number;
+  max?: number;
+  placeholder?: string;
+  disabled?: boolean;
+  rows?: number;
   error?: string | null;
   hint?: string;
   multiline?: boolean;
@@ -23,6 +28,11 @@ export function FormField({
   autoComplete,
   required,
   minLength,
+  min,
+  max,
+  placeholder,
+  disabled,
+  rows,
   error,
   hint,
   multiline
@@ -44,6 +54,9 @@ export function FormField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           required={required}
+          disabled={disabled}
+          placeholder={placeholder}
+          rows={rows}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
         />
@@ -58,6 +71,10 @@ export function FormField({
           onChange={(event) => onChange(event.target.value)}
           required={required}
           minLength={minLength}
+          min={min}
+          max={max}
+          placeholder={placeholder}
+          disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
         />
