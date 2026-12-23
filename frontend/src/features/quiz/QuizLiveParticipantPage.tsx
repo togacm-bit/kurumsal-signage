@@ -33,8 +33,11 @@ export function QuizLiveParticipantPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{
+    questionId: string;
+    selectedOption: number | null;
+    error: string | null;
+  } | null>(null);
   const [joining, setJoining] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -111,15 +114,10 @@ export function QuizLiveParticipantPage() {
   const questionKey = question
     ? `${question.id}:${question.isOpen}:${question.remainingSeconds}`
     : '';
-
-  const lastQuestionIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (question && lastQuestionIdRef.current !== question.id) {
-      lastQuestionIdRef.current = question.id;
-      setSelectedOption(null);
-      setFormError(null);
-    }
-  }, [question]);
+  const currentAnswer =
+    answer !== null && question !== null && answer.questionId === question.id ? answer : null;
+  const selectedOption = currentAnswer?.selectedOption ?? null;
+  const formError = currentAnswer?.error ?? null;
 
   const [timer, setTimer] = useState<{ key: string; seconds: number }>({
     key: '',
@@ -180,18 +178,22 @@ export function QuizLiveParticipantPage() {
       return;
     }
 
-    setFormError(null);
     if (selectedOption === null) {
-      setFormError(texts.quizLiveSelectOptionRequired);
+      setAnswer({
+        questionId: question.id,
+        selectedOption: null,
+        error: texts.quizLiveSelectOptionRequired
+      });
       return;
     }
 
+    setAnswer({ questionId: question.id, selectedOption, error: null });
     setSubmitting(true);
     try {
       const next = await submitQuizLiveAnswer(question.id, selectedOption);
       setView(next);
     } catch (caught) {
-      setFormError(messageOf(caught));
+      setAnswer({ questionId: question.id, selectedOption, error: messageOf(caught) });
     } finally {
       setSubmitting(false);
     }
@@ -333,7 +335,13 @@ export function QuizLiveParticipantPage() {
                                 name="quiz-live-answer"
                                 value={index}
                                 checked={selectedOption === index}
-                                onChange={() => setSelectedOption(index)}
+                                onChange={() =>
+                                  setAnswer({
+                                    questionId: question.id,
+                                    selectedOption: index,
+                                    error: null
+                                  })
+                                }
                               />
                               <span style={{ overflowWrap: 'anywhere' }}>
                                 <strong>{letter})</strong> {option}
