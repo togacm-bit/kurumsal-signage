@@ -65,5 +65,7 @@
 
 - Signage ekranı yenileme sinyali (`/hubs/signage` `ScreenChanged`) içeriksizdir: ekran verisi/uyarı/hava durumu/kişisel veri taşımaz; yalnız tüm kimliği doğrulanmış bağlantılara yayılır ve ekran verisi yetkili `/api/signage/screen` ucundan yüklenir. Yayın hatası mutasyon sonucunu bozmaz (loglanır, yutulur); 60 saniyelik polling yedek olarak kalır. Ekranın aynı anda uçuşan yenilemelerinde en son istek kazanır (latest-request-wins) guard'ı, geç dönen eski yanıtın yeni durumu ezmesini engeller (spec 0019).
 
+- Staff sayfaları (`Yönetici`/`İSG Sorumlusu`) ortak `AppShell` içinde render edilir; `/screen`, giriş/parola/hata sayfaları ve katılımcı sayfaları kabuk dışındadır (`AppShell` yalnız staff rolleri için kabuk üretir; diğer rollerde çocukları olduğu gibi döner). Yeni ortak UI bileşenleri `shared/ui` altında, tasarım tokenları `shared/ui/tokens.css` içinde tutulur; eski `shared/components` yalnız `PresentationContent` için kalır. Sayfa içi düzen/markup dönüşümü ayrı spec işidir (spec 0020).
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../auth';
 import { RoleHomePage } from './RoleHomePage';
@@ -69,6 +69,12 @@ describe('RoleHomePage', () => {
       'href',
       '/training/reports'
     );
+    expect(screen.getByRole('link', { name: 'Kazasız gün sayacı' })).toHaveAttribute(
+      'href',
+      '/safety-counter'
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Signage' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Çıkış yap' })).not.toBeInTheDocument();
   });
 
   it('shows the signage content link to the safety specialist without the user management link', async () => {
@@ -331,6 +337,51 @@ describe('RoleHomePage', () => {
       } else {
         expect(screen.queryByRole('link', { name: 'Rıza Kayıtları' })).not.toBeInTheDocument();
       }
+      view.unmount();
+    }
+  });
+
+  it('keeps logout on the home page for roles outside the shell (Participant and Viewer)', async () => {
+    for (const role of ['Participant', 'Viewer'] as const) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.endsWith('/api/auth/me')) {
+            return jsonResponse({
+              id: role === 'Participant' ? '4' : '2',
+              username: role === 'Participant' ? 'katilimci' : 'viewer',
+              displayName: role === 'Participant' ? 'Katılımcı Kullanıcı' : 'Ekran',
+              role,
+              mustChangePassword: false
+            });
+          }
+          if (url.endsWith('/api/auth/antiforgery')) {
+            return jsonResponse({ token: 'token' });
+          }
+          return jsonResponse({});
+        })
+      );
+
+      const view = render(
+        <MemoryRouter initialEntries={['/']}>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<RoleHomePage />} />
+              <Route path="/login" element={<div>Giriş sayfası</div>} />
+            </Routes>
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
+      if (role === 'Viewer') {
+        expect(screen.queryByRole('heading', { name: 'Ana sayfa' })).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByRole('heading', { name: 'Ana sayfa' })).toBeInTheDocument();
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+      expect(await screen.findByText('Giriş sayfası')).toBeInTheDocument();
       view.unmount();
     }
   });

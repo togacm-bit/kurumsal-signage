@@ -1,0 +1,104 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { Button } from './Button';
+import { Card } from './Card';
+import { FormField } from './FormField';
+import { Notice } from './Notice';
+
+describe('shared/ui primitives', () => {
+  it('Button renders variants, respects disabled and forwards clicks', () => {
+    const onClick = vi.fn();
+    const view = render(
+      <Button variant="danger" onClick={onClick}>
+        Sil
+      </Button>
+    );
+
+    const button = screen.getByRole('button', { name: 'Sil' });
+    expect(button).toHaveClass('ks-button', 'ks-button--danger');
+    expect(button).toHaveAttribute('type', 'button');
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    render(
+      <Button variant="secondary" disabled onClick={onClick}>
+        Pasif
+      </Button>
+    );
+    const disabled = screen.getByRole('button', { name: 'Pasif' });
+    expect(disabled).toBeDisabled();
+    expect(disabled).toHaveClass('ks-button--secondary');
+    fireEvent.click(disabled);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('FormField associates label, hint and error and reports input changes', () => {
+    const onChange = vi.fn();
+    const view = render(
+      <FormField
+        id="title"
+        label="Başlık"
+        value=""
+        onChange={onChange}
+        hint="En fazla 120 karakter"
+        required
+      />
+    );
+
+    const input = screen.getByLabelText('Başlık');
+    expect(input).toHaveAttribute('id', 'title');
+    expect(input).toBeRequired();
+    expect(input).toHaveAttribute('aria-describedby', 'title-hint');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    fireEvent.change(input, { target: { value: 'Yeni' } });
+    expect(onChange).toHaveBeenCalledWith('Yeni');
+
+    view.unmount();
+    render(
+      <FormField
+        id="title"
+        label="Başlık"
+        value=""
+        onChange={onChange}
+        error="Başlık zorunludur."
+        hint="En fazla 120 karakter"
+      />
+    );
+
+    const invalid = screen.getByLabelText('Başlık');
+    expect(invalid).toHaveAttribute('aria-invalid', 'true');
+    expect(invalid).toHaveAttribute('aria-describedby', 'title-error');
+    expect(screen.getByRole('alert')).toHaveTextContent('Başlık zorunludur.');
+  });
+
+  it('FormField supports multiline textareas', () => {
+    render(<FormField id="body" label="Gövde" value="metin" onChange={vi.fn()} multiline />);
+
+    const field = screen.getByLabelText('Gövde');
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field).toHaveValue('metin');
+  });
+
+  it('Card renders its title as a heading and its content', () => {
+    render(
+      <Card title="Signage">
+        <p>İçerik</p>
+      </Card>
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Signage' })).toBeInTheDocument();
+    expect(screen.getByText('İçerik')).toBeInTheDocument();
+  });
+
+  it('Notice maps variants to the right live-region role', () => {
+    const view = render(<Notice variant="error">Hata oluştu</Notice>);
+    expect(screen.getByRole('alert')).toHaveTextContent('Hata oluştu');
+    expect(screen.getByRole('alert')).toHaveClass('ks-notice--error');
+
+    view.unmount();
+    render(<Notice variant="success">Kaydedildi</Notice>);
+    expect(screen.getByRole('status')).toHaveTextContent('Kaydedildi');
+    expect(screen.getByRole('status')).toHaveClass('ks-notice--success');
+  });
+});

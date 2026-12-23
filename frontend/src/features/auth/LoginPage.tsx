@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { Button, FormField, Notice } from '../../shared/ui';
 import { useAuth } from './AuthContext';
 import { roleHomePath } from './roleHome';
 
@@ -32,43 +33,33 @@ export function LoginPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '26rem', margin: '4rem auto', padding: '0 1rem' }}>
+    <main className="ks-auth-page">
       <h1>{texts.loginTitle}</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <p>
-          <label htmlFor="username">{texts.username}</label>
-          <br />
-          <input
-            id="username"
-            name="username"
-            autoComplete="username"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            required
-          />
-        </p>
-        <p>
-          <label htmlFor="password">{texts.password}</label>
-          <br />
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </p>
-        {error && (
-          <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={submitting}>
+        <FormField
+          id="username"
+          label={texts.username}
+          name="username"
+          autoComplete="username"
+          value={username}
+          onChange={setUsername}
+          required
+        />
+        <FormField
+          id="password"
+          label={texts.password}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          required
+        />
+        {error && <Notice variant="error">{error}</Notice>}
+        <Button type="submit" disabled={submitting}>
           {submitting ? texts.loading : texts.loginButton}
-        </button>
-        {submitting && <p role="status">{texts.loading}</p>}
+        </Button>
+        {submitting && <Notice variant="info">{texts.loading}</Notice>}
       </form>
     </main>
   );

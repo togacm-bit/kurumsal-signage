@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+function readTokensCss(): string {
+  try {
+    return readFileSync('src/shared/ui/tokens.css', 'utf8');
+  } catch {
+    return readFileSync('frontend/src/shared/ui/tokens.css', 'utf8');
+  }
+}
+
+const css = readTokensCss();
+
+function token(name: string): string {
+  const match = css.match(new RegExp(`--ks-color-${name}:\\s*(#[0-9a-fA-F]{6});`));
+  if (!match) {
+    throw new Error(`Missing color token: ${name}`);
+  }
+  return match[1];
+}
+
+function channel(value: number): number {
+  const normalized = value / 255;
+  return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(hex: string): number {
+  const red = parseInt(hex.slice(1, 3), 16);
+  const green = parseInt(hex.slice(3, 5), 16);
+  const blue = parseInt(hex.slice(5, 7), 16);
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+}
+
+function contrast(first: string, second: string): number {
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe('design tokens', () => {
+  it('defines semantic color tokens', () => {
+    for (const name of [
+      'background',
+      'surface',
+      'text',
+      'text-muted',
+      'border',
+      'primary',
+      'on-primary',
+      'focus',
+      'success',
+      'success-background',
+      'warning',
+      'warning-background',
+      'danger',
+      'danger-background',
+      'info',
+      'info-background'
+    ]) {
+      expect(token(name)).toMatch(/^#[0-9a-fA-F]{6}$/);
+    }
+  });
+
+  it('keeps text and semantic notice colors at WCAG AA contrast', () => {
+    const pairs: [string, string, number][] = [
+      ['text', 'surface', 4.5],
+      ['text', 'background', 4.5],
+      ['text-muted', 'surface', 4.5],
+      ['on-primary', 'primary', 4.5],
+      ['on-primary', 'danger', 4.5],
+      ['success', 'success-background', 4.5],
+      ['warning', 'warning-background', 4.5],
+      ['danger', 'danger-background', 4.5],
+      ['info', 'info-background', 4.5],
+      ['primary', 'surface', 4.5],
+      ['border', 'surface', 3],
+      ['focus', 'surface', 3]
+    ];
+
+    for (const [foreground, background, minimum] of pairs) {
+      expect(
+        contrast(token(foreground), token(background)),
+        `${foreground} on ${background}`
+      ).toBeGreaterThanOrEqual(minimum);
+    }
+  });
+
+  it('loads no external resources', () => {
+    expect(css).not.toMatch(/url\s*\(/i);
+    expect(css).not.toMatch(/@import/i);
+    expect(css).not.toMatch(/https?:\/\//i);
+  });
+});
