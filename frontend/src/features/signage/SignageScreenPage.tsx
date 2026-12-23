@@ -148,6 +148,7 @@ export function SignageScreenPage() {
   const alertEventVersionRef = useRef(0);
   const broadcastEventVersionRef = useRef(0);
   const loadRef = useRef<() => Promise<void>>(async () => {});
+  const loadSequenceRef = useRef(0);
   const pausedContentRef = useRef<PausedContent | null>(null);
   const contentEndsAtRef = useRef<number | null>(null);
 
@@ -162,11 +163,13 @@ export function SignageScreenPage() {
     let cancelled = false;
 
     async function load() {
+      const sequence = ++loadSequenceRef.current;
       const versionAtStart = alertEventVersionRef.current;
       const broadcastVersionAtStart = broadcastEventVersionRef.current;
       try {
         const state = await fetchSignageScreen();
-        if (cancelled) {
+        // En son istek kazanır: daha yeni bir yenileme başladıysa geç dönen yanıt durumu ezmez (spec 0019).
+        if (cancelled || sequence !== loadSequenceRef.current) {
           return;
         }
 
@@ -189,7 +192,7 @@ export function SignageScreenPage() {
           }
         }
       } catch {
-        if (!cancelled) {
+        if (!cancelled && sequence === loadSequenceRef.current) {
           setFailed(true);
         }
       }
@@ -227,6 +230,9 @@ export function SignageScreenPage() {
 
         lastClearedSentAtUtcRef.current = null;
         setCurrentAlert(payload);
+      },
+      onScreenChanged: () => {
+        void loadRef.current();
       },
       onReconnected: () => {
         void loadRef.current();

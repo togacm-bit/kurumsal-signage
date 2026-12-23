@@ -140,7 +140,13 @@ public sealed class SignageConflictTests
             repository,
             new FakeContentFileStorage(),
             SignageContentLimits.Default,
+            new FakeScreenNotifier(),
             new FixedClock(Now));
+
+    private sealed class FakeScreenNotifier : ISignageScreenNotifier
+    {
+        public Task PublishChangedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     private sealed class FixedClock : TimeProvider
     {

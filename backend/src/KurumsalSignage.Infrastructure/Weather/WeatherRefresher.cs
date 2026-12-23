@@ -11,17 +11,20 @@ public sealed class WeatherRefresher
 {
     private readonly IWeatherProvider _provider;
     private readonly WeatherCache _cache;
+    private readonly ISignageScreenNotifier _screenNotifier;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<WeatherRefresher> _logger;
 
     public WeatherRefresher(
         IWeatherProvider provider,
         WeatherCache cache,
+        ISignageScreenNotifier screenNotifier,
         TimeProvider timeProvider,
         ILogger<WeatherRefresher> logger)
     {
         _provider = provider;
         _cache = cache;
+        _screenNotifier = screenNotifier;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -38,6 +41,7 @@ public sealed class WeatherRefresher
             }
 
             _cache.Update(reading, _timeProvider.GetUtcNow());
+            await _screenNotifier.PublishChangedAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

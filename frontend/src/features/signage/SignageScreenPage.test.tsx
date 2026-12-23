@@ -13,6 +13,7 @@ interface ScreenAlertPayload {
 
 interface AlertHubHandlers {
   onAlertChanged: (alert: ScreenAlertPayload | null) => void;
+  onScreenChanged?: () => void;
   onReconnected?: () => void;
 }
 
@@ -1684,5 +1685,78 @@ describe('SignageScreenPage', () => {
     expect(within(training).queryByTestId('live-training-presentation')).not.toBeInTheDocument();
     expect(within(training).queryByTestId('live-training-presentation-position')).not.toBeInTheDocument();
     expect(training.querySelectorAll('video, img, iframe')).toHaveLength(0);
+  });
+
+  it('refreshes contents, settings, counter and weather on ScreenChanged without waiting for the 60 s poll', async () => {
+    let payload = screenPayload({
+      contents: [content({ id: 'c1', title: 'İlk içerik', body: 'İlk gövde' })]
+    });
+    const fetchMock = vi.fn(async () => jsonResponse(payload));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByText('İlk gövde')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Sunucuda içerik/ayar/sayaç/hava durumu değişti; ekran sinyali alır, 60 sn timer ilerlemez.
+    payload = screenPayload({
+      daysWithoutAccident: 1,
+      weather: { description: 'Yağmurlu', temperatureC: 11 },
+      contents: [content({ id: 'c2', title: 'Yeni içerik', body: 'Yeni gövde' })]
+    });
+    await act(async () => {
+      alertHubMock.handlers?.onScreenChanged?.();
+    });
+
+    expect(await screen.findByText('Yeni gövde')).toBeInTheDocument();
+    expect(screen.getByTestId('days-without-accident')).toHaveTextContent('1');
+    expect(screen.getByRole('group', { name: 'Hava durumu' })).toHaveTextContent(
+      'Yağmurlu · 11°C'
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a stale screen response when a newer refresh resolves first', async () => {
+    let resolveFirst: (response: Response) => void = () => {};
+    let resolveSecond: (response: Response) => void = () => {};
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFirst = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveSecond = resolve;
+          })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SignageScreenPage />);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      alertHubMock.handlers?.onScreenChanged?.();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      resolveSecond(
+        jsonResponse(screenPayload({ contents: [content({ id: 'c2', body: 'Son gövde' })] }))
+      );
+    });
+    expect(await screen.findByText('Son gövde')).toBeInTheDocument();
+
+    // İlk (eski) istek sonradan döner; en son istek kazanır, eski içerik ekranı ezmez.
+    await act(async () => {
+      resolveFirst(
+        jsonResponse(screenPayload({ contents: [content({ id: 'c1', body: 'Eski gövde' })] }))
+      );
+    });
+    expect(screen.queryByText('Eski gövde')).not.toBeInTheDocument();
+    expect(screen.getByText('Son gövde')).toBeInTheDocument();
   });
 });

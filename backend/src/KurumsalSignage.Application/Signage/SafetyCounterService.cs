@@ -17,6 +17,7 @@ public sealed class SafetyCounterService
     private readonly SignageContentService _contentService;
     private readonly SignageAlertService _alertService;
     private readonly SignageBroadcastService _broadcastService;
+    private readonly ISignageScreenNotifier _screenNotifier;
     private readonly TimeProvider _clock;
 
     public SafetyCounterService(
@@ -25,6 +26,7 @@ public sealed class SafetyCounterService
         SignageContentService contentService,
         SignageAlertService alertService,
         SignageBroadcastService broadcastService,
+        ISignageScreenNotifier screenNotifier,
         TimeProvider clock)
     {
         _repository = repository;
@@ -32,6 +34,7 @@ public sealed class SafetyCounterService
         _contentService = contentService;
         _alertService = alertService;
         _broadcastService = broadcastService;
+        _screenNotifier = screenNotifier;
         _clock = clock;
     }
 
@@ -139,6 +142,7 @@ public sealed class SafetyCounterService
             _clock.GetUtcNow());
         await _repository.AddAccidentAsync(record, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
 
         return ServiceResult<AccidentSummary>.Success(
             new AccidentSummary(record.Id, record.Date, record.Description, record.RecordedAtUtc));
@@ -182,6 +186,7 @@ public sealed class SafetyCounterService
         }
 
         await _repository.SaveChangesAsync(cancellationToken);
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
 
         return ServiceResult<SignageSettingsState>.Success(
             new SignageSettingsState(settings.CounterStartDate, settings.InfoText));
@@ -226,6 +231,7 @@ public sealed class SafetyCounterService
 
         settings.UpdateWeatherDetails(normalized);
         await _repository.SaveChangesAsync(cancellationToken);
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
 
         return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(normalized));
     }
