@@ -683,4 +683,127 @@ describe('QuizQuestionBankPage', () => {
     );
     expect(screen.getByRole('button', { name: 'Excel şablonu indir' })).toBeEnabled();
   });
+
+  it('pins validation bounds, field limits and the default duration', async () => {
+    let current: QuizQuestion[] = [];
+    const postedBodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse(current),
+        create: (body) => {
+          postedBodies.push(body);
+          const created = question({
+            id: `q${postedBodies.length}`,
+            text: String(body.text),
+            options: body.options as string[],
+            correctAnswer: String(body.correctAnswer),
+            durationSeconds: Number(body.durationSeconds)
+          });
+          current = [created, ...current];
+          return jsonResponse(created, 201);
+        }
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+
+    const textField = screen.getByLabelText('Soru metni');
+    expect(textField).toHaveAttribute('maxlength', '500');
+    expect(screen.getByLabelText('Seçenek A')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('Süre (saniye)')).toHaveAttribute('inputmode', 'numeric');
+
+    fireEvent.change(textField, { target: { value: 'S'.repeat(501) } });
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Soru metni en fazla 500 karakter olabilir.'
+    );
+    expect(postedBodies).toHaveLength(0);
+
+    fireEvent.change(textField, { target: { value: 'Sınır sorusu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Doğru cevap dolu seçeneklerden biri olmalıdır (A–F).'
+    );
+
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Seçenek C'), { target: { value: 'Üç' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Seçenekler boşluk bırakılmadan doldurulmalıdır.'
+    );
+
+    fireEvent.change(screen.getByLabelText('Seçenek C'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'B'.repeat(201) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Seçenek en fazla 200 karakter olabilir.'
+    );
+    expect(postedBodies).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'
+    );
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '121' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'
+    );
+    expect(postedBodies).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('cell', { name: 'Sınır sorusu' })).toBeInTheDocument();
+    expect(postedBodies[0]).toMatchObject({ durationSeconds: 5 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+    fireEvent.change(screen.getByLabelText('Soru metni'), { target: { value: 'Üst sınır' } });
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '120' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('cell', { name: 'Üst sınır' })).toBeInTheDocument();
+    expect(postedBodies[1]).toMatchObject({ durationSeconds: 120 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+    fireEvent.change(screen.getByLabelText('Soru metni'), {
+      target: { value: 'Varsayılan süre' }
+    });
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('cell', { name: 'Varsayılan süre' })).toBeInTheDocument();
+    expect(postedBodies[2]).toMatchObject({ durationSeconds: 20 });
+  });
+
+  it('shows a Turkish alert when deleting a question fails', async () => {
+    const existing = question();
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse([existing]),
+        remove: () => jsonResponse({ title: 'Soru silinemedi.' }, 500)
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText(existing.text);
+    const row = rowFor(existing.text);
+    fireEvent.click(within(row).getByRole('button', { name: 'Sil' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Evet' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Soru silinemedi.');
+    expect(screen.getByText(existing.text)).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Evet' })).toBeEnabled();
+  });
 });

@@ -799,4 +799,66 @@ describe('TrainingAdminPage', () => {
       within(selection).getByTestId('presentation-selected-list').querySelectorAll('li')
     ).toHaveLength(50);
   });
+
+  it('pins field limits and clears the form and selection after starting a session', async () => {
+    let state: { active: unknown | null; lastEnded: unknown | null } = {
+      active: null,
+      lastEnded: null
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse(state),
+        contents: () => jsonResponse([contentSummary('c1', 'Birinci içerik')]),
+        start: (body) => {
+          const started = activeSession({
+            title: String(body.title),
+            description: String(body.description),
+            equipment: [equipmentList[0]]
+          });
+          state = { active: started, lastEnded: null };
+          return jsonResponse(started, 201);
+        },
+        end: () => {
+          const ended = summary({ title: 'Temizlenecek konu' });
+          state = { active: null, lastEnded: ended };
+          return jsonResponse(ended);
+        }
+      })
+    );
+
+    render(<TrainingAdminPage />);
+    await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' });
+    expect(screen.getByLabelText('Eğitim konusu')).toHaveAttribute('maxlength', '120');
+    expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveAttribute('maxlength', '500');
+
+    fireEvent.change(screen.getByLabelText('Eğitim konusu'), {
+      target: { value: 'Temizlenecek konu' }
+    });
+    fireEvent.change(screen.getByLabelText('Açıklama (isteğe bağlı)'), {
+      target: { value: 'Temizlenecek açıklama' }
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
+    const selection = await screen.findByTestId('presentation-selection');
+    fireEvent.click(within(selection).getByRole('button', { name: 'Birinci içerik' }));
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '1 / 50 seçildi'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
+    await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi bitir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yeni eğitim başlat' }));
+    await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' });
+    expect(screen.getByLabelText('Eğitim konusu')).toHaveValue('');
+    expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveValue('');
+    expect(screen.getByRole('checkbox', { name: 'Yangın söndürücü' })).not.toBeChecked();
+    const freshSelection = await screen.findByTestId('presentation-selection');
+    expect(within(freshSelection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '0 / 50 seçildi'
+    );
+    expect(
+      within(freshSelection).queryByTestId('presentation-selected-list')
+    ).not.toBeInTheDocument();
+  });
 });
