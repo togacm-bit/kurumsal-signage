@@ -128,5 +128,17 @@ describe('shared/ui primitives', () => {
     view.unmount();
     render(<StatusBadge tone="passive">Pasif</StatusBadge>);
     expect(screen.getByText('Pasif')).toHaveAttribute('data-tone', 'passive');
+
+    for (const [tone, label] of [
+      ['info', 'Bilgi'],
+      ['warning', 'Öncelikli'],
+      ['critical', 'Kritik']
+    ] as const) {
+      const badgeView = render(<StatusBadge tone={tone}>{label}</StatusBadge>);
+      const badge = screen.getByText(label);
+      expect(badge).toHaveAttribute('data-tone', tone);
+      expect(badge).not.toHaveAttribute('role');
+      badgeView.unmount();
+    }
   });
 });

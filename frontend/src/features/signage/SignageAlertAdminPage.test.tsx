@@ -170,6 +170,8 @@ describe('SignageAlertAdminPage', () => {
 
     expect(await screen.findByText('Uyarı gönderildi.')).toBeInTheDocument();
     expect(screen.getByText('Yangın tatbikatı')).toBeInTheDocument();
+    expect(screen.getByLabelText('Başlık')).toHaveValue('');
+    expect(screen.getByLabelText('Mesaj')).toHaveValue('');
     const postCall = fetchMock.mock.calls.find(
       ([input, init]) =>
         String(input).endsWith('/api/signage/alerts') && init?.method === 'POST'
@@ -290,5 +292,35 @@ describe('SignageAlertAdminPage', () => {
     fireEvent.submit(formElement);
     expect(await screen.findByRole('alert')).toHaveTextContent('Uyarı başlığı zorunludur.');
     expect(screen.getByLabelText('Seviye')).toHaveValue('Info');
+  });
+
+  it('presents the active alert in a tone badge and board panels', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        active: () =>
+          jsonResponse({
+            alert: alertView({ level: 'Critical', title: 'Tahliye', message: 'Binayı terk edin.' })
+          })
+      })
+    );
+
+    render(<SignageAlertAdminPage />);
+
+    const card = (await screen.findByText('Tahliye')).closest('[data-level]') as HTMLElement;
+    expect(card).toHaveClass('ks-alert-card');
+    expect(card).toHaveAttribute('data-level', 'Critical');
+    const badge = within(card).getByText('Acil');
+    expect(badge).toHaveClass('ks-status-badge');
+    expect(badge).toHaveAttribute('data-tone', 'critical');
+    expect(within(card).getByText('Binayı terk edin.')).toHaveClass('ks-alert-card__message');
+    expect(document.querySelector('.ks-page-header')).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Aktif uyarı' }).closest('.ks-panel')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Uyarı gönder' }).closest('.ks-panel')
+    ).not.toBeNull();
+    expect(document.getElementById('alert-level')).toHaveClass('ks-field__control');
   });
 });

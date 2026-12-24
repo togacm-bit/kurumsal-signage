@@ -85,7 +85,10 @@ describe('design tokens', () => {
       ['accent-ink', 'accent', 4.5],
       ['accent-ink', 'board', 4.5],
       ['accent', 'board', 3],
-      ['board-rule', 'board', 3]
+      ['board-rule', 'board', 3],
+      ['text', 'info-background', 4.5],
+      ['text', 'warning-background', 4.5],
+      ['text', 'danger-background', 4.5]
     ];
 
     for (const [foreground, background, minimum] of pairs) {
@@ -101,6 +104,18 @@ describe('design tokens', () => {
     expect(match).not.toBeNull();
     expect(match![1]).toContain('Bahnschrift');
     expect(match![1]).toContain('system-ui');
+  });
+
+  it('defines the shared board status, alert and checkbox classes', () => {
+    for (const selector of [
+      '.ks-alert-card',
+      '.ks-status-badge',
+      '.ks-checkbox-list',
+      ".ks-alert-card[data-level='Critical']",
+      ".ks-status-badge[data-tone='critical']"
+    ]) {
+      expect(css).toContain(selector);
+    }
   });
 
   it('loads no external resources', () => {

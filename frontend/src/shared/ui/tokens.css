@@ -545,6 +545,97 @@ textarea.ks-field__control {
   border-color: var(--ks-color-board-rule);
 }
 
+.ks-status-badge[data-tone='info'] {
+  background: var(--ks-color-info-background);
+  color: var(--ks-color-info);
+  border-color: var(--ks-color-info);
+}
+
+.ks-status-badge[data-tone='warning'] {
+  background: var(--ks-color-warning-background);
+  color: var(--ks-color-warning);
+  border-color: var(--ks-color-warning);
+}
+
+.ks-status-badge[data-tone='critical'] {
+  background: var(--ks-color-danger-background);
+  color: var(--ks-color-danger);
+  border-color: var(--ks-color-danger);
+}
+
+.ks-alert-card {
+  padding: var(--ks-space-4);
+  border: 1px solid var(--ks-color-board-rule);
+  border-left: 6px solid var(--ks-color-text-muted);
+  border-radius: var(--ks-radius-md);
+  background: var(--ks-color-board);
+  color: var(--ks-color-text);
+}
+
+.ks-alert-card[data-level='Info'] {
+  background: var(--ks-color-info-background);
+  border-color: var(--ks-color-info);
+}
+
+.ks-alert-card[data-level='Warning'] {
+  background: var(--ks-color-warning-background);
+  border-color: var(--ks-color-warning);
+}
+
+.ks-alert-card[data-level='Critical'] {
+  background: var(--ks-color-danger-background);
+  border-color: var(--ks-color-danger);
+}
+
+.ks-alert-card p {
+  margin: var(--ks-space-2) 0;
+}
+
+.ks-alert-card__title {
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ks-alert-card__message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ks-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ks-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-1);
+}
+
+.ks-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ks-space-2);
+  min-height: 44px;
+  padding: var(--ks-space-1) var(--ks-space-2);
+  border-radius: var(--ks-radius-md);
+  cursor: pointer;
+}
+
+.ks-checkbox-row:hover {
+  background: var(--ks-color-surface-muted);
+}
+
+.ks-checkbox-row input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  accent-color: var(--ks-color-primary);
+}
+
 .ks-empty-state {
   padding: var(--ks-space-5);
   background: var(--ks-color-board);

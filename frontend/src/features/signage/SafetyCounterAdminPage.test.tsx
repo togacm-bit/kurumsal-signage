@@ -125,6 +125,28 @@ describe('SafetyCounterAdminPage', () => {
 
     render(<SafetyCounterAdminPage />);
 
-    expect(await screen.findByText('Henüz kaza kaydı yok.')).toBeInTheDocument();
+    const empty = await screen.findByText('Henüz kaza kaydı yok.');
+    expect(empty.closest('.ks-empty-state')).not.toBeNull();
+  });
+
+  it('renders the accident schedule with caption, scoped headers and board panels', async () => {
+    vi.stubGlobal('fetch', stubApi({}));
+
+    render(<SafetyCounterAdminPage />);
+
+    expect(await screen.findByText('Kayma sonucu düşme')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('ks-schedule');
+    expect(table).toHaveAccessibleName('Kaza kayıtları çizelgesi');
+    expect(
+      screen.getAllByRole('columnheader').map((header) => `${header.getAttribute('scope')}:${header.textContent}`)
+    ).toEqual(['col:Kaza tarihi', 'col:Açıklama (isteğe bağlı)']);
+    expect(document.querySelector('.ks-page-header')).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Ayarları kaydet' }).closest('.ks-panel')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Kaza kayıtları' }).closest('.ks-panel')
+    ).not.toBeNull();
   });
 });
