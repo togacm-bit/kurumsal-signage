@@ -409,7 +409,7 @@ export function TrainingAdminPage() {
                     {positionText(presentation.position, presentation.total)}
                   </p>
                   {presentationError && <Notice variant="error">{presentationError}</Notice>}
-                  <div>
+                  <div className="ks-presentation-frame">
                     <PresentationContent content={presentation} />
                   </div>
                   <div className="ks-form-actions">

@@ -621,6 +621,9 @@ describe('TrainingAdminPage', () => {
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
+    expect(
+      within(card).getByRole('heading', { name: 'Slayt bir' }).closest('.ks-presentation-frame')
+    ).not.toBeNull();
     expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
     expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
 

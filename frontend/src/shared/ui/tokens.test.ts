@@ -118,6 +118,7 @@ describe('design tokens', () => {
       ".ks-answer-row[data-correct='true']",
       '.ks-meta-row',
       '.ks-import-errors',
+      '.ks-presentation-frame',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {

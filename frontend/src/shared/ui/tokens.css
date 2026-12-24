@@ -710,6 +710,11 @@ textarea.ks-field__control {
   font-size: var(--ks-font-size-xs);
 }
 
+.ks-presentation-frame {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .ks-choice-list {
   display: flex;
   flex-direction: column;
