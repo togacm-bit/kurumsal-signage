@@ -516,4 +516,101 @@ describe('QuizLiveAdminPage', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 50');
     expect(checkboxes[50]).not.toBeChecked();
   });
+
+  it('disables actions and shows busy labels while closing, advancing and ending', async () => {
+    let currentTrainer = activeTrainer();
+    let resolveClose: ((response: Response) => void) | null = null;
+    let resolveNext: ((response: Response) => void) | null = null;
+    let resolveEnd: ((response: Response) => void) | null = null;
+    const closedTrainer = activeTrainer({
+      currentQuestion: {
+        question: questionView({ isOpen: false, remainingSeconds: 0, correctAnswer: 'B' }),
+        distribution: { totalParticipants: 2, answeredCount: 1, optionCounts: [0, 1, 0] }
+      }
+    });
+    const secondTrainer = activeTrainer({
+      currentQuestion: {
+        question: questionView({
+          id: 'lq2',
+          order: 2,
+          text: 'İkinci canlı soru',
+          options: ['Evet', 'Hayır'],
+          durationSeconds: 30,
+          remainingSeconds: 30
+        }),
+        distribution: { totalParticipants: 2, answeredCount: 0, optionCounts: [0, 0] }
+      }
+    });
+    const summary = summaryView();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(currentTrainer),
+        close: () =>
+          new Promise<Response>((resolve) => {
+            resolveClose = resolve;
+          }),
+        next: () =>
+          new Promise<Response>((resolve) => {
+            resolveNext = resolve;
+          }),
+        end: () =>
+          new Promise<Response>((resolve) => {
+            resolveEnd = resolve;
+          })
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByRole('heading', { name: 'Aktif canlı sınav' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
+    const closing = await screen.findByRole('button', { name: 'Kapatılıyor...' });
+    expect(closing).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
+    resolveClose!(jsonResponse(closedTrainer));
+    expect(await screen.findByText('Soru kapatıldı.')).toBeInTheDocument();
+    currentTrainer = closedTrainer;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }));
+    const opening = await screen.findByRole('button', { name: 'Açılıyor...' });
+    expect(opening).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
+    resolveNext!(jsonResponse(secondTrainer));
+    expect(await screen.findByText('Sonraki soru açıldı.')).toBeInTheDocument();
+    currentTrainer = secondTrainer;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
+    const ending = await screen.findByRole('button', { name: 'Bitiriliyor...' });
+    expect(ending).toBeDisabled();
+    resolveEnd!(jsonResponse(summary));
+    expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
+    expect(screen.getByText('Sınav sona erdi.')).toBeInTheDocument();
+  });
+
+  it('shows a Turkish alert when a live quiz action fails and re-enables the actions', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(activeTrainer()),
+        close: () => jsonResponse({ title: 'Soru kapatılamadı.' }, 500),
+        end: () => jsonResponse({ title: 'Sınav bitirilemedi.' }, 500)
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByRole('heading', { name: 'Aktif canlı sınav' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Soru kapatılamadı.');
+    expect(screen.getByRole('button', { name: 'Soruyu bitir' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Sınav bitirilemedi.')
+    );
+    expect(screen.getByRole('heading', { name: 'Aktif canlı sınav' })).toBeInTheDocument();
+  });
 });
