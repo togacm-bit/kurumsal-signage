@@ -88,7 +88,8 @@ describe('design tokens', () => {
       ['board-rule', 'board', 3],
       ['text', 'info-background', 4.5],
       ['text', 'warning-background', 4.5],
-      ['text', 'danger-background', 4.5]
+      ['text', 'danger-background', 4.5],
+      ['text', 'success-background', 4.5]
     ];
 
     for (const [foreground, background, minimum] of pairs) {
@@ -111,6 +112,12 @@ describe('design tokens', () => {
       '.ks-alert-card',
       '.ks-status-badge',
       '.ks-checkbox-list',
+      '.ks-choice-list',
+      '.ks-answer-list',
+      '.ks-answer-row',
+      ".ks-answer-row[data-correct='true']",
+      '.ks-meta-row',
+      '.ks-import-errors',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {

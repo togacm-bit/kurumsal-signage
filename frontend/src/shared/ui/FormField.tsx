@@ -1,3 +1,5 @@
+import type { InputHTMLAttributes } from 'react';
+
 interface FormFieldProps {
   id: string;
   label: string;
@@ -8,8 +10,10 @@ interface FormFieldProps {
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  maxLength?: number;
   min?: number;
   max?: number;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode'];
   placeholder?: string;
   disabled?: boolean;
   rows?: number;
@@ -28,8 +32,10 @@ export function FormField({
   autoComplete,
   required,
   minLength,
+  maxLength,
   min,
   max,
+  inputMode,
   placeholder,
   disabled,
   rows,
@@ -56,6 +62,7 @@ export function FormField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
+          maxLength={maxLength}
           rows={rows}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
@@ -71,8 +78,10 @@ export function FormField({
           onChange={(event) => onChange(event.target.value)}
           required={required}
           minLength={minLength}
+          maxLength={maxLength}
           min={min}
           max={max}
+          inputMode={inputMode}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
