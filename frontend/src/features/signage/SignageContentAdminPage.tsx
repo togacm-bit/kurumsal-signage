@@ -11,6 +11,13 @@ import {
   type SignageContentType
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import {
+  Button,
+  FormField,
+  Notice,
+  PageHeader,
+  StatusBadge
+} from '../../shared/ui';
 
 const contentTypeOptions: { value: SignageContentType; label: string }[] = [
   { value: 'Text', label: texts.signageContentTypeText },
@@ -195,43 +202,34 @@ export function SignageContentAdminPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '64rem', margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>{texts.signageContentTitle}</h1>
-      <p>{texts.signageContentSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader
+        title={texts.signageContentTitle}
+        description={texts.signageContentSubtitle}
+        actions={
+          <Button type="button" onClick={openCreate}>
+            {texts.signageContentNew}
+          </Button>
+        }
+      />
 
-      {loadError && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {loadError}
-        </p>
-      )}
-
-      {statusMessage && (
-        <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
-          {statusMessage}
-        </p>
-      )}
-
-      <p>
-        <button type="button" onClick={openCreate}>
-          {texts.signageContentNew}
-        </button>
-      </p>
+      {loadError && <Notice variant="error">{loadError}</Notice>}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
       {formOpen && (
-        <section aria-labelledby="content-form-heading" style={{ marginBottom: '2rem' }}>
-          <h2 id="content-form-heading">
+        <section className="ks-panel" aria-labelledby="content-form-heading">
+          <h2 id="content-form-heading" className="ks-board-section__title">
             {editingId ? texts.signageContentEdit : texts.signageContentNew}
           </h2>
-          {formError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {formError}
-            </p>
-          )}
-          <form onSubmit={handleSubmit} noValidate>
-            <p>
-              <label htmlFor="content-type">{texts.signageContentType}</label>{' '}
+          {formError && <Notice variant="error">{formError}</Notice>}
+          <form onSubmit={handleSubmit} noValidate className="ks-form-grid">
+            <div className="ks-field">
+              <label className="ks-field__label" htmlFor="content-type">
+                {texts.signageContentType}
+              </label>
               <select
                 id="content-type"
+                className="ks-field__control"
                 value={form.type}
                 disabled={editingId !== null}
                 onChange={(event) =>
@@ -248,79 +246,71 @@ export function SignageContentAdminPage() {
                   </option>
                 ))}
               </select>
-            </p>
+            </div>
 
-            <p>
-              <label htmlFor="content-title">{texts.signageContentTitleField}</label>{' '}
-              <input
-                id="content-title"
-                value={form.title}
-                required
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, title: event.target.value }))
-                }
-              />
-            </p>
+            <FormField
+              id="content-title"
+              label={texts.signageContentTitleField}
+              value={form.title}
+              required
+              onChange={(value) => setForm((current) => ({ ...current, title: value }))}
+            />
 
             {showsBody(form.type) && (
-              <p>
-                <label htmlFor="content-body">{texts.signageContentBody}</label>{' '}
-                <textarea
+              <div className="ks-field--full">
+                <FormField
                   id="content-body"
-                  rows={4}
+                  label={texts.signageContentBody}
                   value={form.body}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, body: event.target.value }))
-                  }
+                  multiline
+                  rows={4}
+                  onChange={(value) => setForm((current) => ({ ...current, body: value }))}
                 />
-              </p>
+              </div>
             )}
 
             {showsUrl(form.type) && (
-              <p>
-                <label htmlFor="content-url">{texts.signageContentUrl}</label>{' '}
-                <input
-                  id="content-url"
-                  type="url"
-                  value={form.url}
-                  placeholder="https://"
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, url: event.target.value }))
-                  }
-                />
-              </p>
+              <FormField
+                id="content-url"
+                label={texts.signageContentUrl}
+                value={form.url}
+                type="url"
+                placeholder="https://"
+                onChange={(value) => setForm((current) => ({ ...current, url: value }))}
+              />
             )}
 
             {showsFile(form.type) && (
-              <p>
-                <label htmlFor="content-file">{texts.signageContentFile}</label>{' '}
+              <div className="ks-field ks-field--full">
+                <label className="ks-field__label" htmlFor="content-file">
+                  {texts.signageContentFile}
+                </label>
                 <input
                   id="content-file"
+                  className="ks-field__control"
                   type="file"
                   accept={acceptByType[form.type]}
                   onChange={handleFileChange}
                 />
                 {editingId !== null && (
-                  <span> {texts.signageContentReplaceFileHint}</span>
+                  <p className="ks-field__hint">{texts.signageContentReplaceFileHint}</p>
                 )}
-              </p>
+              </div>
             )}
 
-            <p>
-              <label htmlFor="content-duration">{texts.signageContentDuration}</label>{' '}
-              <input
-                id="content-duration"
-                type="number"
-                min={3}
-                max={300}
-                value={form.durationSeconds}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, durationSeconds: event.target.value }))
-                }
-              />
-            </p>
+            <FormField
+              id="content-duration"
+              label={texts.signageContentDuration}
+              value={form.durationSeconds}
+              type="number"
+              min={3}
+              max={300}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, durationSeconds: value }))
+              }
+            />
 
-            <p>
+            <div className="ks-checkbox-field ks-field--full">
               <input
                 id="content-active"
                 type="checkbox"
@@ -328,26 +318,38 @@ export function SignageContentAdminPage() {
                 onChange={(event) =>
                   setForm((current) => ({ ...current, isActive: event.target.checked }))
                 }
-              />{' '}
-              <label htmlFor="content-active">{texts.signageContentActiveField}</label>
-            </p>
+              />
+              <label className="ks-field__label" htmlFor="content-active">
+                {texts.signageContentActiveField}
+              </label>
+            </div>
 
-            <button type="submit" disabled={saving}>
-              {saving ? texts.signageContentSaving : texts.signageContentSave}
-            </button>{' '}
-            <button type="button" onClick={closeForm} disabled={saving}>
-              {texts.signageContentCancel}
-            </button>
+            <div className="ks-form-actions ks-field--full">
+              <Button type="submit" disabled={saving}>
+                {saving ? texts.signageContentSaving : texts.signageContentSave}
+              </Button>
+              <Button type="button" variant="secondary" onClick={closeForm} disabled={saving}>
+                {texts.signageContentCancel}
+              </Button>
+            </div>
           </form>
         </section>
       )}
 
       {contents === null ? (
-        !loadError && <p role="status">{texts.loading}</p>
+        !loadError && (
+          <p role="status" className="ks-field__hint">
+            {texts.loading}
+          </p>
+        )
       ) : contents.length === 0 ? (
-        <p>{texts.signageContentEmpty}</p>
+        <div className="ks-empty-state">
+          <p>{texts.signageContentEmpty}</p>
+          <p className="ks-field__hint">{texts.signageContentEmptyHint}</p>
+        </div>
       ) : (
-        <table>
+        <table className="ks-schedule">
+          <caption>{texts.signageContentTableCaption}</caption>
           <thead>
             <tr>
               <th scope="col">{texts.signageContentColumnOrder}</th>
@@ -360,47 +362,59 @@ export function SignageContentAdminPage() {
           </thead>
           <tbody>
             {contents.map((content, index) => (
-              <tr key={content.id}>
-                <td>{content.sortOrder}</td>
-                <td>{content.title}</td>
-                <td>{typeLabel(content.type)}</td>
-                <td>{content.durationSeconds}</td>
-                <td>
-                  {content.isActive
-                    ? texts.signageContentStatusActive
-                    : texts.signageContentStatusPassive}
+              <tr key={content.id} data-active={content.isActive ? 'true' : 'false'}>
+                <td data-label={texts.signageContentColumnOrder} className="ks-schedule__order">
+                  {content.sortOrder}
                 </td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`${texts.signageContentEdit}: ${content.title}`}
-                    onClick={() => openEdit(content)}
-                  >
-                    {texts.signageContentEdit}
-                  </button>{' '}
-                  <button
-                    type="button"
-                    aria-label={`${texts.signageContentDelete}: ${content.title}`}
-                    onClick={() => void handleDelete(content)}
-                  >
-                    {texts.signageContentDelete}
-                  </button>{' '}
-                  <button
-                    type="button"
-                    aria-label={`${texts.signageContentMoveUp}: ${content.title}`}
-                    disabled={index === 0}
-                    onClick={() => void handleMove(index, -1)}
-                  >
-                    {texts.signageContentMoveUp}
-                  </button>{' '}
-                  <button
-                    type="button"
-                    aria-label={`${texts.signageContentMoveDown}: ${content.title}`}
-                    disabled={index === contents.length - 1}
-                    onClick={() => void handleMove(index, 1)}
-                  >
-                    {texts.signageContentMoveDown}
-                  </button>
+                <td data-label={texts.signageContentColumnTitle} className="ks-schedule__title">
+                  {content.title}
+                </td>
+                <td data-label={texts.signageContentColumnType}>{typeLabel(content.type)}</td>
+                <td data-label={texts.signageContentColumnDuration}>{content.durationSeconds}</td>
+                <td data-label={texts.signageContentColumnStatus}>
+                  <StatusBadge tone={content.isActive ? 'active' : 'passive'}>
+                    {content.isActive
+                      ? texts.signageContentStatusActive
+                      : texts.signageContentStatusPassive}
+                  </StatusBadge>
+                </td>
+                <td data-label={texts.signageContentColumnActions}>
+                  <div className="ks-schedule__actions">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={`${texts.signageContentEdit}: ${content.title}`}
+                      onClick={() => openEdit(content)}
+                    >
+                      {texts.signageContentEdit}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      aria-label={`${texts.signageContentDelete}: ${content.title}`}
+                      onClick={() => void handleDelete(content)}
+                    >
+                      {texts.signageContentDelete}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={`${texts.signageContentMoveUp}: ${content.title}`}
+                      disabled={index === 0}
+                      onClick={() => void handleMove(index, -1)}
+                    >
+                      {texts.signageContentMoveUp}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={`${texts.signageContentMoveDown}: ${content.title}`}
+                      disabled={index === contents.length - 1}
+                      onClick={() => void handleMove(index, 1)}
+                    >
+                      {texts.signageContentMoveDown}
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}

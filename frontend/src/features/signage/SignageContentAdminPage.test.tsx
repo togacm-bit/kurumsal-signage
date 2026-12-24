@@ -420,4 +420,64 @@ describe('SignageContentAdminPage', () => {
     expect(screen.getByLabelText('Dosya')).toBeVisible();
     expect(screen.getByLabelText('Dosya')).toHaveAttribute('accept', 'video/mp4,video/webm');
   });
+
+  it('renders the content board with schedule semantics and active status marker', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () =>
+          jsonResponse([
+            content({ id: 'c1', title: 'Aktif duyuru', isActive: true, sortOrder: 1 }),
+            content({
+              id: 'c2',
+              title: 'Pasif duyuru',
+              isActive: false,
+              sortOrder: 2
+            })
+          ])
+      })
+    );
+
+    render(<SignageContentAdminPage />);
+
+    expect(await screen.findByText('Aktif duyuru')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Signage içerikleri' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yeni içerik' })).toHaveClass('ks-button--primary');
+
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('ks-schedule');
+    expect(table).toHaveAccessibleName('Signage içerik yayın çizelgesi');
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Sıra',
+      'Başlık',
+      'Tür',
+      'Süre (sn)',
+      'Durum',
+      'İşlemler'
+    ]);
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveAttribute('data-active', 'true');
+    expect(rows[1]).toHaveAttribute('data-active', 'false');
+    const activeBadge = within(rows[0]).getByText('Aktif');
+    expect(activeBadge).toHaveAttribute('data-tone', 'active');
+    const passiveBadge = within(rows[1]).getByText('Pasif');
+    expect(passiveBadge).toHaveAttribute('data-tone', 'passive');
+    expect(within(rows[0]).getByRole('button', { name: 'Sil: Aktif duyuru' })).toHaveClass(
+      'ks-button--danger'
+    );
+  });
+
+  it('guides the user to create the first content in the styled empty state', async () => {
+    vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse([]) }));
+
+    render(<SignageContentAdminPage />);
+
+    const empty = await screen.findByText('Henüz içerik yok');
+    expect(empty.closest('.ks-empty-state')).not.toBeNull();
+    expect(
+      screen.getByText('İlk içeriği eklemek için "Yeni içerik" düğmesini kullanın.')
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Yeni içerik' })).toHaveLength(1);
+  });
 });

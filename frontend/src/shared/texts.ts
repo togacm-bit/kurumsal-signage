@@ -90,6 +90,8 @@ export const texts = {
     'Ekranda gösterilecek metin, görüntü, video, slayt, PDF ve web sayfası içeriklerini yönetin.',
   signageContentNew: 'Yeni içerik',
   signageContentEmpty: 'Henüz içerik yok',
+  signageContentEmptyHint: 'İlk içeriği eklemek için "Yeni içerik" düğmesini kullanın.',
+  signageContentTableCaption: 'Signage içerik yayın çizelgesi',
   signageContentType: 'İçerik türü',
   signageContentTypeText: 'Metin',
   signageContentTypeImage: 'Görüntü',

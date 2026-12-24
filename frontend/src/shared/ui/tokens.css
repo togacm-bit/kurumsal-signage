@@ -1,5 +1,6 @@
 :root {
   --ks-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --ks-font-display: 'Bahnschrift', 'DIN Alternate', 'Roboto Condensed', system-ui, sans-serif;
   --ks-font-size-xs: 0.8125rem;
   --ks-font-size-sm: 0.9375rem;
   --ks-font-size-md: 1rem;
@@ -26,6 +27,11 @@
   --ks-color-danger-background: #fdecec;
   --ks-color-info: #0b4f8a;
   --ks-color-info-background: #e6f1fb;
+  --ks-color-board: #ffffff;
+  --ks-color-board-muted: #eef4f3;
+  --ks-color-board-rule: #7b8f8a;
+  --ks-color-accent: #c48600;
+  --ks-color-accent-ink: #14202e;
 
   --ks-space-1: 4px;
   --ks-space-2: 8px;
@@ -410,4 +416,267 @@ textarea.ks-field__control {
 .ks-auth-page h1 {
   margin-top: 0;
   font-size: var(--ks-font-size-xl);
+}
+
+.ks-board-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 0 var(--ks-space-6);
+  color: var(--ks-color-text);
+}
+
+.ks-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ks-space-4);
+  padding-bottom: var(--ks-space-4);
+  margin-bottom: var(--ks-space-5);
+  border-bottom: 2px solid var(--ks-color-text);
+}
+
+.ks-page-header__title {
+  margin: 0;
+  font-family: var(--ks-font-display);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+.ks-page-header__description {
+  margin: var(--ks-space-2) 0 0;
+  max-width: 60ch;
+  color: var(--ks-color-text-muted);
+}
+
+.ks-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-2);
+}
+
+.ks-board-section__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ks-space-2);
+  margin: 0 0 var(--ks-space-3);
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-lg);
+}
+
+.ks-board-section__title::before {
+  content: '';
+  width: 4px;
+  height: 1.1em;
+  background: var(--ks-color-accent);
+  flex: 0 0 auto;
+}
+
+.ks-panel {
+  padding: var(--ks-space-4);
+  margin-bottom: var(--ks-space-5);
+  background: var(--ks-color-board);
+  border: 1px solid var(--ks-color-board-rule);
+  border-left: 4px solid var(--ks-color-accent);
+  border-radius: var(--ks-radius-md);
+  box-shadow: var(--ks-shadow-sm);
+}
+
+.ks-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 var(--ks-space-4);
+}
+
+.ks-field--full {
+  grid-column: 1 / -1;
+}
+
+.ks-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-2);
+  margin-top: var(--ks-space-3);
+}
+
+.ks-checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: var(--ks-space-2);
+  margin-bottom: var(--ks-space-4);
+}
+
+.ks-checkbox-field input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--ks-color-primary);
+}
+
+.ks-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ks-radius-sm);
+  font-size: var(--ks-font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ks-status-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ks-status-badge[data-tone='active'] {
+  background: var(--ks-color-accent);
+  color: var(--ks-color-accent-ink);
+  border-color: var(--ks-color-accent-ink);
+}
+
+.ks-status-badge[data-tone='passive'] {
+  background: var(--ks-color-board-muted);
+  color: var(--ks-color-text-muted);
+  border-color: var(--ks-color-board-rule);
+}
+
+.ks-empty-state {
+  padding: var(--ks-space-5);
+  background: var(--ks-color-board);
+  border: 1px dashed var(--ks-color-board-rule);
+  border-radius: var(--ks-radius-md);
+}
+
+.ks-empty-state p {
+  margin: 0 0 var(--ks-space-2);
+}
+
+.ks-empty-state p:last-child {
+  margin-bottom: 0;
+}
+
+.ks-schedule {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ks-font-size-sm);
+  background: var(--ks-color-board);
+  border: 1px solid var(--ks-color-board-rule);
+}
+
+.ks-schedule caption {
+  display: block;
+  width: 100%;
+  padding: 0 0 var(--ks-space-2);
+  text-align: left;
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-lg);
+}
+
+.ks-schedule th {
+  padding: var(--ks-space-2) var(--ks-space-3);
+  text-align: left;
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ks-color-text-muted);
+  background: var(--ks-color-board-muted);
+  border-bottom: 2px solid var(--ks-color-text);
+}
+
+.ks-schedule td {
+  padding: var(--ks-space-3);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--ks-color-board-rule);
+}
+
+.ks-schedule tr[data-active='true'] td:first-child {
+  box-shadow: inset 4px 0 0 var(--ks-color-accent);
+}
+
+.ks-schedule__order {
+  font-family: var(--ks-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ks-schedule__title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ks-schedule__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-1);
+}
+
+.ks-schedule__actions .ks-button {
+  min-height: 36px;
+  padding: var(--ks-space-1) var(--ks-space-2);
+  font-size: var(--ks-font-size-xs);
+}
+
+@media (max-width: 640px) {
+  .ks-schedule caption {
+    font-size: var(--ks-font-size-md);
+  }
+
+  .ks-schedule,
+  .ks-schedule tbody,
+  .ks-schedule tr,
+  .ks-schedule td {
+    display: block;
+    width: 100%;
+  }
+
+  .ks-schedule thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .ks-schedule tr {
+    padding: var(--ks-space-2) 0;
+    border-bottom: 2px solid var(--ks-color-board-rule);
+  }
+
+  .ks-schedule tr[data-active='true'] {
+    border-left: 4px solid var(--ks-color-accent);
+  }
+
+  .ks-schedule tr[data-active='true'] td:first-child {
+    box-shadow: none;
+  }
+
+  .ks-schedule td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ks-space-3);
+    padding: var(--ks-space-1) var(--ks-space-3);
+    border-bottom: 0;
+    text-align: right;
+  }
+
+  .ks-schedule td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    text-align: left;
+    font-family: var(--ks-font-display);
+    font-size: var(--ks-font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ks-color-text-muted);
+  }
+
+  .ks-schedule__actions {
+    justify-content: flex-end;
+  }
 }

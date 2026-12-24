@@ -67,5 +67,7 @@
 
 - Staff sayfaları (`Yönetici`/`İSG Sorumlusu`) ortak `AppShell` içinde render edilir; `/screen`, giriş/parola/hata sayfaları ve katılımcı sayfaları kabuk dışındadır (`AppShell` yalnız staff rolleri için kabuk üretir; diğer rollerde çocukları olduğu gibi döner). Yeni ortak UI bileşenleri `shared/ui` altında, tasarım tokenları `shared/ui/tokens.css` içinde tutulur; eski `shared/components` yalnız `PresentationContent` için kalır. Sayfa içi düzen/markup dönüşümü ayrı spec işidir (spec 0020).
 
+- Sayfa içi tasarım dili "saha yayın panosu" pilotu (spec 0021, `Signage içerikleri`): başlık bandı `PageHeader`, durum rozeti `StatusBadge`, çizelge `.ks-schedule`, pano `.ks-panel`; görüntüleme fontu `--ks-font-display` (Bahnschrift + yerel yedekler), güvenlik sarısı `--ks-color-accent` yalnız işaret/çizgi/rozet zemini olarak kullanılır, açık zeminde metin rengi olmaz (`--ks-color-accent-ink` kullanılır). Sonraki sayfa yenilemeleri bu dili tekrar kullanır.
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

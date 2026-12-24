@@ -4,6 +4,8 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { FormField } from './FormField';
 import { Notice } from './Notice';
+import { PageHeader } from './PageHeader';
+import { StatusBadge } from './StatusBadge';
 
 describe('shared/ui primitives', () => {
   it('Button renders variants, respects disabled and forwards clicks', () => {
@@ -100,5 +102,31 @@ describe('shared/ui primitives', () => {
     render(<Notice variant="success">Kaydedildi</Notice>);
     expect(screen.getByRole('status')).toHaveTextContent('Kaydedildi');
     expect(screen.getByRole('status')).toHaveClass('ks-notice--success');
+  });
+
+  it('PageHeader renders the page title, description and actions', () => {
+    render(
+      <PageHeader
+        title="Signage içerikleri"
+        description="Kısa açıklama"
+        actions={<button type="button">Yeni içerik</button>}
+      />
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Signage içerikleri' })).toBeInTheDocument();
+    expect(screen.getByText('Kısa açıklama')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yeni içerik' })).toBeInTheDocument();
+  });
+
+  it('StatusBadge carries meaning through text and tone, not color alone', () => {
+    const view = render(<StatusBadge tone="active">Aktif</StatusBadge>);
+    const active = screen.getByText('Aktif');
+    expect(active).toHaveClass('ks-status-badge');
+    expect(active).toHaveAttribute('data-tone', 'active');
+    expect(active).not.toHaveAttribute('role');
+
+    view.unmount();
+    render(<StatusBadge tone="passive">Pasif</StatusBadge>);
+    expect(screen.getByText('Pasif')).toHaveAttribute('data-tone', 'passive');
   });
 });
