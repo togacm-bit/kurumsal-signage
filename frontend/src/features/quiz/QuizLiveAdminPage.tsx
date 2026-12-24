@@ -11,6 +11,7 @@ import {
   type QuizLiveTrainerView,
   type QuizQuestion
 } from '../../shared/api/client';
+import { Button, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -258,18 +259,8 @@ export function QuizLiveAdminPage() {
 
   if (forbidden) {
     return (
-      <main
-        style={{
-          fontFamily: 'system-ui, sans-serif',
-          maxWidth: '60rem',
-          margin: '3rem auto',
-          padding: '0 1rem',
-          color: '#111827',
-          boxSizing: 'border-box'
-        }}
-      >
-        <h1>{texts.noPermissionTitle}</h1>
-        <p>{texts.noPermissionMessage}</p>
+      <main className="ks-board-page">
+        <PageHeader title={texts.noPermissionTitle} description={texts.noPermissionMessage} />
       </main>
     );
   }
@@ -277,43 +268,22 @@ export function QuizLiveAdminPage() {
   const hasActive = trainer?.activeSessionId != null;
 
   return (
-    <main
-      style={{
-        fontFamily: 'system-ui, sans-serif',
-        maxWidth: '60rem',
-        margin: '3rem auto',
-        padding: '0 1rem',
-        color: '#111827',
-        boxSizing: 'border-box',
-        overflowWrap: 'anywhere'
-      }}
-    >
-      <h1>{texts.quizLiveTitle}</h1>
-      <p>{texts.quizLiveAdminSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader title={texts.quizLiveTitle} description={texts.quizLiveAdminSubtitle} />
 
       {!loaded ? (
         <p role="status">{texts.loading}</p>
       ) : (
         <>
-          {loadError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {loadError}
-            </p>
-          )}
-          {statusMessage && (
-            <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
-              {statusMessage}
-            </p>
-          )}
-          {actionError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {actionError}
-            </p>
-          )}
+          {loadError && <Notice variant="error">{loadError}</Notice>}
+          {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
+          {actionError && <Notice variant="error">{actionError}</Notice>}
 
           {hasActive && question && activeQuestion && (
-            <section aria-labelledby="live-active-heading">
-              <h2 id="live-active-heading">{texts.quizLiveActiveHeading}</h2>
+            <section className="ks-panel" aria-labelledby="live-active-heading">
+              <h2 id="live-active-heading" className="ks-board-section__title">
+                {texts.quizLiveActiveHeading}
+              </h2>
               <p>
                 {formatSelectionCount(texts.quizLiveQuestionProgress, {
                   order: question.order,
@@ -321,19 +291,12 @@ export function QuizLiveAdminPage() {
                 })}{' '}
                 — {effectiveOpen ? texts.quizLiveQuestionStatusOpen : texts.quizLiveQuestionStatusClosed}
               </p>
-              <h3 style={{ overflowWrap: 'anywhere', fontSize: '1.25rem' }}>{question.text}</h3>
-              <p>
-                <strong>{texts.quizLiveRemainingLabel}:</strong> {remaining}{' '}
-                {texts.quizLiveDurationUnit}
-              </p>
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '1.5rem',
-                  margin: '0.75rem 0'
-                }}
-              >
+              <h3 className="ks-schedule__title">{question.text}</h3>
+              <div className="ks-meta-row">
+                <p>
+                  <strong>{texts.quizLiveRemainingLabel}:</strong> {remaining}{' '}
+                  {texts.quizLiveDurationUnit}
+                </p>
                 <p>
                   <strong>{texts.quizLiveParticipantsLabel}:</strong>{' '}
                   {activeQuestion.distribution.totalParticipants}
@@ -344,7 +307,7 @@ export function QuizLiveAdminPage() {
                 </p>
               </div>
               <h4>{texts.quizLiveDistributionHeading}</h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0' }}>
+              <ul className="ks-answer-list">
                 {question.options.map((option, index) => {
                   const letter = letterAt(index);
                   const count = activeQuestion.distribution.optionCounts[index] ?? 0;
@@ -352,17 +315,12 @@ export function QuizLiveAdminPage() {
                   return (
                     <li
                       key={letter}
-                      style={{
-                        marginBottom: '0.5rem',
-                        padding: '0.5rem',
-                        border: isCorrect ? '2px solid #166534' : '1px solid #d1d5db',
-                        borderRadius: '0.5rem',
-                        overflowWrap: 'anywhere'
-                      }}
+                      className="ks-answer-row"
+                      data-correct={isCorrect ? 'true' : undefined}
                     >
                       <strong>{letter})</strong> {option} — {count}
                       {isCorrect && (
-                        <strong style={{ color: '#166534' }}> ({texts.quizLiveCorrectAnswerLabel})</strong>
+                        <strong> ({texts.quizLiveCorrectAnswerLabel})</strong>
                       )}
                     </li>
                   );
@@ -373,46 +331,50 @@ export function QuizLiveAdminPage() {
                   <strong>{texts.quizLiveCorrectAnswerLabel}:</strong> {question.correctAnswer}
                 </p>
               )}
-              <p style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div className="ks-form-actions">
                 {question.isOpen && (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
                     onClick={() => void handleCloseQuestion()}
                     disabled={busyAction !== null}
                   >
                     {busyAction === 'close'
                       ? texts.quizLiveClosingQuestion
                       : texts.quizLiveCloseQuestionButton}
-                  </button>
+                  </Button>
                 )}
                 {!question.isOpen && question.order < question.totalQuestions && (
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
                     onClick={() => void handleNextQuestion()}
                     disabled={busyAction !== null}
                   >
                     {busyAction === 'next'
                       ? texts.quizLiveOpeningNext
                       : texts.quizLiveNextQuestionButton}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="danger"
                   onClick={() => void handleEndQuiz()}
                   disabled={busyAction !== null}
                 >
                   {busyAction === 'end' ? texts.quizLiveEndingQuiz : texts.quizLiveEndQuizButton}
-                </button>
-              </p>
+                </Button>
+              </div>
             </section>
           )}
 
           {!hasActive && (
             <>
               {!setupOpen && (
-                <p>
-                  <button
+                <div className="ks-form-actions">
+                  <Button
                     type="button"
+                    variant="primary"
                     onClick={() => {
                       setSetupOpen(true);
                       setSelection([]);
@@ -420,101 +382,106 @@ export function QuizLiveAdminPage() {
                     }}
                   >
                     {texts.quizLiveNewQuiz}
-                  </button>
-                </p>
+                  </Button>
+                </div>
               )}
 
               {setupOpen ? (
-                <section aria-labelledby="live-setup-heading">
-                  <h2 id="live-setup-heading">{texts.quizLiveNewQuiz}</h2>
-                  {selectionError && (
-                    <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                      {selectionError}
-                    </p>
-                  )}
+                <section className="ks-panel" aria-labelledby="live-setup-heading">
+                  <h2 id="live-setup-heading" className="ks-board-section__title">
+                    {texts.quizLiveNewQuiz}
+                  </h2>
+                  {selectionError && <Notice variant="error">{selectionError}</Notice>}
                   <form onSubmit={handleStart} noValidate>
                     <p>{texts.quizLiveSelectionHint}</p>
                     {questions && questions.length === 0 ? (
-                      <p>{texts.quizLiveNoQuestionsInBank}</p>
+                      <div className="ks-empty-state">
+                        <p>{texts.quizLiveNoQuestionsInBank}</p>
+                      </div>
                     ) : (
-                      <fieldset
-                        style={{
-                          border: '1px solid #d1d5db',
-                          borderRadius: '0.5rem',
-                          padding: '0.75rem',
-                          minWidth: 0
-                        }}
-                      >
-                        <legend>{texts.quizLiveSelectionLegend}</legend>
-                        {questions?.map((item) => (
-                          <label
-                            key={item.id}
-                            style={{
-                              display: 'flex',
-                              gap: '0.5rem',
-                              alignItems: 'flex-start',
-                              padding: '0.35rem 0'
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selection.includes(item.id)}
-                              onChange={() => toggleQuestion(item.id)}
-                            />
-                            <span style={{ overflowWrap: 'anywhere' }}>
-                              {item.text}{' '}
-                              <small>
-                                ({item.options.length} {texts.quizLiveQuestionMetaSuffix},{' '}
-                                {item.durationSeconds} {texts.quizLiveDurationUnit})
-                              </small>
-                            </span>
-                          </label>
-                        ))}
+                      <fieldset className="ks-fieldset">
+                        <legend className="ks-board-section__title">
+                          {texts.quizLiveSelectionLegend}
+                        </legend>
+                        <div className="ks-checkbox-list">
+                          {questions?.map((item) => (
+                            <label key={item.id} className="ks-checkbox-row">
+                              <input
+                                type="checkbox"
+                                checked={selection.includes(item.id)}
+                                onChange={() => toggleQuestion(item.id)}
+                              />
+                              <span>
+                                {item.text}{' '}
+                                <small>
+                                  ({item.options.length} {texts.quizLiveQuestionMetaSuffix},{' '}
+                                  {item.durationSeconds} {texts.quizLiveDurationUnit})
+                                </small>
+                              </span>
+                            </label>
+                          ))}
+                        </div>
                       </fieldset>
                     )}
                     <p>
                       {texts.quizLiveSelectedCount}: <strong>{selection.length}</strong>
                     </p>
-                    <p style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <button type="submit" disabled={starting}>
+                    <div className="ks-form-actions">
+                      <Button type="submit" variant="primary" disabled={starting}>
                         {starting ? texts.quizLiveStarting : texts.quizLiveStartButton}
-                      </button>
-                      <button type="button" onClick={closeSetup} disabled={starting}>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={closeSetup}
+                        disabled={starting}
+                      >
                         {texts.quizCancel}
-                      </button>
-                    </p>
+                      </Button>
+                    </div>
                   </form>
                 </section>
               ) : trainer?.lastEnded ? (
-                <section aria-labelledby="live-summary-heading">
-                  <h2 id="live-summary-heading">{texts.quizLiveSummaryHeading}</h2>
+                <section className="ks-panel" aria-labelledby="live-summary-heading">
+                  <h2 id="live-summary-heading" className="ks-board-section__title">
+                    {texts.quizLiveSummaryHeading}
+                  </h2>
                   <p>
                     <strong>{texts.quizLiveSummaryQuestionCount}:</strong>{' '}
                     {trainer.lastEnded.totalQuestions}
                   </p>
                   {trainer.lastEnded.participants.length === 0 ? (
-                    <p>{texts.quizLiveNoParticipants}</p>
-                  ) : (
-                    <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                      <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                        <thead>
-                          <tr>
-                            <th style={{ textAlign: 'left' }}>{texts.quizLiveColumnParticipant}</th>
-                            <th style={{ textAlign: 'left' }}>{texts.quizLiveColumnCorrect}</th>
-                            <th style={{ textAlign: 'left' }}>{texts.quizLiveColumnTotal}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {trainer.lastEnded.participants.map((participant) => (
-                            <tr key={participant.userId}>
-                              <td style={{ overflowWrap: 'anywhere' }}>{participant.displayName}</td>
-                              <td>{participant.correctCount}</td>
-                              <td>{participant.totalQuestions}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                    <div className="ks-empty-state">
+                      <p>{texts.quizLiveNoParticipants}</p>
                     </div>
+                  ) : (
+                    <table className="ks-schedule">
+                      <caption>{texts.quizLiveSummaryTableCaption}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">{texts.quizLiveColumnParticipant}</th>
+                          <th scope="col">{texts.quizLiveColumnCorrect}</th>
+                          <th scope="col">{texts.quizLiveColumnTotal}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trainer.lastEnded.participants.map((participant) => (
+                          <tr key={participant.userId}>
+                            <td data-label={texts.quizLiveColumnParticipant}>
+                              <span className="ks-alert-card__message">
+                                {participant.displayName}
+                              </span>
+                            </td>
+                            <td data-label={texts.quizLiveColumnCorrect}>
+                              {participant.correctCount}
+                            </td>
+                            <td data-label={texts.quizLiveColumnTotal}>
+                              {participant.totalQuestions}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   )}
                 </section>
               ) : (
