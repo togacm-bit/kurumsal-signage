@@ -636,6 +636,11 @@ textarea.ks-field__control {
   accent-color: var(--ks-color-primary);
 }
 
+.ks-checkbox-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ks-empty-state {
   padding: var(--ks-space-5);
   background: var(--ks-color-board);
@@ -682,6 +687,7 @@ textarea.ks-field__control {
   padding: var(--ks-space-3);
   vertical-align: middle;
   border-bottom: 1px solid var(--ks-color-board-rule);
+  overflow-wrap: anywhere;
 }
 
 .ks-schedule tr[data-active='true'] td:first-child {
@@ -729,6 +735,10 @@ textarea.ks-field__control {
   justify-content: flex-start;
   text-align: left;
   min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.ks-choice-list > li {
   overflow-wrap: anywhere;
 }
 

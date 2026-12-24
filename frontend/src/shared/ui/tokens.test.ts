@@ -119,6 +119,8 @@ describe('design tokens', () => {
       '.ks-meta-row',
       '.ks-import-errors',
       '.ks-presentation-frame',
+      '.ks-checkbox-row span',
+      '.ks-choice-list > li',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {
