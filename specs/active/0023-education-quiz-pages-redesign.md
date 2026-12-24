@@ -1,6 +1,6 @@
 # Spec 0023 — education-quiz-pages-redesign
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0023-plan.md`
 - Self-critique: done
