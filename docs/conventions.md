@@ -69,5 +69,7 @@
 
 - Sayfa içi tasarım dili "saha yayın panosu" pilotu (spec 0021, `Signage içerikleri`): başlık bandı `PageHeader`, durum rozeti `StatusBadge`, çizelge `.ks-schedule`, pano `.ks-panel`; görüntüleme fontu `--ks-font-display` (Bahnschrift + yerel yedekler), güvenlik sarısı `--ks-color-accent` yalnız işaret/çizgi/rozet zemini olarak kullanılır, açık zeminde metin rengi olmaz (`--ks-color-accent-ink` kullanılır). Sonraki sayfa yenilemeleri bu dili tekrar kullanır.
 
+- Operasyon sayfaları da (Anlık uyarı, Hava durumu ayarları, Kazasız gün sayacı — spec 0022) aynı pano dilini kullanır: `PageHeader` + `.ks-board-page`, uyarı seviyesi `StatusBadge` tonlarıyla (info→info, warning→warning, critical→danger; metin + ton), aktif uyarı kartı `.ks-alert-card[data-level]`, onay kutuları `fieldset`/`legend` + `.ks-checkbox-list`, kaza listesi `.ks-schedule` (caption + `data-label`). Sayfa düzeyi form hataları tek `role="alert"` `Notice` öğesidir; FormField `error` prop'u ile ikinci alert basılmaz.
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
