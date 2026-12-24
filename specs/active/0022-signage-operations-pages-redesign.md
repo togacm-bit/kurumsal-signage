@@ -1,6 +1,6 @@
 # Spec 0022 — signage-operations-pages-redesign
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0022-plan.md`
 - Self-critique: done
