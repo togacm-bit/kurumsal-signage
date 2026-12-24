@@ -88,13 +88,16 @@ describe('QuizQuestionBankPage', () => {
   it('renders loading, empty list, question list and error states', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
     const loadingView = render(<QuizQuestionBankPage />);
-    expect(screen.getByRole('heading', { name: 'Soru Bankası' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Soru Bankası' })).toHaveClass(
+      'ks-page-header__title'
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     loadingView.unmount();
 
     vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse([]) }));
     const emptyView = render(<QuizQuestionBankPage />);
     expect(await screen.findByText('Henüz soru yok')).toBeInTheDocument();
+    expect(screen.getByText('Henüz soru yok').closest('.ks-empty-state')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Yeni soru' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     emptyView.unmount();
@@ -113,15 +116,28 @@ describe('QuizQuestionBankPage', () => {
     const listView = render(<QuizQuestionBankPage />);
     expect(await screen.findByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((header) => header.textContent)
-    ).toEqual(['Soru', 'Seçenek sayısı', 'Doğru cevap', 'Süre (sn)', 'İşlemler']);
+    expect(table).toHaveClass('ks-schedule');
+    expect(within(table).getByText('Soru bankası çizelgesi')).toBeInTheDocument();
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.map((header) => header.textContent)).toEqual([
+      'Soru',
+      'Seçenek sayısı',
+      'Doğru cevap',
+      'Süre (sn)',
+      'İşlemler'
+    ]);
+    for (const header of headers) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
     const cells = within(rowFor('Yangın söndürücü hangi renktir?'))
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
     expect(cells.slice(0, 4)).toEqual(['Yangın söndürücü hangi renktir?', '3', 'A', '20']);
+    expect(
+      within(rowFor('Yangın söndürücü hangi renktir?'))
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Soru', 'Seçenek sayısı', 'Doğru cevap', 'Süre (sn)', 'İşlemler']);
     expect(within(rowFor('KKD ne demektir?')).getByText('2')).toBeInTheDocument();
     expect(within(rowFor('KKD ne demektir?')).getByText('30')).toBeInTheDocument();
     listView.unmount();
@@ -284,6 +300,7 @@ describe('QuizQuestionBankPage', () => {
 
     fireEvent.click(within(updatedRow).getByRole('button', { name: 'Sil' }));
     expect(screen.getByText('Bu soruyu silmek istediğinize emin misiniz?')).toBeInTheDocument();
+    expect(updatedRow.querySelector('.ks-schedule__actions .ks-button--danger')).not.toBeNull();
     fireEvent.click(within(updatedRow).getByRole('button', { name: 'Vazgeç' }));
     expect(
       screen.queryByText('Bu soruyu silmek istediğinize emin misiniz?')
@@ -499,8 +516,10 @@ describe('QuizQuestionBankPage', () => {
     await screen.findByText('Henüz soru yok');
     fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
 
+    expect(screen.getByRole('heading', { name: 'Yeni soru' }).closest('.ks-panel')).not.toBeNull();
     expect(screen.getByLabelText('Soru metni')).toHaveValue('');
     const optionsGroup = screen.getByRole('group', { name: 'Seçenekler' });
+    expect(optionsGroup).toHaveClass('ks-fieldset');
     expect(within(optionsGroup).getByLabelText('Seçenek A')).toHaveValue('');
     expect(within(optionsGroup).getByLabelText('Seçenek D')).toHaveValue('');
     expect(screen.queryByLabelText('Seçenek E')).not.toBeInTheDocument();
@@ -513,6 +532,8 @@ describe('QuizQuestionBankPage', () => {
     expect(addOption).toBeDisabled();
 
     const answerGroup = screen.getByRole('group', { name: 'Doğru cevap' });
+    expect(answerGroup.querySelector('.ks-checkbox-list')).not.toBeNull();
+    expect(answerGroup.querySelector('label')).toHaveClass('ks-checkbox-row');
     expect(within(answerGroup).getAllByRole('radio')).toHaveLength(6);
     expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeDisabled();
 
@@ -589,6 +610,7 @@ describe('QuizQuestionBankPage', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveClass('ks-notice', 'ks-notice--error', 'ks-import-errors');
     const rowItem = within(alert).getByText(new RegExp(`^Satır 7: ${longErrorMessage}$`));
     expect(rowItem).toHaveStyle({ overflowWrap: 'anywhere' });
     expect(alert).toHaveStyle({ overflowWrap: 'anywhere' });
@@ -601,5 +623,64 @@ describe('QuizQuestionBankPage', () => {
     expect(status).toHaveTextContent('Excel içe aktarıldı: 1 soru eklendi.');
     expect(await screen.findByText('İçe aktarılan uzun soru')).toBeInTheDocument();
     expect(texts.quizImportRowErrorsHeading).toBe('Hatalı satırlar');
+  });
+
+  it('disables save and cancel while saving a question', async () => {
+    let resolveSave: ((response: Response) => void) | null = null;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse([]),
+        create: () =>
+          new Promise<Response>((resolve) => {
+            resolveSave = resolve;
+          })
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+    fireEvent.change(screen.getByLabelText('Soru metni'), {
+      target: { value: 'Kaydedilecek soru' }
+    });
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    const savingButton = await screen.findByRole('button', { name: 'Kaydediliyor...' });
+    expect(savingButton).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Vazgeç' })).toBeDisabled();
+
+    resolveSave!(jsonResponse(question({ text: 'Kaydedilecek soru' })));
+    expect(await screen.findByRole('status')).toHaveTextContent('Soru kaydedildi.');
+  });
+
+  it('disables template download while busy and shows template error', async () => {
+    let resolveTemplate: ((response: Response) => void) | null = null;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse([]),
+        template: () =>
+          new Promise<Response>((resolve) => {
+            resolveTemplate = resolve;
+          })
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Excel şablonu indir' }));
+
+    const busyButton = await screen.findByRole('button', { name: 'Şablon indiriliyor...' });
+    expect(busyButton).toBeDisabled();
+    resolveTemplate!(jsonResponse({ title: 'Şablon sunucuda üretilemedi.' }, 500));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Şablon sunucuda üretilemedi.'
+    );
+    expect(screen.getByRole('button', { name: 'Excel şablonu indir' })).toBeEnabled();
   });
 });
