@@ -1,6 +1,6 @@
 # Spec 0022 — signage-operations-pages-redesign
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0022-plan.md`
 - Self-critique: done
@@ -38,22 +38,22 @@ Spec 0020 kabuğu ve temel tasarım sistemini, spec 0021 `Signage içerikleri` s
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Üç sayfa da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; satır içi renk/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur ve CSP/paket dosyaları değişmez.
-- [ ] AC-2 — Anlık uyarı sayfası yükleme / aktif yok / aktif (Bilgi, Öncelikli, Kritik — seviye metni + ton/kenar; başlık, satır sonlu mesaj, kalan süre sayacı, İptal) / yükleme hatası durumlarını doğru rollerle (`status`/`alert`) gösterir; geri sayım sonunda tazeleme ve iptal davranışı korunur.
-- [ ] AC-3 — Uyarı gönderme formu etiketli alanlarla (seviye, başlık, mesaj, süre) gelir; tamsayı süre doğrulaması, gönderiliyor/devre dışı, başarıda alan temizleme+duyuru ve hatada değer koruma davranışları mevcut `id`/etiket/mesajlarla korunur.
-- [ ] AC-4 — Hava durumu ayarları sayfası beş onay kutusunu `fieldset`/`legend` içinde, mevcut `id` ve etiketlerle, sabit sırayla gösterir; yükleniyor/hata+Tekrar dene/yetkisiz/hazır durumları, kaydetme (devre dışı buton, başarı durumu, hatada seçim korunur) davranışları korunur.
-- [ ] AC-5 — Kazasız gün sayacı sayfası ayarlar ve kaza kayıtları panolarını sunar; kaza ekleme/sıfırlama/liste tazeleme, ayar kaydetme, hata koruma ve boş/yükleniyor durumları korunur; kaza çizelgesi `caption` + `scope="col"` başlıklarıyla gösterilir.
-- [ ] AC-6 — Yeni/genişletilen ortak pano bileşen ve sınıfları `shared/ui` düzeyinde tanımlanır, davranışsal testlerle kanıtlanır; tüm yeni renk çiftleri AA kontrastından geçer ve token testlerine eklenir.
-- [ ] AC-7 — Üç sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (formlar, uyarı kartı, onay kutuları ve `data-label`'lı kaza çizelgesi satırları kullanılabilir); 1920 px'te düzgün kalır.
-- [ ] AC-8 — Başlık hiyerarşisi, `aria-labelledby` id'leri, form etiketleri, `fieldset`/`legend`, `alert`/`status` rolleri (tekillikleri korunarak), çizelge başlıkları, erişilebilir düğme adları, klavye sırası ve görünür odak korunur/güçlenir.
-- [ ] AC-9 — Üç sayfanın mevcut işlevsel davranışları, API çağrıları, doğrulama/mesajları ve rota/yetki davranışları değişmez; mevcut testler assert zayıflatmadan geçer, yeni token/bileşen/semantik testleri eklenir ve `scripts/check` tam profil yeşildir.
+- [x] AC-1 — Üç sayfa da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; satır içi renk/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur ve CSP/paket dosyaları değişmez.
+- [x] AC-2 — Anlık uyarı sayfası yükleme / aktif yok / aktif (Bilgi, Öncelikli, Kritik — seviye metni + ton/kenar; başlık, satır sonlu mesaj, kalan süre sayacı, İptal) / yükleme hatası durumlarını doğru rollerle (`status`/`alert`) gösterir; geri sayım sonunda tazeleme ve iptal davranışı korunur.
+- [x] AC-3 — Uyarı gönderme formu etiketli alanlarla (seviye, başlık, mesaj, süre) gelir; tamsayı süre doğrulaması, gönderiliyor/devre dışı, başarıda alan temizleme+duyuru ve hatada değer koruma davranışları mevcut `id`/etiket/mesajlarla korunur.
+- [x] AC-4 — Hava durumu ayarları sayfası beş onay kutusunu `fieldset`/`legend` içinde, mevcut `id` ve etiketlerle, sabit sırayla gösterir; yükleniyor/hata+Tekrar dene/yetkisiz/hazır durumları, kaydetme (devre dışı buton, başarı durumu, hatada seçim korunur) davranışları korunur.
+- [x] AC-5 — Kazasız gün sayacı sayfası ayarlar ve kaza kayıtları panolarını sunar; kaza ekleme/sıfırlama/liste tazeleme, ayar kaydetme, hata koruma ve boş/yükleniyor durumları korunur; kaza çizelgesi `caption` + `scope="col"` başlıklarıyla gösterilir.
+- [x] AC-6 — Yeni/genişletilen ortak pano bileşen ve sınıfları `shared/ui` düzeyinde tanımlanır, davranışsal testlerle kanıtlanır; tüm yeni renk çiftleri AA kontrastından geçer ve token testlerine eklenir.
+- [x] AC-7 — Üç sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (formlar, uyarı kartı, onay kutuları ve `data-label`'lı kaza çizelgesi satırları kullanılabilir); 1920 px'te düzgün kalır.
+- [x] AC-8 — Başlık hiyerarşisi, `aria-labelledby` id'leri, form etiketleri, `fieldset`/`legend`, `alert`/`status` rolleri (tekillikleri korunarak), çizelge başlıkları, erişilebilir düğme adları, klavye sırası ve görünür odak korunur/güçlenir.
+- [x] AC-9 — Üç sayfanın mevcut işlevsel davranışları, API çağrıları, doğrulama/mesajları ve rota/yetki davranışları değişmez; mevcut testler assert zayıflatmadan geçer, yeni token/bileşen/semantik testleri eklenir ve `scripts/check` tam profil yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
