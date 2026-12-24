@@ -660,8 +660,6 @@ textarea.ks-field__control {
 }
 
 .ks-schedule caption {
-  display: block;
-  width: 100%;
   padding: 0 0 var(--ks-space-2);
   text-align: left;
   font-family: var(--ks-font-display);
@@ -714,6 +712,7 @@ textarea.ks-field__control {
 
 @media (max-width: 640px) {
   .ks-schedule caption {
+    width: 100%;
     font-size: var(--ks-font-size-md);
   }
 
