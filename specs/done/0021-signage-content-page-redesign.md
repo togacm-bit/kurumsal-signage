@@ -1,6 +1,6 @@
 # Spec 0021 — signage-content-page-redesign
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done
@@ -37,22 +37,22 @@ Spec 0020 ile personel için ortak kabuk ve temel tasarım sistemi geldi; sayfal
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sayfa "saha yayın panosu" kimliğiyle düzenlenir: başlık bandı (h1 + açıklama + birincil "Yeni içerik"), ince çizgili yayın çizelgesi, güvenlik sarısı yalnız aktif/vurgu işareti (açık zeminde metin olarak değil) ve görüntüleme fontu (Bahnschrift + yedekler) uygulanır; harici font/görsel/CDN kullanılmaz, CSP değişmez.
-- [ ] AC-2 — İçerik listesi tüm sütunlarıyla (sıra, başlık, tür, süre, durum, eylemler) tablo semantiği ve sütun başlıkları korunarak gösterilir; aktif/pasif ayrımı "Aktif"/"Pasif" metnine ek olarak biçimsel işaretle (renkten bağımsız) yapılır; 1440 px'te taranabilir, 390 px'te yatay taşmasız dikey satır bloklarına dönüşür.
-- [ ] AC-3 — Satır eylemleri (Düzenle, Sil, Yukarı taşı, Aşağı taşı) erişilebilir adlarıyla, sınırda devre dışı, görünür odak ve tehlike/ikincil hiyerarşisiyle çalışır; tek tık davranışları ve API çağrıları değişmez.
-- [ ] AC-4 — Ekleme/düzenleme paneli tüm alanları (`id` ve etiketleri korunarak) `FormField`/`Button` deseniyle sunar; tür değişimine göre alan görünürlüğü, dosya sıfırlama, düzenlemede tür kilidi ve dosya ipucu, kaydetme sırasında devre dışı buton davranışları birebir korunur.
-- [ ] AC-5 — Yükleme, boş liste, yükleme hatası, form doğrulama/sunucu hatası, kaydediliyor ve başarı durumları mevcut Türkçe metin ve `status`/`alert` rolleriyle gösterilir; boş durum "Yeni içerik"e yönlendirir; hata form değerlerini korur.
-- [ ] AC-6 — Token seti genişletilir (görüntüleme fontu, pano yüzeyi, güvenlik sarısı aksanı, ayırıcı tonları) ve tüm metin/yüzey ile etkileşim/odak çiftleri WCAG AA'yı korur; token dosyasında `url(`/`@import`/harici kayıt yoktur ve genişletilmiş setin kontrast testleri geçer.
-- [ ] AC-7 — Yeni ortak UI parçaları (ör. sayfa başlığı bandı, durum rozeti, içerik çizelgesi satır/bölüm stilleri) `shared/ui` düzeyinde tanımlanır ve davranışsal/erişilebilirlik testleriyle kanıtlanır; sayfa yalnız bu token/bileşenleri kullanır (satır içi renk/stil tekrarları temizlenir).
-- [ ] AC-8 — Klavye sırası ve erişilebilirlik korunur/güçlenir: h1 → panel/çizelge başlıkları, `scope="col"` tablo başlıkları, `aria-label`'lı eylem düğmeleri, görünür odak, `alert`/`status` duyuruları; 390 px'te tüm öğeler taşmadan ve odak sırası bozulmadan kullanılabilir.
-- [ ] AC-9 — Mevcut işlevsel davranışlar (listeleme, oluşturma, multipart yükleme, düzenleme, silme, sıralama, tüm içerik türleri, doğrulama ve mesajlar) ve rota/guard/API sözleşmeleri değişmez; mevcut `SignageContentAdminPage.test.tsx` testleri (gerekli yapısal seçici uyarlamaları dışında) assert zayıflatmadan geçer, tüm süit ve `scripts/check` yeşildir.
+- [x] AC-1 — Sayfa "saha yayın panosu" kimliğiyle düzenlenir: başlık bandı (h1 + açıklama + birincil "Yeni içerik"), ince çizgili yayın çizelgesi, güvenlik sarısı yalnız aktif/vurgu işareti (açık zeminde metin olarak değil) ve görüntüleme fontu (Bahnschrift + yedekler) uygulanır; harici font/görsel/CDN kullanılmaz, CSP değişmez.
+- [x] AC-2 — İçerik listesi tüm sütunlarıyla (sıra, başlık, tür, süre, durum, eylemler) tablo semantiği ve sütun başlıkları korunarak gösterilir; aktif/pasif ayrımı "Aktif"/"Pasif" metnine ek olarak biçimsel işaretle (renkten bağımsız) yapılır; 1440 px'te taranabilir, 390 px'te yatay taşmasız dikey satır bloklarına dönüşür.
+- [x] AC-3 — Satır eylemleri (Düzenle, Sil, Yukarı taşı, Aşağı taşı) erişilebilir adlarıyla, sınırda devre dışı, görünür odak ve tehlike/ikincil hiyerarşisiyle çalışır; tek tık davranışları ve API çağrıları değişmez.
+- [x] AC-4 — Ekleme/düzenleme paneli tüm alanları (`id` ve etiketleri korunarak) `FormField`/`Button` deseniyle sunar; tür değişimine göre alan görünürlüğü, dosya sıfırlama, düzenlemede tür kilidi ve dosya ipucu, kaydetme sırasında devre dışı buton davranışları birebir korunur.
+- [x] AC-5 — Yükleme, boş liste, yükleme hatası, form doğrulama/sunucu hatası, kaydediliyor ve başarı durumları mevcut Türkçe metin ve `status`/`alert` rolleriyle gösterilir; boş durum "Yeni içerik"e yönlendirir; hata form değerlerini korur.
+- [x] AC-6 — Token seti genişletilir (görüntüleme fontu, pano yüzeyi, güvenlik sarısı aksanı, ayırıcı tonları) ve tüm metin/yüzey ile etkileşim/odak çiftleri WCAG AA'yı korur; token dosyasında `url(`/`@import`/harici kayıt yoktur ve genişletilmiş setin kontrast testleri geçer.
+- [x] AC-7 — Yeni ortak UI parçaları (ör. sayfa başlığı bandı, durum rozeti, içerik çizelgesi satır/bölüm stilleri) `shared/ui` düzeyinde tanımlanır ve davranışsal/erişilebilirlik testleriyle kanıtlanır; sayfa yalnız bu token/bileşenleri kullanır (satır içi renk/stil tekrarları temizlenir).
+- [x] AC-8 — Klavye sırası ve erişilebilirlik korunur/güçlenir: h1 → panel/çizelge başlıkları, `scope="col"` tablo başlıkları, `aria-label`'lı eylem düğmeleri, görünür odak, `alert`/`status` duyuruları; 390 px'te tüm öğeler taşmadan ve odak sırası bozulmadan kullanılabilir.
+- [x] AC-9 — Mevcut işlevsel davranışlar (listeleme, oluşturma, multipart yükleme, düzenleme, silme, sıralama, tüm içerik türleri, doğrulama ve mesajlar) ve rota/guard/API sözleşmeleri değişmez; mevcut `SignageContentAdminPage.test.tsx` testleri (gerekli yapısal seçici uyarlamaları dışında) assert zayıflatmadan geçer, tüm süit ve `scripts/check` yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
