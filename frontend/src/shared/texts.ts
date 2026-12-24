@@ -84,6 +84,7 @@ export const texts = {
   infoText: 'Ekran bilgi metni',
   saveSettings: 'Ayarları kaydet',
   noAccidents: 'Henüz kaza kaydı yok.',
+  accidentsTableCaption: 'Kaza kayıtları çizelgesi',
   signageContentLink: 'Signage içerikleri',
   signageContentTitle: 'Signage içerikleri',
   signageContentSubtitle:

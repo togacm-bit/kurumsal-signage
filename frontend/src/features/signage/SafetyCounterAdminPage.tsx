@@ -8,6 +8,7 @@ import {
   type AccidentSummary
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
@@ -75,71 +76,72 @@ export function SafetyCounterAdminPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '64rem', margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>{texts.safetyCounterTitle}</h1>
-      <p>{texts.safetyCounterSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader title={texts.safetyCounterTitle} description={texts.safetyCounterSubtitle} />
 
-      {error && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {error}
-        </p>
-      )}
+      {error && <Notice variant="error">{error}</Notice>}
 
-      <section aria-labelledby="settings-heading">
-        <h2 id="settings-heading">{texts.saveSettings}</h2>
-        <form onSubmit={handleSaveSettings} noValidate>
-          <p>
-            <label htmlFor="counter-start-date">{texts.counterStartDate}</label>{' '}
-            <input
-              id="counter-start-date"
-              type="date"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-            />
-          </p>
-          <p>
-            <label htmlFor="info-text">{texts.infoText}</label>{' '}
-            <textarea
+      <section className="ks-panel" aria-labelledby="settings-heading">
+        <h2 id="settings-heading" className="ks-board-section__title">
+          {texts.saveSettings}
+        </h2>
+        <form onSubmit={handleSaveSettings} noValidate className="ks-form-grid">
+          <FormField
+            id="counter-start-date"
+            label={texts.counterStartDate}
+            value={startDate}
+            type="date"
+            onChange={setStartDate}
+          />
+          <div className="ks-field--full">
+            <FormField
               id="info-text"
-              rows={4}
+              label={texts.infoText}
               value={infoText}
-              onChange={(event) => setInfoText(event.target.value)}
+              multiline
+              rows={4}
+              onChange={setInfoText}
             />
-          </p>
-          <button type="submit">{texts.saveSettings}</button>
+          </div>
+          <div className="ks-form-actions ks-field--full">
+            <Button type="submit">{texts.saveSettings}</Button>
+          </div>
         </form>
       </section>
 
-      <section aria-labelledby="accidents-heading" style={{ marginTop: '2rem' }}>
-        <h2 id="accidents-heading">{texts.accidentsTitle}</h2>
-        <form onSubmit={handleAddAccident} noValidate>
-          <p>
-            <label htmlFor="accident-date">{texts.accidentDate}</label>{' '}
-            <input
-              id="accident-date"
-              type="date"
-              value={accidentDate}
-              onChange={(event) => setAccidentDate(event.target.value)}
-              required
-            />
-          </p>
-          <p>
-            <label htmlFor="accident-description">{texts.accidentDescription}</label>{' '}
-            <input
-              id="accident-description"
-              value={accidentDescription}
-              onChange={(event) => setAccidentDescription(event.target.value)}
-            />
-          </p>
-          <button type="submit">{texts.addAccident}</button>
+      <section className="ks-panel" aria-labelledby="accidents-heading">
+        <h2 id="accidents-heading" className="ks-board-section__title">
+          {texts.accidentsTitle}
+        </h2>
+        <form onSubmit={handleAddAccident} noValidate className="ks-form-grid">
+          <FormField
+            id="accident-date"
+            label={texts.accidentDate}
+            value={accidentDate}
+            type="date"
+            required
+            onChange={setAccidentDate}
+          />
+          <FormField
+            id="accident-description"
+            label={texts.accidentDescription}
+            value={accidentDescription}
+            onChange={setAccidentDescription}
+          />
+          <div className="ks-form-actions ks-field--full">
+            <Button type="submit">{texts.addAccident}</Button>
+          </div>
         </form>
 
         {accidents === null ? (
           <p role="status">{texts.loading}</p>
         ) : accidents.length === 0 ? (
-          <p>{texts.noAccidents}</p>
+          <div className="ks-empty-state">
+            <p>{texts.noAccidents}</p>
+          </div>
         ) : (
-          <table>
+          <table className="ks-schedule">
+            <caption>{texts.accidentsTableCaption}</caption>
             <thead>
               <tr>
                 <th scope="col">{texts.accidentDate}</th>
@@ -149,8 +151,8 @@ export function SafetyCounterAdminPage() {
             <tbody>
               {accidents.map((accident) => (
                 <tr key={accident.id}>
-                  <td>{accident.date}</td>
-                  <td>{accident.description ?? ''}</td>
+                  <td data-label={texts.accidentDate}>{accident.date}</td>
+                  <td data-label={texts.accidentDescription}>{accident.description ?? ''}</td>
                 </tr>
               ))}
             </tbody>

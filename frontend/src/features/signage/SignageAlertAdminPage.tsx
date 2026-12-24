@@ -8,6 +8,7 @@ import {
   type SignageAlertView
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { Button, FormField, Notice, PageHeader, StatusBadge } from '../../shared/ui';
 
 const levelOptions: { value: SignageAlertLevel; label: string }[] = [
   { value: 'Info', label: texts.alertLevelInfo },
@@ -15,10 +16,10 @@ const levelOptions: { value: SignageAlertLevel; label: string }[] = [
   { value: 'Critical', label: texts.alertLevelCritical }
 ];
 
-const levelStyles: Record<SignageAlertLevel, { backgroundColor: string; color: string; border: string }> = {
-  Info: { backgroundColor: '#dbeafe', color: '#1e3a8a', border: '#1d4ed8' },
-  Warning: { backgroundColor: '#fef3c7', color: '#78350f', border: '#b45309' },
-  Critical: { backgroundColor: '#fee2e2', color: '#7f1d1d', border: '#b91c1c' }
+const levelTones: Record<SignageAlertLevel, 'info' | 'warning' | 'critical'> = {
+  Info: 'info',
+  Warning: 'warning',
+  Critical: 'critical'
 };
 
 function levelLabel(level: SignageAlertLevel): string {
@@ -128,66 +129,55 @@ export function SignageAlertAdminPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '48rem', margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>{texts.alertTitle}</h1>
-      <p>{texts.alertSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader title={texts.alertTitle} description={texts.alertSubtitle} />
 
-      {loadError && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {loadError}
-        </p>
-      )}
+      {loadError && <Notice variant="error">{loadError}</Notice>}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
-      {statusMessage && (
-        <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
-          {statusMessage}
-        </p>
-      )}
-
-      <section aria-labelledby="active-alert-heading" style={{ marginBottom: '2rem' }}>
-        <h2 id="active-alert-heading">{texts.alertActiveTitle}</h2>
+      <section className="ks-panel" aria-labelledby="active-alert-heading">
+        <h2 id="active-alert-heading" className="ks-board-section__title">
+          {texts.alertActiveTitle}
+        </h2>
         {activeAlert === undefined ? (
           !loadError && <p role="status">{texts.loading}</p>
         ) : activeAlert === null ? (
           <p>{texts.alertNoActive}</p>
         ) : (
-          <div
-            data-level={activeAlert.level}
-            style={{
-              border: `2px solid ${levelStyles[activeAlert.level].border}`,
-              backgroundColor: levelStyles[activeAlert.level].backgroundColor,
-              color: levelStyles[activeAlert.level].color,
-              padding: '1rem',
-              borderRadius: '0.5rem'
-            }}
-          >
-            <p style={{ fontWeight: 700, margin: 0 }}>{levelLabel(activeAlert.level)}</p>
-            <p style={{ fontWeight: 700, fontSize: '1.25rem', margin: '0.25rem 0' }}>
-              {activeAlert.title}
-            </p>
-            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{activeAlert.message}</p>
+          <div className="ks-alert-card" data-level={activeAlert.level}>
+            <StatusBadge tone={levelTones[activeAlert.level]}>
+              {levelLabel(activeAlert.level)}
+            </StatusBadge>
+            <p className="ks-alert-card__title">{activeAlert.title}</p>
+            <p className="ks-alert-card__message">{activeAlert.message}</p>
             <p>
               {texts.alertRemainingLabel}: <strong>{remaining}</strong>
             </p>
-            <button type="button" onClick={() => void handleCancel()} disabled={cancelling}>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => void handleCancel()}
+              disabled={cancelling}
+            >
               {cancelling ? texts.alertCancelling : texts.alertCancel}
-            </button>
+            </Button>
           </div>
         )}
       </section>
 
-      <section aria-labelledby="send-alert-heading">
-        <h2 id="send-alert-heading">{texts.alertSend}</h2>
-        {formError && (
-          <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-            {formError}
-          </p>
-        )}
-        <form onSubmit={handleSubmit} noValidate>
-          <p>
-            <label htmlFor="alert-level">{texts.alertLevel}</label>{' '}
+      <section className="ks-panel" aria-labelledby="send-alert-heading">
+        <h2 id="send-alert-heading" className="ks-board-section__title">
+          {texts.alertSend}
+        </h2>
+        {formError && <Notice variant="error">{formError}</Notice>}
+        <form onSubmit={handleSubmit} noValidate className="ks-form-grid">
+          <div className="ks-field">
+            <label className="ks-field__label" htmlFor="alert-level">
+              {texts.alertLevel}
+            </label>
             <select
               id="alert-level"
+              className="ks-field__control"
               value={level}
               onChange={(event) => setLevel(event.target.value as SignageAlertLevel)}
             >
@@ -197,40 +187,39 @@ export function SignageAlertAdminPage() {
                 </option>
               ))}
             </select>
-          </p>
-          <p>
-            <label htmlFor="alert-title">{texts.alertTitleField}</label>{' '}
-            <input
-              id="alert-title"
-              value={title}
-              required
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </p>
-          <p>
-            <label htmlFor="alert-message">{texts.alertMessageField}</label>{' '}
-            <textarea
+          </div>
+          <FormField
+            id="alert-title"
+            label={texts.alertTitleField}
+            value={title}
+            required
+            onChange={setTitle}
+          />
+          <div className="ks-field--full">
+            <FormField
               id="alert-message"
-              rows={3}
+              label={texts.alertMessageField}
               value={message}
+              multiline
+              rows={3}
               required
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={setMessage}
             />
-          </p>
-          <p>
-            <label htmlFor="alert-duration">{texts.alertDurationField}</label>{' '}
-            <input
-              id="alert-duration"
-              type="number"
-              min={10}
-              max={300}
-              value={durationSeconds}
-              onChange={(event) => setDurationSeconds(event.target.value)}
-            />
-          </p>
-          <button type="submit" disabled={sending}>
-            {sending ? texts.alertSending : texts.alertSend}
-          </button>
+          </div>
+          <FormField
+            id="alert-duration"
+            label={texts.alertDurationField}
+            value={durationSeconds}
+            type="number"
+            min={10}
+            max={300}
+            onChange={setDurationSeconds}
+          />
+          <div className="ks-form-actions ks-field--full">
+            <Button type="submit" disabled={sending}>
+              {sending ? texts.alertSending : texts.alertSend}
+            </Button>
+          </div>
         </form>
       </section>
     </main>

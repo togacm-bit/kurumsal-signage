@@ -13,7 +13,7 @@ const detailLabels = ['Hissedilen sıcaklık', 'Nem', 'Rüzgâr hızı', 'Rüzg�
 
 function stubApi(handlers: {
   get?: () => Response | Promise<Response>;
-  put?: (body: { details: string[] }) => Response;
+  put?: (body: { details: string[] }) => Response | Promise<Response>;
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -149,5 +149,36 @@ describe('WeatherSettingsPage', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('checkbox')).toHaveLength(5);
     });
+  });
+
+  it('disables save while saving and renders the board panel and checkbox group', async () => {
+    let resolvePut: ((response: Response) => void) | null = null;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        get: () => jsonResponse({ details: ['humidity'] }),
+        put: () =>
+          new Promise<Response>((resolve) => {
+            resolvePut = resolve;
+          })
+      })
+    );
+
+    render(<WeatherSettingsPage />);
+
+    expect(await screen.findByLabelText('Nem')).toBeChecked();
+    expect(screen.getByRole('group', { name: 'Hava durumu ayarları' })).toBeInTheDocument();
+    expect(document.querySelector('.ks-panel .ks-checkbox-list')).not.toBeNull();
+    expect(document.querySelector('.ks-page-header')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    const saving = await screen.findByRole('button', { name: 'Kaydediliyor...' });
+    expect(saving).toBeDisabled();
+
+    resolvePut!(jsonResponse({ details: ['humidity'] }));
+    expect(await screen.findByRole('button', { name: 'Kaydet' })).toBeEnabled();
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Hava durumu ayarları kaydedildi.'
+    );
   });
 });

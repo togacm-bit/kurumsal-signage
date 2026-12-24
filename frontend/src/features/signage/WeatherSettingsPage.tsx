@@ -6,6 +6,7 @@ import {
   type WeatherDetailKey
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { Button, Notice, PageHeader } from '../../shared/ui';
 
 const detailOptions: ReadonlyArray<{ key: WeatherDetailKey; label: string }> = [
   { key: 'feels-like', label: texts.weatherDetailFeelsLike },
@@ -86,8 +87,8 @@ export function WeatherSettingsPage() {
 
   if (loadState === 'loading') {
     return (
-      <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
-        <h1>{texts.weatherSettingsTitle}</h1>
+      <main className="ks-board-page">
+        <PageHeader title={texts.weatherSettingsTitle} />
         <p role="status">{texts.loading}</p>
       </main>
     );
@@ -95,58 +96,60 @@ export function WeatherSettingsPage() {
 
   if (forbidden) {
     return (
-      <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
-        <h1>{texts.noPermissionTitle}</h1>
-        <p>{texts.noPermissionMessage}</p>
+      <main className="ks-board-page">
+        <PageHeader title={texts.noPermissionTitle} description={texts.noPermissionMessage} />
       </main>
     );
   }
 
   if (loadState === 'error') {
     return (
-      <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
-        <h1>{texts.weatherSettingsTitle}</h1>
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {error}
-        </p>
-        <button type="button" onClick={() => void reload()}>
+      <main className="ks-board-page">
+        <PageHeader title={texts.weatherSettingsTitle} />
+        <Notice variant="error">{error}</Notice>
+        <Button type="button" onClick={() => void reload()}>
           {texts.weatherSettingsRetry}
-        </button>
+        </Button>
       </main>
     );
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>{texts.weatherSettingsTitle}</h1>
-      <p>{texts.weatherSettingsSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader title={texts.weatherSettingsTitle} description={texts.weatherSettingsSubtitle} />
 
-      {error && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {error}
-        </p>
-      )}
-      {statusMessage && <p role="status">{statusMessage}</p>}
+      {error && <Notice variant="error">{error}</Notice>}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
-      <form onSubmit={handleSave} noValidate>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>{texts.weatherSettingsTitle}</legend>
-          {detailOptions.map((option) => (
-            <p key={option.key}>
-              <input
-                id={`weather-detail-${option.key}`}
-                type="checkbox"
-                checked={selected.includes(option.key)}
-                onChange={() => toggle(option.key)}
-              />{' '}
-              <label htmlFor={`weather-detail-${option.key}`}>{option.label}</label>
-            </p>
-          ))}
-        </fieldset>
-        <button type="submit" disabled={saving}>
-          {saving ? texts.weatherSettingsSaving : texts.weatherSettingsSave}
-        </button>
-      </form>
+      <section className="ks-panel">
+        <form onSubmit={handleSave} noValidate>
+          <fieldset className="ks-fieldset">
+            <legend className="ks-board-section__title">{texts.weatherSettingsTitle}</legend>
+            <div className="ks-checkbox-list">
+              {detailOptions.map((option) => (
+                <label
+                  key={option.key}
+                  className="ks-checkbox-row"
+                  htmlFor={`weather-detail-${option.key}`}
+                >
+                  <input
+                    id={`weather-detail-${option.key}`}
+                    type="checkbox"
+                    checked={selected.includes(option.key)}
+                    onChange={() => toggle(option.key)}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="ks-form-actions">
+            <Button type="submit" disabled={saving}>
+              {saving ? texts.weatherSettingsSaving : texts.weatherSettingsSave}
+            </Button>
+          </div>
+        </form>
+      </section>
     </main>
   );
 }
