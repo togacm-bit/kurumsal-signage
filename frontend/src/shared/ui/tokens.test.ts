@@ -124,6 +124,7 @@ describe('design tokens', () => {
       '.ks-participant-list li',
       '.ks-summary-grid',
       '.ks-report-question',
+      '.ks-visually-hidden',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {
@@ -152,6 +153,18 @@ describe('design tokens', () => {
     const summaryRule = css.match(/\.ks-summary-grid dd\s*\{([^}]*)\}/);
     expect(summaryRule).not.toBeNull();
     expect(summaryRule![1]).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('visually hides report table captions without removing them from the accessibility tree', () => {
+    const rule = css.match(/\.ks-schedule caption\.ks-visually-hidden\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/position:\s*absolute/);
+    expect(rule![1]).toMatch(/width:\s*1px/);
+    expect(rule![1]).toMatch(/height:\s*1px/);
+    expect(rule![1]).toMatch(/overflow:\s*hidden/);
+    expect(rule![1]).toMatch(/clip:\s*rect\(0 0 0 0\)/);
+    expect(rule![1]).toMatch(/white-space:\s*nowrap/);
+    expect(rule![1]).not.toMatch(/display:\s*none/);
   });
 
   it('loads no external resources', () => {

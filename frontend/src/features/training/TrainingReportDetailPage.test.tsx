@@ -110,7 +110,9 @@ describe('TrainingReportDetailPage', () => {
 
     const participantTable = screen.getByRole('table', { name: 'Katılımcılar' });
     expect(participantTable).toHaveClass('ks-schedule');
-    expect(within(participantTable).getByText('Katılımcılar').tagName).toBe('CAPTION');
+    const participantCaption = within(participantTable).getByText('Katılımcılar');
+    expect(participantCaption.tagName).toBe('CAPTION');
+    expect(participantCaption).toHaveClass('ks-visually-hidden');
     for (const header of within(participantTable).getAllByRole('columnheader')) {
       expect(header).toHaveAttribute('scope', 'col');
     }

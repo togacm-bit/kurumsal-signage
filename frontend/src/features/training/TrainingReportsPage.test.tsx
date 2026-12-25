@@ -133,7 +133,9 @@ describe('TrainingReportsPage', () => {
     const panel = listHeading.closest('.ks-panel');
     expect(panel).not.toBeNull();
     expect(table).toHaveClass('ks-schedule');
-    expect(within(table).getByText('Bitmiş eğitimler').tagName).toBe('CAPTION');
+    const caption = within(table).getByText('Bitmiş eğitimler');
+    expect(caption.tagName).toBe('CAPTION');
+    expect(caption).toHaveClass('ks-visually-hidden');
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
