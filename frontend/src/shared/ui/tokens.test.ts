@@ -129,6 +129,13 @@ describe('design tokens', () => {
     }
   });
 
+  it('defines a visible keyboard focus ring', () => {
+    const rule = css.match(/:focus-visible\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/outline:\s*3px solid var\(--ks-color-focus\)/);
+    expect(rule![1]).toMatch(/outline-offset:\s*2px/);
+  });
+
   it('wraps long unbroken participant names in the active training list', () => {
     const rule = css.match(/\.ks-participant-list li\s*\{([^}]*)\}/);
     expect(rule).not.toBeNull();

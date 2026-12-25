@@ -27,6 +27,20 @@ vi.mock('../../shared/api/quizLiveHub', () => ({
   })
 }));
 
+function expectTabOrder(expected: HTMLElement[]) {
+  for (const element of expected) {
+    expect(element).toBeVisible();
+    expect(element).not.toHaveAttribute('tabindex', '-1');
+    element.focus();
+    expect(document.activeElement).toBe(element);
+  }
+
+  for (let index = 1; index < expected.length; index += 1) {
+    const relation = expected[index - 1].compareDocumentPosition(expected[index]);
+    expect(relation & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -224,11 +238,27 @@ describe('QuizLiveAdminPage', () => {
     vi.stubGlobal(
       'fetch',
       stubApi({
+        trainerCurrent: () =>
+          jsonResponse(emptyTrainer({ ...summaryView(), participants: [] }))
+      })
+    );
+    const emptySummaryView = render(<QuizLiveAdminPage />);
+    expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('Toplam soru: 2');
+    expect(screen.getByText('Henüz katılımcı yok').closest('.ks-empty-state')).not.toBeNull();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Şu anda aktif sınav yok')).not.toBeInTheDocument();
+    emptySummaryView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
         trainerCurrent: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500)
       })
     );
     const errorView = render(<QuizLiveAdminPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    expect(screen.queryByText('Şu anda aktif sınav yok')).not.toBeInTheDocument();
     errorView.unmount();
 
     vi.stubGlobal(
@@ -239,6 +269,28 @@ describe('QuizLiveAdminPage', () => {
     );
     render(<QuizLiveAdminPage />);
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+  });
+
+  it('keeps a logical keyboard order through the setup form', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(emptyTrainer()),
+        questions: () => jsonResponse(bankQuestions)
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByText('Şu anda aktif sınav yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni sınav' }));
+
+    const checkboxes = within(screen.getByRole('group', { name: 'Sınav soruları' })).getAllByRole(
+      'checkbox'
+    );
+    const start = screen.getByRole('button', { name: 'Sınavı başlat' });
+    const cancel = screen.getByRole('button', { name: 'Vazgeç' });
+
+    expectTabOrder([...checkboxes, start, cancel]);
   });
 
   it('validates selection and starts a quiz, showing active question and counts', async () => {

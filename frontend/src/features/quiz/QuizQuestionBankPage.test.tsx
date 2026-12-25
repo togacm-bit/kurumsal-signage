@@ -13,6 +13,20 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function expectTabOrder(expected: HTMLElement[]) {
+  for (const element of expected) {
+    expect(element).toBeVisible();
+    expect(element).not.toHaveAttribute('tabindex', '-1');
+    element.focus();
+    expect(document.activeElement).toBe(element);
+  }
+
+  for (let index = 1; index < expected.length; index += 1) {
+    const relation = expected[index - 1].compareDocumentPosition(expected[index]);
+    expect(relation & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+}
+
 function question(overrides: Partial<QuizQuestion> = {}): QuizQuestion {
   return {
     id: 'q1',
@@ -455,7 +469,20 @@ describe('QuizQuestionBankPage', () => {
     expect((firstImportCall?.[1]?.headers as Headers).get('X-XSRF-TOKEN')).toBe('token');
 
     const secondFile = new File(['xlsx-bytes-2'], 'sorular-2.xlsx', { type: XLSX_MIME });
-    fireEvent.change(screen.getByLabelText('Excel dosyası'), {
+    const fileInput = screen.getByLabelText('Excel dosyası') as HTMLInputElement;
+    let assignedValue: string | null = null;
+    const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+    Object.defineProperty(fileInput, 'value', {
+      configurable: true,
+      get() {
+        return valueDescriptor.get!.call(this);
+      },
+      set(next: string) {
+        assignedValue = next;
+        valueDescriptor.set!.call(this, next);
+      }
+    });
+    fireEvent.change(fileInput, {
       target: { files: [secondFile] }
     });
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
@@ -466,6 +493,52 @@ describe('QuizQuestionBankPage', () => {
     expect(await screen.findByText('Excel sorusu')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(importCalls).toBe(2);
+    expect(assignedValue).toBe('');
+    expect(fileInput.value).toBe('');
+  });
+
+  it('keeps a logical keyboard order through the editor and Excel form', async () => {
+    vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse([]) }));
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText(texts.quizEmpty);
+    fireEvent.click(screen.getByRole('button', { name: texts.quizNewQuestion }));
+
+    const questionText = screen.getByLabelText(texts.quizQuestionText);
+    const optionA = screen.getByLabelText('Seçenek A');
+    const optionB = screen.getByLabelText('Seçenek B');
+    const optionC = screen.getByLabelText('Seçenek C');
+    const optionD = screen.getByLabelText('Seçenek D');
+    fireEvent.change(optionA, { target: { value: 'Birinci' } });
+    fireEvent.change(optionB, { target: { value: 'İkinci' } });
+    fireEvent.change(optionC, { target: { value: 'Üçüncü' } });
+    fireEvent.change(optionD, { target: { value: 'Dördüncü' } });
+
+    const addOption = screen.getByRole('button', { name: texts.quizAddOption });
+    const correctGroup = screen.getByRole('group', { name: texts.quizCorrectAnswerLegend });
+    const radios = within(correctGroup).getAllByRole('radio');
+    const duration = screen.getByLabelText(texts.quizDuration);
+    const save = screen.getByRole('button', { name: texts.quizSave });
+    const cancel = screen.getByRole('button', { name: texts.quizCancel });
+    const template = screen.getByRole('button', { name: texts.quizTemplateButton });
+    const file = screen.getByLabelText(texts.quizImportFileLabel);
+    const importButton = screen.getByRole('button', { name: texts.quizImportButton });
+
+    expectTabOrder([
+      questionText,
+      optionA,
+      optionB,
+      optionC,
+      optionD,
+      addOption,
+      ...radios,
+      duration,
+      save,
+      cancel,
+      template,
+      file,
+      importButton
+    ]);
   });
 
   it('shows file error from Excel import', async () => {
