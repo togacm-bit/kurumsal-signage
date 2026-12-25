@@ -1136,6 +1136,15 @@ describe('SignageScreenPage', () => {
     expect(await screen.findByTestId('live-quiz-correct-marker')).toHaveTextContent('Doğru cevap');
     expect(screen.getByTestId('live-quiz-option-B')).toHaveAttribute('data-correct', 'true');
     expect(screen.getByTestId('live-quiz-option-A')).toHaveAttribute('data-correct', 'false');
+    // Renkten bağımsız biçimsel fark (B-24): doğru seçenekte 4px çerçeve + kalın yazı, yanlışta 2px + normal.
+    expect(screen.getByTestId('live-quiz-option-B')).toHaveStyle({
+      border: '4px solid #15803d',
+      fontWeight: '700'
+    });
+    expect(screen.getByTestId('live-quiz-option-A')).toHaveStyle({
+      border: '2px solid #d1d5db',
+      fontWeight: '400'
+    });
     expect(within(screen.getByTestId('live-quiz-option-B')).getByText('Doğru cevap')).toBeInTheDocument();
     expect(screen.queryByTestId('live-quiz-remaining')).not.toBeInTheDocument();
   });
