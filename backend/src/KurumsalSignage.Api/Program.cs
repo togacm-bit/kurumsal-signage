@@ -234,7 +234,9 @@ static long? ReadConfiguredBytes(IConfigurationSection section, string key)
         throw new InvalidOperationException($"Signage:Content:{key} pozitif bir tam sayı olmalıdır.");
     }
 
-    return megabytes * SignageContentLimits.OneMegabyte;
+    // Çarpım taşmasın (B-10): aşırı büyük MB değeri pozitif kalır, ardından FromConfigured spec azamisine kırpar.
+    var maxMegabytes = long.MaxValue / SignageContentLimits.OneMegabyte;
+    return Math.Min(megabytes, maxMegabytes) * SignageContentLimits.OneMegabyte;
 }
 
 public partial class Program;
