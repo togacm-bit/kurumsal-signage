@@ -19,9 +19,9 @@ import {
   type QuizQuestionInput
 } from '../../shared/api/client';
 import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
+import { LETTERS, letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const INITIAL_OPTION_COUNT = 4;
 const MAX_OPTIONS = 6;
 const DEFAULT_DURATION_SECONDS = 20;
@@ -29,10 +29,6 @@ const MAX_QUESTION_LENGTH = 500;
 const MAX_OPTION_LENGTH = 200;
 const MIN_DURATION_SECONDS = 5;
 const MAX_DURATION_SECONDS = 120;
-
-function letterAt(index: number): string {
-  return LETTERS[index];
-}
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;

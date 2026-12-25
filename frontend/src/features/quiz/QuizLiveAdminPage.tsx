@@ -12,24 +12,13 @@ import {
   type QuizQuestion
 } from '../../shared/api/client';
 import { Button, Notice, PageHeader } from '../../shared/ui';
+import { formatTemplate, letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const MAX_QUESTIONS = 50;
-
-function letterAt(index: number): string {
-  return LETTERS[index] ?? '?';
-}
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
-}
-
-function formatSelectionCount(template: string, values: Record<string, string | number>): string {
-  return Object.entries(values).reduce(
-    (result, [key, value]) => result.replace(`{${key}}`, String(value)),
-    template
-  );
 }
 
 export function QuizLiveAdminPage() {
@@ -285,7 +274,7 @@ export function QuizLiveAdminPage() {
                 {texts.quizLiveActiveHeading}
               </h2>
               <p>
-                {formatSelectionCount(texts.quizLiveQuestionProgress, {
+                {formatTemplate(texts.quizLiveQuestionProgress, {
                   order: question.order,
                   total: question.totalQuestions
                 })}{' '}
