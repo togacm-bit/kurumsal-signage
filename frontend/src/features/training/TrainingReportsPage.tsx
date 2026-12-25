@@ -72,7 +72,7 @@ export function TrainingReportsPage() {
             {texts.trainingReportListHeading}
           </h2>
           <table className="ks-schedule">
-            <caption>{texts.trainingReportListHeading}</caption>
+            <caption className="ks-visually-hidden">{texts.trainingReportListHeading}</caption>
             <thead>
               <tr>
                 <th scope="col">{texts.trainingReportColumnTitle}</th>

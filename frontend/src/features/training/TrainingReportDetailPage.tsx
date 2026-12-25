@@ -160,7 +160,9 @@ export function TrainingReportDetailPage() {
               </div>
             ) : (
               <table className="ks-schedule">
-                <caption>{texts.trainingReportParticipantsHeading}</caption>
+                <caption className="ks-visually-hidden">
+                  {texts.trainingReportParticipantsHeading}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">{texts.trainingReportColumnName}</th>
