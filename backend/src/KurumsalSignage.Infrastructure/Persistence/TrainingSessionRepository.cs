@@ -65,8 +65,65 @@ public sealed class TrainingSessionRepository : ITrainingSessionRepository
 
     public void AddSession(TrainingSession session) => _db.TrainingSessions.Add(session);
 
-    public void AddParticipation(TrainingParticipation participation) =>
+    public async Task<TrainingParticipation?> TryJoinActiveSessionAsync(
+        TrainingParticipation participation,
+        CancellationToken cancellationToken)
+    {
+        // B-11: aktif oturum satırında FOR SHARE kilidi; EndAsync'in FOR UPDATE kilidiyle
+        // serileşir. Oturum bu sırada bittiyse veya değiştiyse katılım eklenmez.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var activeIds = await _db.Database
+            .SqlQueryRaw<Guid>("SELECT id AS \"Value\" FROM training_sessions WHERE ended_at_utc IS NULL FOR SHARE")
+            .ToListAsync(cancellationToken);
+        if (activeIds.Count != 1 || activeIds[0] != participation.SessionId)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
         _db.TrainingParticipations.Add(participation);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return participation;
+    }
+
+    public async Task<(TrainingSession Session, IReadOnlyList<TrainingParticipation> Participations)?> EndActiveSessionAsync(
+        DateTimeOffset endedAtUtc,
+        CancellationToken cancellationToken)
+    {
+        // B-11: aktif oturum satırında FOR UPDATE kilidi; eşzamanlı JoinAsync(ForShare) ile
+        // serileşir; katılım listesi kilit altında okunup kapatılır.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var activeIds = await _db.Database
+            .SqlQueryRaw<Guid>("SELECT id AS \"Value\" FROM training_sessions WHERE ended_at_utc IS NULL FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        if (activeIds.Count == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var active = await _db.TrainingSessions
+            .Include(session => session.Equipment)
+            .Include(session => session.PresentationItems)
+            .FirstOrDefaultAsync(session => session.Id == activeIds[0], cancellationToken);
+        if (active is null)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var participations = await ListParticipationsAsync(active.Id, cancellationToken);
+        foreach (var participation in participations)
+        {
+            participation.Close(endedAtUtc);
+        }
+
+        active.End(endedAtUtc);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (active, participations);
+    }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {

@@ -479,14 +479,44 @@ public sealed class TrainingServiceTests
 
         public void AddSession(TrainingSession session) => _pending = session;
 
-        public void AddParticipation(TrainingParticipation participation)
+        public Task<TrainingParticipation?> TryJoinActiveSessionAsync(
+            TrainingParticipation participation,
+            CancellationToken cancellationToken)
         {
             if (EndActiveWhenParticipationAdded)
             {
                 Active?.End(Now.AddSeconds(1));
             }
 
+            if (Active is not { IsActive: true } || Active.Id != participation.SessionId)
+            {
+                return Task.FromResult<TrainingParticipation?>(null);
+            }
+
             Participations.Add(participation);
+            return Task.FromResult<TrainingParticipation?>(participation);
+        }
+
+        public async Task<(TrainingSession Session, IReadOnlyList<TrainingParticipation> Participations)?> EndActiveSessionAsync(
+            DateTimeOffset endedAtUtc,
+            CancellationToken cancellationToken)
+        {
+            if (Active is not { IsActive: true })
+            {
+                return null;
+            }
+
+            var participations = Participations
+                .Where(entry => entry.SessionId == Active.Id)
+                .ToList();
+            foreach (var participation in participations)
+            {
+                participation.Close(endedAtUtc);
+            }
+
+            Active.End(endedAtUtc);
+            await SaveChangesAsync(cancellationToken);
+            return (Active, participations);
         }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken)

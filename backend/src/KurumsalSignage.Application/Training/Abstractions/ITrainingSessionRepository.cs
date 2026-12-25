@@ -25,7 +25,21 @@ public interface ITrainingSessionRepository
 
     void AddSession(TrainingSession session);
 
-    void AddParticipation(TrainingParticipation participation);
+    /// <summary>
+    /// Aktif oturum satırını kilitleyip katılımı ekler (B-11): oturum bu sırada bittiyse null döner;
+    /// açık katılım satırı bitmiş oturuma eklenmez.
+    /// </summary>
+    Task<TrainingParticipation?> TryJoinActiveSessionAsync(
+        TrainingParticipation participation,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Aktif oturumu kilitli transaction içinde bitirir, açık katılımları kapatır (B-11);
+    /// aktif oturum yoksa null döner.
+    /// </summary>
+    Task<(TrainingSession Session, IReadOnlyList<TrainingParticipation> Participations)?> EndActiveSessionAsync(
+        DateTimeOffset endedAtUtc,
+        CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
