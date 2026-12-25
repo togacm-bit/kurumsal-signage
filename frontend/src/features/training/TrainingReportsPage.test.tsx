@@ -124,7 +124,13 @@ describe('TrainingReportsPage', () => {
     );
 
     const table = await screen.findByRole('table', { name: 'Bitmiş eğitimler' });
-    const panel = screen.getByRole('heading', { name: 'Bitmiş eğitimler' }).closest('.ks-panel');
+    const listHeading = screen.getByRole('heading', { level: 2, name: 'Bitmiş eğitimler' });
+    expect(listHeading).toHaveAttribute('id', 'training-report-list-heading');
+    expect(listHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-list-heading'
+    );
+    const panel = listHeading.closest('.ks-panel');
     expect(panel).not.toBeNull();
     expect(table).toHaveClass('ks-schedule');
     expect(within(table).getByText('Bitmiş eğitimler').tagName).toBe('CAPTION');

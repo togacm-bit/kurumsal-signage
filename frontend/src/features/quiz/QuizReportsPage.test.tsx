@@ -120,7 +120,13 @@ describe('QuizReportsPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Sınav Raporları' })).toHaveClass(
       'ks-page-header__title'
     );
-    const panel = screen.getByRole('heading', { name: 'Bitmiş sınavlar' }).closest('.ks-panel');
+    const listHeading = screen.getByRole('heading', { level: 2, name: 'Bitmiş sınavlar' });
+    expect(listHeading).toHaveAttribute('id', 'quiz-report-list-heading');
+    expect(listHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-list-heading'
+    );
+    const panel = listHeading.closest('.ks-panel');
     expect(panel).not.toBeNull();
     expect(table).toHaveClass('ks-schedule');
     expect(within(table).getByText('Bitmiş sınavlar').tagName).toBe('CAPTION');

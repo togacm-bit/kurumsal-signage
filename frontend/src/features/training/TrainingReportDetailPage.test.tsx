@@ -78,8 +78,19 @@ describe('TrainingReportDetailPage', () => {
     const backLink = screen.getByRole('link', { name: 'Rapor listesine dön' });
     expect(backLink).toHaveAttribute('href', '/training/reports');
     const summaryHeading = screen.getByRole('heading', { name: 'Eğitim özeti' });
+    expect(summaryHeading).toHaveAttribute('id', 'training-report-summary-heading');
+    expect(summaryHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-summary-heading'
+    );
     expect(summaryHeading.closest('.ks-panel')).not.toBeNull();
     expect(summaryHeading.closest('.ks-panel')!.querySelector('dl.ks-summary-grid')).not.toBeNull();
+    const participantsHeading = screen.getByRole('heading', { name: 'Katılımcılar' });
+    expect(participantsHeading).toHaveAttribute('id', 'training-report-participants-heading');
+    expect(participantsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-participants-heading'
+    );
     expect(screen.getByText('Kimya güvenliği')).toBeInTheDocument();
     expect(screen.getByText('Açıklama')).toBeInTheDocument();
     expect(screen.getByText('Kimyasal kutular')).toBeInTheDocument();

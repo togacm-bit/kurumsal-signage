@@ -101,8 +101,25 @@ describe('QuizReportDetailPage', () => {
     const backLink = screen.getByRole('link', { name: 'Rapor listesine dön' });
     expect(backLink).toHaveAttribute('href', '/quiz/reports');
     const summaryHeading = screen.getByRole('heading', { name: 'Sınav özeti' });
+    expect(summaryHeading).toHaveAttribute('id', 'quiz-report-summary-heading');
+    expect(summaryHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-summary-heading'
+    );
     expect(summaryHeading.closest('.ks-panel')).not.toBeNull();
     expect(summaryHeading.closest('.ks-panel')!.querySelector('dl.ks-summary-grid')).not.toBeNull();
+    const participantsHeading = screen.getByRole('heading', { name: 'Katılımcı sonuçları' });
+    expect(participantsHeading).toHaveAttribute('id', 'quiz-report-participants-heading');
+    expect(participantsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-participants-heading'
+    );
+    const questionsHeading = screen.getByRole('heading', { name: 'Soru bazlı dağılım' });
+    expect(questionsHeading).toHaveAttribute('id', 'quiz-report-questions-heading');
+    expect(questionsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-questions-heading'
+    );
     expect(screen.getAllByText('18.12.2026 13:00').length).toBeGreaterThan(0);
     expect(screen.getByText('18.12.2026 13:05')).toBeInTheDocument();
     expect(screen.getByText('2,50')).toBeInTheDocument();
