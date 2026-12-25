@@ -70,12 +70,27 @@ describe('TrainingReportDetailPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     pending.resolve?.(jsonResponse(detail));
 
-    expect(await screen.findByRole('heading', { name: 'Eğitim Raporu' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Rapor listesine dön' })).toHaveAttribute(
-      'href',
-      '/training/reports'
+    expect(
+      await screen.findByRole('heading', { name: 'Eğitim Raporu' })
+    ).toHaveClass('ks-page-header__title');
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('ks-board-page');
+    const backLink = screen.getByRole('link', { name: 'Rapor listesine dön' });
+    expect(backLink).toHaveAttribute('href', '/training/reports');
+    const summaryHeading = screen.getByRole('heading', { name: 'Eğitim özeti' });
+    expect(summaryHeading).toHaveAttribute('id', 'training-report-summary-heading');
+    expect(summaryHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-summary-heading'
     );
-    expect(screen.getByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
+    expect(summaryHeading.closest('.ks-panel')).not.toBeNull();
+    expect(summaryHeading.closest('.ks-panel')!.querySelector('dl.ks-summary-grid')).not.toBeNull();
+    const participantsHeading = screen.getByRole('heading', { name: 'Katılımcılar' });
+    expect(participantsHeading).toHaveAttribute('id', 'training-report-participants-heading');
+    expect(participantsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-participants-heading'
+    );
     expect(screen.getByText('Kimya güvenliği')).toBeInTheDocument();
     expect(screen.getByText('Açıklama')).toBeInTheDocument();
     expect(screen.getByText('Kimyasal kutular')).toBeInTheDocument();
@@ -84,9 +99,28 @@ describe('TrainingReportDetailPage', () => {
     expect(screen.getByText('18.12.2026 13:05')).toBeInTheDocument();
     expect(screen.getByText('5 dk 30 sn')).toBeInTheDocument();
 
+    const exportButton = screen.getByRole('button', { name: 'Excel indir' });
+    expect(exportButton).toHaveClass('ks-button', 'ks-button--primary');
+    expect(backLink.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const control of [backLink, exportButton]) {
+      expect(control).toBeVisible();
+      control.focus();
+      expect(document.activeElement).toBe(control);
+    }
+
     const participantTable = screen.getByRole('table', { name: 'Katılımcılar' });
+    expect(participantTable).toHaveClass('ks-schedule');
+    expect(within(participantTable).getByText('Katılımcılar').tagName).toBe('CAPTION');
+    for (const header of within(participantTable).getAllByRole('columnheader')) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
     const participantRows = within(participantTable).getAllByRole('row');
     expect(participantRows).toHaveLength(3);
+    expect(
+      within(participantRows[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Ad soyad', 'Katılım zamanı', 'Ayrılma zamanı', 'Katılım süresi']);
     expect(participantRows[1]).toHaveTextContent('Ayşe Yılmaz');
     expect(participantRows[1]).toHaveTextContent('18.12.2026 13:00');
     expect(participantRows[1]).toHaveTextContent('18.12.2026 13:02');
@@ -111,7 +145,8 @@ describe('TrainingReportDetailPage', () => {
       )
     );
     renderPage();
-    expect(await screen.findByText('Bu eğitimde katılımcı yok.')).toBeInTheDocument();
+    const emptyParticipants = await screen.findByText('Bu eğitimde katılımcı yok.');
+    expect(emptyParticipants.closest('.ks-empty-state')).not.toBeNull();
     // Boş açıklama ekranda satır olarak gösterilmez (spec 0013 AC-2); — yalnız ekipmanlar içindir.
     expect(screen.queryByText('Açıklama')).not.toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(1);
@@ -141,6 +176,7 @@ describe('TrainingReportDetailPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('ks-board-page');
     cleanup();
 
     vi.stubGlobal(
@@ -268,7 +304,7 @@ describe('TrainingReportDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Eğitim Raporu' })).toBeInTheDocument();
     const main = screen.getByRole('main');
-    expect(main).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(main).toHaveClass('ks-board-page');
 
     const participantTable = screen.getByRole('table', { name: 'Katılımcılar' });
     expect(

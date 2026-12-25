@@ -58,7 +58,9 @@ describe('TrainingReportsPage', () => {
     renderPage();
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     pending.resolve?.(jsonResponse({ sessions: [] }));
-    expect(await screen.findByText('Henüz bitmiş eğitim yok.')).toBeInTheDocument();
+    const emptyText = await screen.findByText('Henüz bitmiş eğitim yok.');
+    expect(emptyText).toHaveAttribute('role', 'status');
+    expect(emptyText.closest('.ks-empty-state')).not.toBeNull();
     cleanup();
 
     vi.stubGlobal(
@@ -93,6 +95,7 @@ describe('TrainingReportsPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('ks-board-page');
     cleanup();
 
     vi.stubGlobal(
@@ -114,7 +117,23 @@ describe('TrainingReportsPage', () => {
     );
     renderPage();
 
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('ks-board-page');
+    expect(screen.getByRole('heading', { level: 1, name: 'Eğitim Raporları' })).toHaveClass(
+      'ks-page-header__title'
+    );
+
     const table = await screen.findByRole('table', { name: 'Bitmiş eğitimler' });
+    const listHeading = screen.getByRole('heading', { level: 2, name: 'Bitmiş eğitimler' });
+    expect(listHeading).toHaveAttribute('id', 'training-report-list-heading');
+    expect(listHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'training-report-list-heading'
+    );
+    const panel = listHeading.closest('.ks-panel');
+    expect(panel).not.toBeNull();
+    expect(table).toHaveClass('ks-schedule');
+    expect(within(table).getByText('Bitmiş eğitimler').tagName).toBe('CAPTION');
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
@@ -127,11 +146,28 @@ describe('TrainingReportsPage', () => {
         'Toplam süre'
       ])
     );
+    for (const header of within(table).getAllByRole('columnheader')) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
+    expect(
+      within(within(table).getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Eğitim', 'Başlangıç', 'Bitiş', 'Katılımcı sayısı', 'Toplam süre', 'Raporu aç']);
 
     const links = within(table).getAllByRole('link', { name: 'Raporu aç' });
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute('href', '/training/reports/s1');
     expect(links[1]).toHaveAttribute('href', '/training/reports/s2');
+    for (const link of links) {
+      expect(link).toBeVisible();
+      expect(link).not.toHaveAttribute('tabindex', '-1');
+      link.focus();
+      expect(document.activeElement).toBe(link);
+    }
+    expect(
+      links[0].compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

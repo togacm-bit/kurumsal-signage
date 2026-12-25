@@ -93,26 +93,78 @@ describe('QuizReportDetailPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     pending.resolve?.(jsonResponse(detail));
 
-    expect(await screen.findByRole('heading', { name: 'Sınav Raporu' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Rapor listesine dön' })).toHaveAttribute(
-      'href',
-      '/quiz/reports'
+    expect(
+      await screen.findByRole('heading', { name: 'Sınav Raporu' })
+    ).toHaveClass('ks-page-header__title');
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('ks-board-page');
+    const backLink = screen.getByRole('link', { name: 'Rapor listesine dön' });
+    expect(backLink).toHaveAttribute('href', '/quiz/reports');
+    const summaryHeading = screen.getByRole('heading', { name: 'Sınav özeti' });
+    expect(summaryHeading).toHaveAttribute('id', 'quiz-report-summary-heading');
+    expect(summaryHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-summary-heading'
     );
-    expect(screen.getByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
+    expect(summaryHeading.closest('.ks-panel')).not.toBeNull();
+    expect(summaryHeading.closest('.ks-panel')!.querySelector('dl.ks-summary-grid')).not.toBeNull();
+    const participantsHeading = screen.getByRole('heading', { name: 'Katılımcı sonuçları' });
+    expect(participantsHeading).toHaveAttribute('id', 'quiz-report-participants-heading');
+    expect(participantsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-participants-heading'
+    );
+    const questionsHeading = screen.getByRole('heading', { name: 'Soru bazlı dağılım' });
+    expect(questionsHeading).toHaveAttribute('id', 'quiz-report-questions-heading');
+    expect(questionsHeading.closest('section')).toHaveAttribute(
+      'aria-labelledby',
+      'quiz-report-questions-heading'
+    );
     expect(screen.getAllByText('18.12.2026 13:00').length).toBeGreaterThan(0);
     expect(screen.getByText('18.12.2026 13:05')).toBeInTheDocument();
     expect(screen.getByText('2,50')).toBeInTheDocument();
 
+    const exportButton = screen.getByRole('button', { name: 'Excel indir' });
+    expect(exportButton).toHaveClass('ks-button', 'ks-button--primary');
+    expect(backLink.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const control of [backLink, exportButton]) {
+      expect(control).toBeVisible();
+      control.focus();
+      expect(document.activeElement).toBe(control);
+    }
+
     const participantTable = screen.getByRole('table', { name: 'Katılımcı sonuçları' });
+    expect(participantTable).toHaveClass('ks-schedule');
+    expect(within(participantTable).getByText('Katılımcı sonuçları').tagName).toBe('CAPTION');
+    for (const header of within(participantTable).getAllByRole('columnheader')) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
     const participantRows = within(participantTable).getAllByRole('row');
     expect(participantRows).toHaveLength(3);
+    expect(
+      within(participantRows[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Ad soyad', 'Doğru', 'Toplam soru', 'Katılım zamanı']);
     expect(participantRows[1]).toHaveTextContent('Ayşe Yılmaz');
     expect(participantRows[1]).toHaveTextContent('18.12.2026 13:00');
     expect(participantRows[2]).toHaveTextContent('Mehmet Kaya');
     expect(participantRows[2]).toHaveTextContent('18.12.2026 13:01');
 
-    expect(screen.getByRole('heading', { name: 'Soru 1: Birinci rapor sorusu' })).toBeInTheDocument();
+    const questionHeading = screen.getByRole('heading', { name: 'Soru 1: Birinci rapor sorusu' });
+    expect(questionHeading).toBeInTheDocument();
+    expect(questionHeading.closest('.ks-report-question')).not.toBeNull();
     const questionTable = screen.getByRole('table', { name: 'Soru 1: Birinci rapor sorusu' });
+    expect(questionTable).toHaveClass('ks-schedule');
+    expect(within(questionTable).getByText('Soru 1: Birinci rapor sorusu').tagName).toBe('CAPTION');
+    for (const header of within(questionTable).getAllByRole('columnheader')) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
+    expect(
+      within(within(questionTable).getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Seçenek', 'Seçenek metni', 'Cevap sayısı']);
     expect(within(questionTable).getByText('Birinci')).toBeInTheDocument();
     expect(within(questionTable).getByText('İkinci')).toBeInTheDocument();
     const correctLabels = screen.getAllByText(/Doğru cevap:/);
@@ -132,7 +184,8 @@ describe('QuizReportDetailPage', () => {
       )
     );
     renderPage();
-    expect(await screen.findByText('Bu sınavda katılımcı yok.')).toBeInTheDocument();
+    const emptyParticipants = await screen.findByText('Bu sınavda katılımcı yok.');
+    expect(emptyParticipants.closest('.ks-empty-state')).not.toBeNull();
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Soru 2: İkinci rapor sorusu' })).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Katılımcı sonuçları' })).not.toBeInTheDocument();
@@ -160,6 +213,7 @@ describe('QuizReportDetailPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Yetkiniz yok' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('ks-board-page');
     cleanup();
 
     vi.stubGlobal(
@@ -295,7 +349,7 @@ describe('QuizReportDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sınav Raporu' })).toBeInTheDocument();
     const main = screen.getByRole('main');
-    expect(main).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(main).toHaveClass('ks-board-page');
 
     const participantTable = screen.getByRole('table', { name: 'Katılımcı sonuçları' });
     expect(
@@ -305,10 +359,16 @@ describe('QuizReportDetailPage', () => {
     ).toEqual(['Ad soyad', 'Doğru', 'Toplam soru', 'Katılım zamanı']);
 
     const questionTable = screen.getByRole('table', { name: `Soru 1: ${longText}` });
+    expect(questionTable).toHaveClass('ks-schedule');
     expect(
       within(questionTable)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
+    ).toEqual(['Seçenek', 'Seçenek metni', 'Cevap sayısı']);
+    expect(
+      within(within(questionTable).getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
     ).toEqual(['Seçenek', 'Seçenek metni', 'Cevap sayısı']);
     expect(screen.getByText(longOption)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: `Soru 1: ${longText}` })).toBeInTheDocument();

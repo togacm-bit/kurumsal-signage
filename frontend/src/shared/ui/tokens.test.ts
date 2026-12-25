@@ -122,6 +122,8 @@ describe('design tokens', () => {
       '.ks-checkbox-row span',
       '.ks-choice-list > li',
       '.ks-participant-list li',
+      '.ks-summary-grid',
+      '.ks-report-question',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {
@@ -140,6 +142,16 @@ describe('design tokens', () => {
     const rule = css.match(/\.ks-participant-list li\s*\{([^}]*)\}/);
     expect(rule).not.toBeNull();
     expect(rule![1]).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it('wraps long report text in the board page and summary grid', () => {
+    const pageRule = css.match(/\.ks-board-page\s*\{([^}]*)\}/);
+    expect(pageRule).not.toBeNull();
+    expect(pageRule![1]).toMatch(/overflow-wrap:\s*anywhere/);
+
+    const summaryRule = css.match(/\.ks-summary-grid dd\s*\{([^}]*)\}/);
+    expect(summaryRule).not.toBeNull();
+    expect(summaryRule![1]).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('loads no external resources', () => {
