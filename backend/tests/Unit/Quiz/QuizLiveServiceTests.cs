@@ -230,6 +230,54 @@ public sealed class QuizLiveServiceTests
     }
 
     [Fact]
+    public async Task End_WhileAnswerInFlight_ProducesConsistentSummaryAndLastFinished()
+    {
+        // B-18: End ile eşzamanlı cevap, eğitmen özeti ile katılımcının lastFinished sayımını ayrıştırmamalı.
+        var question = Question("Yarış sorusu", "B", 30);
+        var clock = new FixedClock(Now);
+        var live = new FakeQuizLiveSessionRepository();
+        var publishScopes = new List<bool>();
+        var notifier = new RecordingNotifier(() => publishScopes.Add(live.InSerializedScope));
+        var service = new QuizLiveService(live, new FakeQuizQuestionRepository([question]), notifier, clock);
+        Assert.True((await service.StartAsync(
+            Admin,
+            new QuizLiveStartRequest([question.Id]),
+            CancellationToken.None)).Succeeded);
+        Assert.True((await service.JoinAsync(ParticipantOne, CancellationToken.None)).Succeeded);
+        var session = Assert.Single(live.Sessions);
+        var questionId = session.Questions[0].Id;
+        publishScopes.Clear();
+
+        live.BlockAnswerSave = true;
+        var answerTask = service.SubmitAnswerAsync(
+            ParticipantOne,
+            new QuizLiveAnswerRequest(questionId, 1),
+            CancellationToken.None);
+        await live.AnswerSaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        clock.Now = Now.AddSeconds(2);
+        var endTask = service.EndAsync(Admin, CancellationToken.None);
+        await Task.WhenAny(endTask, live.LockWaiterEntered.Task).WaitAsync(TimeSpan.FromSeconds(5));
+        live.AnswerSaveRelease.TrySetResult();
+
+        var ended = await endTask.WaitAsync(TimeSpan.FromSeconds(5));
+        var answered = await answerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(ended.Succeeded);
+        Assert.True(answered.Succeeded);
+
+        var finished = await service.GetParticipantCurrentAsync(ParticipantOne, CancellationToken.None);
+        Assert.True(finished.Succeeded);
+        var trainerCount = ended.Value!.Participants
+            .Single(participant => participant.UserId == ParticipantOne.UserId)
+            .CorrectCount;
+        Assert.Equal(finished.Value!.LastFinished!.CorrectCount, trainerCount);
+
+        // Bildirimler transaction/kilidi serileştiren kapsamın dışına, commit sonrasına taşınmalı.
+        Assert.NotEmpty(publishScopes);
+        Assert.All(publishScopes, inSerializedScope => Assert.False(inSerializedScope));
+    }
+
+    [Fact]
     public async Task ConflictExhaustedRetries_ReturnOperationConflict()
     {
         var question = Question("Çakışma sorusu");
@@ -288,6 +336,78 @@ public sealed class QuizLiveServiceTests
 
         public List<QuizLiveAnswer> Answers { get; } = [];
 
+        public bool BlockAnswerSave { get; set; }
+
+        public TaskCompletionSource AnswerSaveEntered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource AnswerSaveRelease { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource LockWaiterEntered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool InSerializedScope => _inSerializedScope.Value;
+
+        private readonly object _lockSync = new();
+        private readonly Queue<TaskCompletionSource> _lockWaiters = new();
+        // Async akışa bağlı kapsam: eşzamanlı End kapsam açsa bile SubmitAnswer'ın commit-sonrası
+        // publish'i kendi akışında false görür (B-18 fix-2).
+        private readonly AsyncLocal<bool> _inSerializedScope = new();
+        private bool _writeLocked;
+        private QuizLiveAnswer? _pendingAnswer;
+
+        public async Task<T> ExecuteSerializedAsync<T>(
+            Func<Task<T>> operation,
+            CancellationToken cancellationToken)
+        {
+            await AcquireWriteLockAsync(cancellationToken);
+            _inSerializedScope.Value = true;
+            try
+            {
+                return await operation();
+            }
+            finally
+            {
+                _inSerializedScope.Value = false;
+                ReleaseWriteLock();
+            }
+        }
+
+        private async Task AcquireWriteLockAsync(CancellationToken cancellationToken)
+        {
+            Task waitTask;
+            lock (_lockSync)
+            {
+                if (!_writeLocked)
+                {
+                    _writeLocked = true;
+                    return;
+                }
+
+                var waiter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _lockWaiters.Enqueue(waiter);
+                LockWaiterEntered.TrySetResult();
+                waitTask = waiter.Task;
+            }
+
+            await waitTask.WaitAsync(cancellationToken);
+        }
+
+        private void ReleaseWriteLock()
+        {
+            lock (_lockSync)
+            {
+                if (_lockWaiters.Count > 0)
+                {
+                    _lockWaiters.Dequeue().SetResult();
+                    return;
+                }
+
+                _writeLocked = false;
+            }
+        }
+
         public Task<QuizLiveSession?> FindActiveAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Sessions.FirstOrDefault(session => session.IsActive));
 
@@ -337,9 +457,25 @@ public sealed class QuizLiveServiceTests
 
         public void AddParticipation(QuizLiveParticipation participation) => Participations.Add(participation);
 
-        public void AddAnswer(QuizLiveAnswer answer) => Answers.Add(answer);
+        public void AddAnswer(QuizLiveAnswer answer) => _pendingAnswer = answer;
 
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public async Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            var pending = _pendingAnswer;
+            if (pending is null)
+            {
+                return;
+            }
+
+            _pendingAnswer = null;
+            if (BlockAnswerSave)
+            {
+                AnswerSaveEntered.TrySetResult();
+                await AnswerSaveRelease.Task.WaitAsync(cancellationToken);
+            }
+
+            Answers.Add(pending);
+        }
     }
 
     private sealed class AlwaysConflictingQuizLiveRepository : IQuizLiveSessionRepository
@@ -384,10 +520,18 @@ public sealed class QuizLiveServiceTests
             SaveAttempts += 1;
             throw new SignageConflictException("Canlı sınav kaydı çakıştı.");
         }
+
+        public Task<T> ExecuteSerializedAsync<T>(
+            Func<Task<T>> operation,
+            CancellationToken cancellationToken) => operation();
     }
 
     private sealed class RecordingNotifier : IQuizLiveNotifier
     {
+        private readonly Action? _onPublish;
+
+        public RecordingNotifier(Action? onPublish = null) => _onPublish = onPublish;
+
         public List<QuizLivePublicView?> PublicViews { get; } = [];
 
         public List<QuizLiveTrainerView?> TrainerViews { get; } = [];
@@ -396,18 +540,21 @@ public sealed class QuizLiveServiceTests
 
         public Task PublishPublicAsync(QuizLivePublicView? active, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             PublicViews.Add(active);
             return Task.CompletedTask;
         }
 
         public Task PublishTrainerAsync(QuizLiveTrainerView? active, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             TrainerViews.Add(active);
             return Task.CompletedTask;
         }
 
         public Task PublishParticipantAsync(Guid userId, QuizLiveParticipantView? view, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             ParticipantViews.Add((userId, view));
             return Task.CompletedTask;
         }

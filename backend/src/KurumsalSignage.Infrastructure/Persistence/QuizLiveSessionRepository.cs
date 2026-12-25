@@ -84,6 +84,25 @@ public sealed class QuizLiveSessionRepository : IQuizLiveSessionRepository
         }
     }
 
+    public async Task<T> ExecuteSerializedAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken)
+    {
+        // B-18: tek aktif sınav olduğundan tüm canlı sınav yazmaları tek advisory transaction
+        // kilidiyle serileşir; End/cevap/katılım/soru geçişi birbirinin arasına giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.Database
+            .SqlQuery<int>($"""
+                WITH lock AS (SELECT pg_advisory_xact_lock(hashtextextended({"quiz_live_write"}, 0)))
+                SELECT 1 AS "Value" FROM lock
+                """)
+            .SingleAsync(cancellationToken);
+
+        var result = await operation();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     private IQueryable<QuizLiveSession> SessionsWithQuestions() =>
         _db.QuizLiveSessions
             .Include(session => session.Questions)
