@@ -388,6 +388,23 @@ public sealed class TrainingServiceTests
         Assert.Null(harness.Notifier.SessionSnapshots[^1]);
     }
 
+    [Fact]
+    public async Task Join_DuringConcurrentEnd_DoesNotLeaveOpenParticipationOnEndedSession()
+    {
+        var harness = new Harness();
+        var active = TrainingSession.Start("Aktif oturum", null, ["forklift"], [], Now);
+        harness.Sessions.Active = active;
+        harness.Sessions.EndActiveWhenParticipationAdded = true;
+
+        var result = await harness.Service.JoinAsync(ParticipantActor("Ayşe Yılmaz"), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("session_not_found", result.Error!.Code);
+        Assert.False(active.IsActive);
+        Assert.Empty(harness.Sessions.Participations);
+        Assert.Empty(harness.Notifier.ParticipantPushes);
+    }
+
     private sealed class FixedClock : TimeProvider
     {
         private DateTimeOffset _now;
@@ -432,6 +449,8 @@ public sealed class TrainingServiceTests
 
         public bool ThrowConflictOnSave { get; set; }
 
+        public bool EndActiveWhenParticipationAdded { get; set; }
+
         public Task<TrainingSession?> FindActiveAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Active is { IsActive: true } ? Active : null);
 
@@ -460,7 +479,15 @@ public sealed class TrainingServiceTests
 
         public void AddSession(TrainingSession session) => _pending = session;
 
-        public void AddParticipation(TrainingParticipation participation) => Participations.Add(participation);
+        public void AddParticipation(TrainingParticipation participation)
+        {
+            if (EndActiveWhenParticipationAdded)
+            {
+                Active?.End(Now.AddSeconds(1));
+            }
+
+            Participations.Add(participation);
+        }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {
