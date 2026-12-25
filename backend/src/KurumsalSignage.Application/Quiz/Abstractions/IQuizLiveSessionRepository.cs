@@ -35,4 +35,12 @@ public interface IQuizLiveSessionRepository
     void AddAnswer(QuizLiveAnswer answer);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Canlı sınav yazma işlemlerini transaction içinde serileştirir (B-18): End, cevap, katılım
+    /// ve soru geçişi aynı anda yürüyemez; çakışma durumunda transaction geri alınır.
+    /// </summary>
+    Task<T> ExecuteSerializedAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken);
 }

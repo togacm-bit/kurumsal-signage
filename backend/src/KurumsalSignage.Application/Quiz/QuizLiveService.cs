@@ -111,19 +111,24 @@ public sealed class QuizLiveService
         {
             try
             {
-                var existing = await _repository.FindActiveAsync(cancellationToken);
-                if (existing is not null)
-                {
-                    return ServiceResult<QuizLiveTrainerView>.Failure(QuizLiveErrors.AlreadyActive());
-                }
+                return await _repository.ExecuteSerializedAsync(
+                    async () =>
+                    {
+                        var existing = await _repository.FindActiveAsync(cancellationToken);
+                        if (existing is not null)
+                        {
+                            return ServiceResult<QuizLiveTrainerView>.Failure(QuizLiveErrors.AlreadyActive());
+                        }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                var session = QuizLiveSession.Start(snapshots, now);
-                _repository.AddSession(session);
-                await _repository.SaveChangesAsync(cancellationToken);
-                await PublishPublicAndTrainerAsync(session, now, cancellationToken);
-                return ServiceResult<QuizLiveTrainerView>.Success(
-                    BuildTrainerView(session, [], [], null, now));
+                        var now = _clock.GetUtcNow().ToUniversalTime();
+                        var session = QuizLiveSession.Start(snapshots, now);
+                        _repository.AddSession(session);
+                        await _repository.SaveChangesAsync(cancellationToken);
+                        await PublishPublicAndTrainerAsync(session, now, cancellationToken);
+                        return ServiceResult<QuizLiveTrainerView>.Success(
+                            BuildTrainerView(session, [], [], null, now));
+                    },
+                    cancellationToken);
             }
             catch (SignageConflictException)
             {
@@ -166,41 +171,46 @@ public sealed class QuizLiveService
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is null)
-                {
-                    return ServiceResult<QuizLiveTrainerSummaryView>.Failure(QuizLiveErrors.NoActiveQuiz());
-                }
+                return await _repository.ExecuteSerializedAsync(
+                    async () =>
+                    {
+                        var active = await _repository.FindActiveAsync(cancellationToken);
+                        if (active is null)
+                        {
+                            return ServiceResult<QuizLiveTrainerSummaryView>.Failure(QuizLiveErrors.NoActiveQuiz());
+                        }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                try
-                {
-                    active.End(now);
-                }
-                catch (InvalidOperationException exception)
-                {
-                    return ServiceResult<QuizLiveTrainerSummaryView>.Failure(
-                        QuizLiveErrors.InvalidState(exception.Message));
-                }
+                        var now = _clock.GetUtcNow().ToUniversalTime();
+                        try
+                        {
+                            active.End(now);
+                        }
+                        catch (InvalidOperationException exception)
+                        {
+                            return ServiceResult<QuizLiveTrainerSummaryView>.Failure(
+                                QuizLiveErrors.InvalidState(exception.Message));
+                        }
 
-                await _repository.SaveChangesAsync(cancellationToken);
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
-                var summary = BuildSummary(active, participations, answers);
+                        await _repository.SaveChangesAsync(cancellationToken);
+                        var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+                        var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                        var summary = BuildSummary(active, participations, answers);
 
-                await _notifier.PublishPublicAsync(null, cancellationToken);
-                await _notifier.PublishTrainerAsync(
-                    new QuizLiveTrainerView(null, null, null, summary),
+                        await _notifier.PublishPublicAsync(null, cancellationToken);
+                        await _notifier.PublishTrainerAsync(
+                            new QuizLiveTrainerView(null, null, null, summary),
+                            cancellationToken);
+                        foreach (var participation in participations)
+                        {
+                            await _notifier.PublishParticipantAsync(
+                                participation.UserId,
+                                BuildFinishedParticipantView(active, participation.UserId, answers),
+                                cancellationToken);
+                        }
+
+                        return ServiceResult<QuizLiveTrainerSummaryView>.Success(summary);
+                    },
                     cancellationToken);
-                foreach (var participation in participations)
-                {
-                    await _notifier.PublishParticipantAsync(
-                        participation.UserId,
-                        BuildFinishedParticipantView(active, participation.UserId, answers),
-                        cancellationToken);
-                }
-
-                return ServiceResult<QuizLiveTrainerSummaryView>.Success(summary);
             }
             catch (SignageConflictException)
             {
@@ -264,37 +274,42 @@ public sealed class QuizLiveService
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is null)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NoActiveQuiz());
-                }
+                return await _repository.ExecuteSerializedAsync(
+                    async () =>
+                    {
+                        var active = await _repository.FindActiveAsync(cancellationToken);
+                        if (active is null)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NoActiveQuiz());
+                        }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                var existing = await _repository.FindParticipationAsync(active.Id, actor.UserId, cancellationToken);
-                if (existing is not null)
-                {
-                    var existingAnswers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
-                    return ServiceResult<QuizLiveParticipantView>.Success(
-                        BuildActiveParticipantView(active, actor.UserId, existingAnswers, now));
-                }
+                        var now = _clock.GetUtcNow().ToUniversalTime();
+                        var existing = await _repository.FindParticipationAsync(active.Id, actor.UserId, cancellationToken);
+                        if (existing is not null)
+                        {
+                            var existingAnswers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                            return ServiceResult<QuizLiveParticipantView>.Success(
+                                BuildActiveParticipantView(active, actor.UserId, existingAnswers, now));
+                        }
 
-                var participation = QuizLiveParticipation.Create(
-                    active.Id,
-                    actor.UserId,
-                    actor.DisplayName,
-                    now);
-                _repository.AddParticipation(participation);
-                await _repository.SaveChangesAsync(cancellationToken);
+                        var participation = QuizLiveParticipation.Create(
+                            active.Id,
+                            actor.UserId,
+                            actor.DisplayName,
+                            now);
+                        _repository.AddParticipation(participation);
+                        await _repository.SaveChangesAsync(cancellationToken);
 
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
-                await _notifier.PublishTrainerAsync(
-                    BuildTrainerView(active, participations, answers, null, now),
+                        var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+                        var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                        await _notifier.PublishTrainerAsync(
+                            BuildTrainerView(active, participations, answers, null, now),
+                            cancellationToken);
+                        var view = BuildActiveParticipantView(active, actor.UserId, answers, now);
+                        await _notifier.PublishParticipantAsync(actor.UserId, view, cancellationToken);
+                        return ServiceResult<QuizLiveParticipantView>.Success(view);
+                    },
                     cancellationToken);
-                var view = BuildActiveParticipantView(active, actor.UserId, answers, now);
-                await _notifier.PublishParticipantAsync(actor.UserId, view, cancellationToken);
-                return ServiceResult<QuizLiveParticipantView>.Success(view);
             }
             catch (SignageConflictException)
             {
@@ -327,57 +342,62 @@ public sealed class QuizLiveService
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is null)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NoActiveQuiz());
-                }
+                return await _repository.ExecuteSerializedAsync(
+                    async () =>
+                    {
+                        var active = await _repository.FindActiveAsync(cancellationToken);
+                        if (active is null)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NoActiveQuiz());
+                        }
 
-                var participation = await _repository.FindParticipationAsync(active.Id, actor.UserId, cancellationToken);
-                if (participation is null)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NotJoined());
-                }
+                        var participation = await _repository.FindParticipationAsync(active.Id, actor.UserId, cancellationToken);
+                        if (participation is null)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.NotJoined());
+                        }
 
-                var current = active.CurrentQuestion;
-                if (current is null || current.Id != request.QuestionId)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.QuestionClosed());
-                }
+                        var current = active.CurrentQuestion;
+                        if (current is null || current.Id != request.QuestionId)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.QuestionClosed());
+                        }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                if (!active.IsQuestionOpen(now))
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.QuestionClosed());
-                }
+                        var now = _clock.GetUtcNow().ToUniversalTime();
+                        if (!active.IsQuestionOpen(now))
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.QuestionClosed());
+                        }
 
-                var existing = await _repository.FindAnswerAsync(current.Id, actor.UserId, cancellationToken);
-                if (existing is not null)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.AlreadyAnswered());
-                }
+                        var existing = await _repository.FindAnswerAsync(current.Id, actor.UserId, cancellationToken);
+                        if (existing is not null)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.AlreadyAnswered());
+                        }
 
-                QuizLiveAnswer answer;
-                try
-                {
-                    answer = QuizLiveAnswer.Create(current, actor.UserId, request.SelectedOptionIndex, now);
-                }
-                catch (ArgumentOutOfRangeException)
-                {
-                    return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.InvalidOption());
-                }
+                        QuizLiveAnswer answer;
+                        try
+                        {
+                            answer = QuizLiveAnswer.Create(current, actor.UserId, request.SelectedOptionIndex, now);
+                        }
+                        catch (ArgumentOutOfRangeException)
+                        {
+                            return ServiceResult<QuizLiveParticipantView>.Failure(QuizLiveErrors.InvalidOption());
+                        }
 
-                _repository.AddAnswer(answer);
-                await _repository.SaveChangesAsync(cancellationToken);
+                        _repository.AddAnswer(answer);
+                        await _repository.SaveChangesAsync(cancellationToken);
 
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
-                await _notifier.PublishTrainerAsync(
-                    BuildTrainerView(active, participations, answers, null, now),
+                        var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+                        var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                        await _notifier.PublishTrainerAsync(
+                            BuildTrainerView(active, participations, answers, null, now),
+                            cancellationToken);
+                        var view = BuildActiveParticipantView(active, actor.UserId, answers, now);
+                        await _notifier.PublishParticipantAsync(actor.UserId, view, cancellationToken);
+                        return ServiceResult<QuizLiveParticipantView>.Success(view);
+                    },
                     cancellationToken);
-                var view = BuildActiveParticipantView(active, actor.UserId, answers, now);
-                await _notifier.PublishParticipantAsync(actor.UserId, view, cancellationToken);
-                return ServiceResult<QuizLiveParticipantView>.Success(view);
             }
             catch (SignageConflictException)
             {
@@ -405,37 +425,42 @@ public sealed class QuizLiveService
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is null)
-                {
-                    return ServiceResult<QuizLiveTrainerView>.Failure(QuizLiveErrors.NoActiveQuiz());
-                }
+                return await _repository.ExecuteSerializedAsync(
+                    async () =>
+                    {
+                        var active = await _repository.FindActiveAsync(cancellationToken);
+                        if (active is null)
+                        {
+                            return ServiceResult<QuizLiveTrainerView>.Failure(QuizLiveErrors.NoActiveQuiz());
+                        }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                try
-                {
-                    mutation(active, now);
-                }
-                catch (InvalidOperationException exception)
-                {
-                    return ServiceResult<QuizLiveTrainerView>.Failure(
-                        QuizLiveErrors.InvalidState(exception.Message));
-                }
+                        var now = _clock.GetUtcNow().ToUniversalTime();
+                        try
+                        {
+                            mutation(active, now);
+                        }
+                        catch (InvalidOperationException exception)
+                        {
+                            return ServiceResult<QuizLiveTrainerView>.Failure(
+                                QuizLiveErrors.InvalidState(exception.Message));
+                        }
 
-                await _repository.SaveChangesAsync(cancellationToken);
-                await PublishPublicAndTrainerAsync(active, now, cancellationToken);
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
-                foreach (var participation in participations)
-                {
-                    await _notifier.PublishParticipantAsync(
-                        participation.UserId,
-                        BuildActiveParticipantView(active, participation.UserId, answers, now),
-                        cancellationToken);
-                }
+                        await _repository.SaveChangesAsync(cancellationToken);
+                        await PublishPublicAndTrainerAsync(active, now, cancellationToken);
+                        var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+                        var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                        foreach (var participation in participations)
+                        {
+                            await _notifier.PublishParticipantAsync(
+                                participation.UserId,
+                                BuildActiveParticipantView(active, participation.UserId, answers, now),
+                                cancellationToken);
+                        }
 
-                return ServiceResult<QuizLiveTrainerView>.Success(
-                    BuildTrainerView(active, participations, answers, null, now));
+                        return ServiceResult<QuizLiveTrainerView>.Success(
+                            BuildTrainerView(active, participations, answers, null, now));
+                    },
+                    cancellationToken);
             }
             catch (SignageConflictException)
             {

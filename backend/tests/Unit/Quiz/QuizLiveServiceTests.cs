@@ -507,6 +507,10 @@ public sealed class QuizLiveServiceTests
             SaveAttempts += 1;
             throw new SignageConflictException("Canlı sınav kaydı çakıştı.");
         }
+
+        public Task<T> ExecuteSerializedAsync<T>(
+            Func<Task<T>> operation,
+            CancellationToken cancellationToken) => operation();
     }
 
     private sealed class RecordingNotifier : IQuizLiveNotifier

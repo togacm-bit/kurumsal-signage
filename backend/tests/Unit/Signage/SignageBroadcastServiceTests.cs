@@ -251,6 +251,14 @@ public sealed class SignageBroadcastServiceTests
             WriteCalls += 1;
             return Task.CompletedTask;
         }
+
+        public Task<T> ExecuteSerializedAsync<T>(
+            Func<Task<T>> operation,
+            CancellationToken cancellationToken)
+        {
+            WriteCalls += 1;
+            return operation();
+        }
     }
 
     private sealed class FakeTrainingRepository : ITrainingSessionRepository
