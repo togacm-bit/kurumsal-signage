@@ -33,10 +33,12 @@ public sealed class TrainingActiveSessionMigrationTests : IAsyncLifetime
             await db.GetService<IMigrator>().MigrateAsync(BeforeMigration);
         }
 
-        // B-30: eşit started_at_utc'te küçük id (PostgreSQL uuid sırası) keeper olarak kalır.
-        var keeperId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-        var sameStartLaterId = Guid.Parse("00000000-0000-0000-0000-000000000002");
-        var firstSupersededId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        // B-30: sıralama anahtarları birbirini maskelememeli — eşit başlangıçta küçük id (keeper)
+        // kalır; heap'te önce giren eşit-başlangıç satırı ve daha küçük id'li geç-başlangıç satırı
+        // keeper'ı gölgeleyemez. Böylece id tie-break'i kaldırıldığında test deterministik kırmızı olur.
+        var keeperId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        var sameStartLaterId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        var firstSupersededId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         var secondSupersededId = Guid.Parse("00000000-0000-0000-0000-000000000004");
         await using (var connection = new NpgsqlConnection(_connectionString))
         {
@@ -44,14 +46,14 @@ public sealed class TrainingActiveSessionMigrationTests : IAsyncLifetime
             await using var command = new NpgsqlCommand(
                 """
                 INSERT INTO training_sessions (id, title, started_at_utc, ended_at_utc)
-                VALUES (@keeper, 'İlk aktif', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
-                       (@sameStart, 'Eşit başlangıç', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
+                VALUES (@sameStart, 'Eşit başlangıç', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
+                       (@keeper, 'İlk aktif', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
                        (@first, 'İkinci aktif', TIMESTAMPTZ '2026-12-18T09:00:00Z', NULL),
                        (@second, 'Üçüncü aktif', TIMESTAMPTZ '2026-12-18T10:00:00Z', NULL);
                 """,
                 connection);
-            command.Parameters.AddWithValue("keeper", keeperId);
             command.Parameters.AddWithValue("sameStart", sameStartLaterId);
+            command.Parameters.AddWithValue("keeper", keeperId);
             command.Parameters.AddWithValue("first", firstSupersededId);
             command.Parameters.AddWithValue("second", secondSupersededId);
             await command.ExecuteNonQueryAsync();
