@@ -818,6 +818,14 @@ describe('QuizQuestionBankPage', () => {
     );
     expect(postedBodies).toHaveLength(0);
 
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Soru 2 ile 6 arasında seçenek içermelidir.'
+    );
+    expect(postedBodies).toHaveLength(0);
+
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
     fireEvent.click(screen.getByRole('radio', { name: 'A' }));
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '4' } });
