@@ -6,6 +6,7 @@ import {
   fetchQuizReportSession,
   type QuizReportDetail
 } from '../../shared/api/client';
+import { Button, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 import {
   fallbackExportFileName,
@@ -90,37 +91,30 @@ export function QuizReportDetailPage() {
 
   if (forbidden) {
     return (
-      <main style={pageStyle}>
-        <h1>{texts.noPermissionTitle}</h1>
-        <p>{texts.noPermissionMessage}</p>
+      <main className="ks-board-page">
+        <PageHeader title={texts.noPermissionTitle} description={texts.noPermissionMessage} />
       </main>
     );
   }
 
   return (
-    <main style={pageStyle}>
+    <main className="ks-board-page">
       <p>
         <Link to="/quiz/reports">{texts.quizReportBackLink}</Link>
       </p>
-      <h1>{texts.quizReportDetailTitle}</h1>
+      <PageHeader title={texts.quizReportDetailTitle} />
 
       {error ? (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {error}
-        </p>
+        <Notice variant="error">{error}</Notice>
       ) : detail === null ? (
         <p role="status">{texts.loading}</p>
       ) : (
         <>
-          <section aria-labelledby="quiz-report-summary-heading">
-            <h2 id="quiz-report-summary-heading">{texts.quizReportSummaryHeading}</h2>
-            <dl
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
-                gap: '0.5rem 1.5rem'
-              }}
-            >
+          <section className="ks-panel" aria-labelledby="quiz-report-summary-heading">
+            <h2 id="quiz-report-summary-heading" className="ks-board-section__title">
+              {texts.quizReportSummaryHeading}
+            </h2>
+            <dl className="ks-summary-grid">
               <div>
                 <dt>{texts.quizReportColumnStartedAt}</dt>
                 <dd>{formatIstanbulDateTime(detail.startedAtUtc)}</dd>
@@ -142,130 +136,105 @@ export function QuizReportDetailPage() {
                 <dd>{formatAverage(detail.averageCorrect)}</dd>
               </div>
             </dl>
-            <button type="button" onClick={() => void handleExport()} disabled={exporting}>
-              {exporting ? texts.quizReportExporting : texts.quizReportExportButton}
-            </button>
+            <div className="ks-form-actions">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => void handleExport()}
+                disabled={exporting}
+              >
+                {exporting ? texts.quizReportExporting : texts.quizReportExportButton}
+              </Button>
+            </div>
             {exporting && <p role="status">{texts.quizReportExporting}</p>}
-            {exportError && (
-              <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                {exportError}
-              </p>
-            )}
+            {exportError && <Notice variant="error">{exportError}</Notice>}
           </section>
 
-          <section aria-labelledby="quiz-report-participants-heading">
-            <h2 id="quiz-report-participants-heading">{texts.quizReportParticipantsHeading}</h2>
+          <section className="ks-panel" aria-labelledby="quiz-report-participants-heading">
+            <h2 id="quiz-report-participants-heading" className="ks-board-section__title">
+              {texts.quizReportParticipantsHeading}
+            </h2>
             {detail.participants.length === 0 ? (
-              <p>{texts.quizReportNoParticipants}</p>
-            ) : (
-              <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                <table
-                  aria-label={texts.quizReportParticipantsHeading}
-                  style={{ borderCollapse: 'collapse', width: '100%', minWidth: '30rem' }}
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col" style={cellStyle}>
-                        {texts.quizReportColumnName}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.quizReportColumnCorrect}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.quizReportColumnTotal}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.quizReportColumnJoinedAt}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.participants.map((participant) => (
-                      <tr key={participant.userId}>
-                        <td style={cellStyle}>{participant.displayName}</td>
-                        <td style={cellStyle}>{participant.correctCount}</td>
-                        <td style={cellStyle}>{participant.totalQuestions}</td>
-                        <td style={cellStyle}>{formatIstanbulDateTime(participant.joinedAtUtc)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="ks-empty-state">
+                <p>{texts.quizReportNoParticipants}</p>
               </div>
+            ) : (
+              <table className="ks-schedule">
+                <caption>{texts.quizReportParticipantsHeading}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{texts.quizReportColumnName}</th>
+                    <th scope="col">{texts.quizReportColumnCorrect}</th>
+                    <th scope="col">{texts.quizReportColumnTotal}</th>
+                    <th scope="col">{texts.quizReportColumnJoinedAt}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.participants.map((participant) => (
+                    <tr key={participant.userId}>
+                      <td data-label={texts.quizReportColumnName}>{participant.displayName}</td>
+                      <td data-label={texts.quizReportColumnCorrect}>{participant.correctCount}</td>
+                      <td data-label={texts.quizReportColumnTotal}>{participant.totalQuestions}</td>
+                      <td data-label={texts.quizReportColumnJoinedAt}>
+                        {formatIstanbulDateTime(participant.joinedAtUtc)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
 
           <section aria-labelledby="quiz-report-questions-heading">
-            <h2 id="quiz-report-questions-heading">{texts.quizReportQuestionsHeading}</h2>
-            {detail.questions.map((question) => (
-              <article key={question.questionId} style={{ marginBottom: '1.5rem' }}>
-                <h3 style={{ overflowWrap: 'anywhere' }}>
-                  {formatQuestionHeading(
-                    texts.quizReportQuestionHeading,
-                    question.order,
-                    question.text
-                  )}
-                </h3>
-                <p>
-                  {texts.quizReportCorrectAnswerLabel}: <strong>{question.correctAnswer}</strong>
-                  {' — '}
-                  {texts.quizReportCorrectAnswerCountLabel}:{' '}
-                  <strong>{question.correctAnswerCount}</strong>
-                </p>
-                <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                  <table
-                    aria-label={formatQuestionHeading(
-                      texts.quizReportQuestionHeading,
-                      question.order,
-                      question.text
-                    )}
-                    style={{ borderCollapse: 'collapse', width: '100%', minWidth: '24rem' }}
-                  >
+            <h2 id="quiz-report-questions-heading" className="ks-board-section__title">
+              {texts.quizReportQuestionsHeading}
+            </h2>
+            {detail.questions.map((question) => {
+              const heading = formatQuestionHeading(
+                texts.quizReportQuestionHeading,
+                question.order,
+                question.text
+              );
+
+              return (
+                <article key={question.questionId} className="ks-panel ks-report-question">
+                  <h3>{heading}</h3>
+                  <p>
+                    {texts.quizReportCorrectAnswerLabel}:{' '}
+                    <strong>{question.correctAnswer}</strong>
+                    {' — '}
+                    {texts.quizReportCorrectAnswerCountLabel}:{' '}
+                    <strong>{question.correctAnswerCount}</strong>
+                  </p>
+                  <table className="ks-schedule">
+                    <caption>{heading}</caption>
                     <thead>
                       <tr>
-                        <th scope="col" style={cellStyle}>
-                          {texts.quizReportColumnOption}
-                        </th>
-                        <th scope="col" style={cellStyle}>
-                          {texts.quizReportColumnOptionText}
-                        </th>
-                        <th scope="col" style={cellStyle}>
-                          {texts.quizReportColumnAnswerCount}
-                        </th>
+                        <th scope="col">{texts.quizReportColumnOption}</th>
+                        <th scope="col">{texts.quizReportColumnOptionText}</th>
+                        <th scope="col">{texts.quizReportColumnAnswerCount}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {question.options.map((option) => (
                         <tr key={option.optionIndex}>
-                          <td style={cellStyle}>{letterAt(option.optionIndex)}</td>
-                          <td style={cellStyle}>{option.text}</td>
-                          <td style={cellStyle}>{option.answerCount}</td>
+                          <td data-label={texts.quizReportColumnOption}>
+                            {letterAt(option.optionIndex)}
+                          </td>
+                          <td data-label={texts.quizReportColumnOptionText}>{option.text}</td>
+                          <td data-label={texts.quizReportColumnAnswerCount}>
+                            {option.answerCount}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </section>
         </>
       )}
     </main>
   );
 }
-
-const pageStyle = {
-  fontFamily: 'system-ui, sans-serif',
-  maxWidth: '60rem',
-  margin: '3rem auto',
-  padding: '0 1rem',
-  color: '#111827',
-  boxSizing: 'border-box' as const,
-  overflowWrap: 'anywhere' as const
-};
-
-const cellStyle = {
-  borderBottom: '1px solid #d1d5db',
-  padding: '0.5rem',
-  textAlign: 'left' as const,
-  verticalAlign: 'top' as const
-};
