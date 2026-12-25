@@ -438,7 +438,7 @@ export function TrainingAdminPage() {
                   <p>{texts.trainingNoParticipants}</p>
                 </div>
               ) : (
-                <ul>
+                <ul className="ks-participant-list">
                   {active.participants.map((participant, index) => (
                     <li key={`${participant.displayName}-${participant.joinedAtUtc}-${index}`}>
                       {participant.displayName} — {formatTrainingTime(participant.joinedAtUtc)}
