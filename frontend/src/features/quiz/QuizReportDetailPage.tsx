@@ -160,7 +160,9 @@ export function QuizReportDetailPage() {
               </div>
             ) : (
               <table className="ks-schedule">
-                <caption>{texts.quizReportParticipantsHeading}</caption>
+                <caption className="ks-visually-hidden">
+                  {texts.quizReportParticipantsHeading}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">{texts.quizReportColumnName}</th>
@@ -207,7 +209,7 @@ export function QuizReportDetailPage() {
                     <strong>{question.correctAnswerCount}</strong>
                   </p>
                   <table className="ks-schedule">
-                    <caption>{heading}</caption>
+                    <caption className="ks-visually-hidden">{heading}</caption>
                     <thead>
                       <tr>
                         <th scope="col">{texts.quizReportColumnOption}</th>

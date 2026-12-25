@@ -135,7 +135,9 @@ describe('QuizReportDetailPage', () => {
 
     const participantTable = screen.getByRole('table', { name: 'Katılımcı sonuçları' });
     expect(participantTable).toHaveClass('ks-schedule');
-    expect(within(participantTable).getByText('Katılımcı sonuçları').tagName).toBe('CAPTION');
+    const participantCaption = within(participantTable).getByText('Katılımcı sonuçları');
+    expect(participantCaption.tagName).toBe('CAPTION');
+    expect(participantCaption).toHaveClass('ks-visually-hidden');
     for (const header of within(participantTable).getAllByRole('columnheader')) {
       expect(header).toHaveAttribute('scope', 'col');
     }
@@ -156,7 +158,9 @@ describe('QuizReportDetailPage', () => {
     expect(questionHeading.closest('.ks-report-question')).not.toBeNull();
     const questionTable = screen.getByRole('table', { name: 'Soru 1: Birinci rapor sorusu' });
     expect(questionTable).toHaveClass('ks-schedule');
-    expect(within(questionTable).getByText('Soru 1: Birinci rapor sorusu').tagName).toBe('CAPTION');
+    const questionCaption = within(questionTable).getByText('Soru 1: Birinci rapor sorusu');
+    expect(questionCaption.tagName).toBe('CAPTION');
+    expect(questionCaption).toHaveClass('ks-visually-hidden');
     for (const header of within(questionTable).getAllByRole('columnheader')) {
       expect(header).toHaveAttribute('scope', 'col');
     }

@@ -672,6 +672,19 @@ textarea.ks-field__control {
   font-size: var(--ks-font-size-lg);
 }
 
+.ks-visually-hidden,
+.ks-schedule caption.ks-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .ks-schedule th {
   padding: var(--ks-space-2) var(--ks-space-3);
   text-align: left;

@@ -72,7 +72,7 @@ export function QuizReportsPage() {
             {texts.quizReportListHeading}
           </h2>
           <table className="ks-schedule">
-            <caption>{texts.quizReportListHeading}</caption>
+            <caption className="ks-visually-hidden">{texts.quizReportListHeading}</caption>
             <thead>
               <tr>
                 <th scope="col">{texts.quizReportColumnStartedAt}</th>
