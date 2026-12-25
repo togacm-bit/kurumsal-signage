@@ -357,21 +357,14 @@ public sealed class TrainingService
         {
             try
             {
-                var active = await _repository.FindActiveAsync(cancellationToken);
-                if (active is null)
+                var now = _clock.GetUtcNow().ToUniversalTime();
+                var ended = await _repository.EndActiveSessionAsync(now, cancellationToken);
+                if (ended is null)
                 {
                     return ServiceResult<TrainingSessionSummary>.Failure(TrainingErrors.NoActiveSession());
                 }
 
-                var now = _clock.GetUtcNow().ToUniversalTime();
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                foreach (var participation in participations)
-                {
-                    participation.Close(now);
-                }
-
-                active.End(now);
-                await _repository.SaveChangesAsync(cancellationToken);
+                var (active, participations) = ended.Value;
                 foreach (var item in active.PresentationItems)
                 {
                     if (item.MediaFileName is not null)
@@ -424,8 +417,11 @@ public sealed class TrainingService
 
                 var now = _clock.GetUtcNow().ToUniversalTime();
                 var participation = TrainingParticipation.Create(active.Id, actor.UserId, actor.DisplayName, now);
-                _repository.AddParticipation(participation);
-                await _repository.SaveChangesAsync(cancellationToken);
+                var joined = await _repository.TryJoinActiveSessionAsync(participation, cancellationToken);
+                if (joined is null)
+                {
+                    return ServiceResult<TrainingMyParticipationView>.Failure(TrainingErrors.NoActiveSession());
+                }
 
                 var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
                 await _notifier.PublishParticipantsChangedAsync(LiveParticipants(participations), cancellationToken);

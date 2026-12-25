@@ -286,7 +286,21 @@ public sealed class SignageBroadcastServiceTests
 
         public void AddSession(TrainingSession session) => WriteCalls += 1;
 
-        public void AddParticipation(TrainingParticipation participation) => WriteCalls += 1;
+        public Task<TrainingParticipation?> TryJoinActiveSessionAsync(
+            TrainingParticipation participation,
+            CancellationToken cancellationToken)
+        {
+            WriteCalls += 1;
+            return Task.FromResult<TrainingParticipation?>(null);
+        }
+
+        public Task<(TrainingSession Session, IReadOnlyList<TrainingParticipation> Participations)?> EndActiveSessionAsync(
+            DateTimeOffset endedAtUtc,
+            CancellationToken cancellationToken)
+        {
+            WriteCalls += 1;
+            return Task.FromResult<(TrainingSession, IReadOnlyList<TrainingParticipation>)?>(null);
+        }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {
