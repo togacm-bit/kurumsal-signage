@@ -647,6 +647,7 @@ describe('QuizLiveAdminPage', () => {
       stubApi({
         trainerCurrent: () => jsonResponse(activeTrainer()),
         close: () => jsonResponse({ title: 'Soru kapatılamadı.' }, 500),
+        next: () => jsonResponse({ title: 'Sonraki soru açılamadı.' }, 500),
         end: () => jsonResponse({ title: 'Sınav bitirilemedi.' }, 500)
       })
     );
@@ -657,6 +658,25 @@ describe('QuizLiveAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Soru kapatılamadı.');
     expect(screen.getByRole('button', { name: 'Soruyu bitir' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeEnabled();
+
+    await waitFor(() => expect(hub.handlers).not.toBeNull());
+    act(() => {
+      hub.handlers!.onTrainerStateChanged!(
+        activeTrainer({
+          currentQuestion: {
+            question: questionView({ isOpen: false, remainingSeconds: 0, correctAnswer: 'B' }),
+            distribution: { totalParticipants: 2, answeredCount: 1, optionCounts: [0, 1, 0] }
+          }
+        })
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Sonraki soru açılamadı.')
+    );
+    expect(screen.getByRole('button', { name: 'Sonraki soru' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeEnabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
