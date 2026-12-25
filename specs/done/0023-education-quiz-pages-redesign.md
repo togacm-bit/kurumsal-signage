@@ -1,6 +1,6 @@
 # Spec 0023 — education-quiz-pages-redesign
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0023-plan.md`
 - Self-critique: done
@@ -38,22 +38,22 @@ Spec 0020 kabuğu ve temel tasarım sistemini, spec 0021 ve 0022 signage sayfala
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Üç sayfa da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; satır içi renk/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur ve CSP/paket dosyaları değişmez.
-- [ ] AC-2 — Canlı Eğitim sayfası yükleme/yükleme hatası durumlarını doğru rollerle gösterir; başlatma formu etiketli alanlarla, ekipman onay kutuları ve tıklama sırasıyla 50 sınırlı sunum içeriği seçimi (sayaç, kaldırma, boş/içerik hatası) ile gelir; başlatılıyor/devre dışı, başarıda temizleme+duyuru ve hatada değer/seçim koruma davranışları mevcut `id`/etiket/mesajlarla korunur.
-- [ ] AC-3 — Canlı Eğitim aktif oturumunda başlık/açıklama/ekipman/katılımcılar/bitirme ve varsa sunum konumu (X / N canlı bölge, sınırlarda devre dışı önceki/sonraki, 409 tazeleme, `PresentationContent` değişmeden) doğru rollerle korunur; canlı katılımcı/oturum güncellemeleri ve yeniden bağlanma tazelemesi çalışır; bitmiş oturum özeti Yeni oturum eylemi ve katılımcı çizelgesi/boş durumuyla gösterilir.
-- [ ] AC-4 — Soru Bankası sayfası yükleme/yetkisiz/yükleme hatası/boş liste/liste durumlarını korur; yeni soru ve düzenleme düzenleyicisi tüm mevcut alan, kural, Türkçe doğrulama mesajı, değer koruma, kaydetme/devre dışı ve başarıda kapanma+tazeleme davranışlarıyla çalışır; satır içi silme onayı, iptal, silme sırasında devre dışı, hata ve başarıda tazeleme davranışları korunur.
-- [ ] AC-5 — Soru Bankası Excel bölümü şablon indirme (indiriliyor/devre dışı/hata), dosya seçme + içe aktarma (dosya yok hatası, içe aktarılıyor/devre dışı, başarıda sayı duyurusu+alan temizleme+tazeleme, sunucu hatasında başlık + satır hataları listesi ve liste değişmeden kalma) davranışlarını korur; uzun metin ve satır hataları taşmadan sarılır.
-- [ ] AC-6 — Canlı Sınav sayfası yükleme/yetkisiz/yükleme hatası/aktif yok ve kurulum (boş banka, soru seçimi, seçilen sayısı, 50 sınırı, seçim yok/sunucu hatası, başlatılıyor/devre dışı, İptal) durumlarını korur; aktif soruda ilerleme, kalan süre geri sayımı ve süre bitince tazeleme, katılımcı/yanıtlayan sayıları, seçenek dağılımı, kapalı soruda metin+çerçeveyle doğru cevap, kapat/sonraki/bitir işlemleri (devre dışı+işlem metni, `status`/`alert`) ve canlı güncelleme/yeniden bağlanma tazelemesi çalışır.
-- [ ] AC-7 — Canlı Sınav özeti soru sayısını, katılımcı çizelgesini/boş durumunu gösterir ve yükleme hatası varken "aktif sınav yok" metni görünmez; Canlı Eğitim özeti, Soru Bankası listesi ve Canlı Sınav özeti çizelgeleri `caption` + `scope="col"` + `data-label` ile pano çizelgesi dilinde sunulur ve ≤640 px'te yatay taşmadan dikey bloklara döner.
-- [ ] AC-8 — Üç sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (formlar, onay kutuları, seçim/sıralı listeler, sunum kartı, dağılım listesi ve çizelgeler kullanılabilir), 1920 px'te içerik aşırı gerilmez; yeni/genişletilen ortak sınıf ve token çiftleri `shared/ui` düzeyinde tanımlanır, token/AA testleri ve davranışsal bileşen testleriyle kanıtlanır.
-- [ ] AC-9 — Başlık hiyerarşisi, mevcut `aria-labelledby`/`id`/`data-testid` değerleri, form etiketleri, `fieldset`/`legend`, radyo grubu, `alert`/`status` rolleri, canlı bölge, erişilebilir düğme adları, klavye sırası ve görünür odak korunur/güçlenir; üç sayfanın mevcut işlevsel davranışları, API çağrıları, doğrulama/mesajları ve rota/yetki davranışları değişmez; mevcut testler assert zayıflatmadan geçer, yeni testler eklenir ve `scripts/check` tam profil yeşildir.
+- [x] AC-1 — Üç sayfa da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; satır içi renk/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur ve CSP/paket dosyaları değişmez.
+- [x] AC-2 — Canlı Eğitim sayfası yükleme/yükleme hatası durumlarını doğru rollerle gösterir; başlatma formu etiketli alanlarla, ekipman onay kutuları ve tıklama sırasıyla 50 sınırlı sunum içeriği seçimi (sayaç, kaldırma, boş/içerik hatası) ile gelir; başlatılıyor/devre dışı, başarıda temizleme+duyuru ve hatada değer/seçim koruma davranışları mevcut `id`/etiket/mesajlarla korunur.
+- [x] AC-3 — Canlı Eğitim aktif oturumunda başlık/açıklama/ekipman/katılımcılar/bitirme ve varsa sunum konumu (X / N canlı bölge, sınırlarda devre dışı önceki/sonraki, 409 tazeleme, `PresentationContent` değişmeden) doğru rollerle korunur; canlı katılımcı/oturum güncellemeleri ve yeniden bağlanma tazelemesi çalışır; bitmiş oturum özeti Yeni oturum eylemi ve katılımcı çizelgesi/boş durumuyla gösterilir.
+- [x] AC-4 — Soru Bankası sayfası yükleme/yetkisiz/yükleme hatası/boş liste/liste durumlarını korur; yeni soru ve düzenleme düzenleyicisi tüm mevcut alan, kural, Türkçe doğrulama mesajı, değer koruma, kaydetme/devre dışı ve başarıda kapanma+tazeleme davranışlarıyla çalışır; satır içi silme onayı, iptal, silme sırasında devre dışı, hata ve başarıda tazeleme davranışları korunur.
+- [x] AC-5 — Soru Bankası Excel bölümü şablon indirme (indiriliyor/devre dışı/hata), dosya seçme + içe aktarma (dosya yok hatası, içe aktarılıyor/devre dışı, başarıda sayı duyurusu+alan temizleme+tazeleme, sunucu hatasında başlık + satır hataları listesi ve liste değişmeden kalma) davranışlarını korur; uzun metin ve satır hataları taşmadan sarılır.
+- [x] AC-6 — Canlı Sınav sayfası yükleme/yetkisiz/yükleme hatası/aktif yok ve kurulum (boş banka, soru seçimi, seçilen sayısı, 50 sınırı, seçim yok/sunucu hatası, başlatılıyor/devre dışı, İptal) durumlarını korur; aktif soruda ilerleme, kalan süre geri sayımı ve süre bitince tazeleme, katılımcı/yanıtlayan sayıları, seçenek dağılımı, kapalı soruda metin+çerçeveyle doğru cevap, kapat/sonraki/bitir işlemleri (devre dışı+işlem metni, `status`/`alert`) ve canlı güncelleme/yeniden bağlanma tazelemesi çalışır.
+- [x] AC-7 — Canlı Sınav özeti soru sayısını, katılımcı çizelgesini/boş durumunu gösterir ve yükleme hatası varken "aktif sınav yok" metni görünmez; Canlı Eğitim özeti, Soru Bankası listesi ve Canlı Sınav özeti çizelgeleri `caption` + `scope="col"` + `data-label` ile pano çizelgesi dilinde sunulur ve ≤640 px'te yatay taşmadan dikey bloklara döner.
+- [x] AC-8 — Üç sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (formlar, onay kutuları, seçim/sıralı listeler, sunum kartı, dağılım listesi ve çizelgeler kullanılabilir), 1920 px'te içerik aşırı gerilmez; yeni/genişletilen ortak sınıf ve token çiftleri `shared/ui` düzeyinde tanımlanır, token/AA testleri ve davranışsal bileşen testleriyle kanıtlanır.
+- [x] AC-9 — Başlık hiyerarşisi, mevcut `aria-labelledby`/`id`/`data-testid` değerleri, form etiketleri, `fieldset`/`legend`, radyo grubu, `alert`/`status` rolleri, canlı bölge, erişilebilir düğme adları, klavye sırası ve görünür odak korunur/güçlenir; üç sayfanın mevcut işlevsel davranışları, API çağrıları, doğrulama/mesajları ve rota/yetki davranışları değişmez; mevcut testler assert zayıflatmadan geçer, yeni testler eklenir ve `scripts/check` tam profil yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
