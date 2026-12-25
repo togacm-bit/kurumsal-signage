@@ -18,6 +18,7 @@ import {
   type QuizQuestion,
   type QuizQuestionInput
 } from '../../shared/api/client';
+import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -366,18 +367,8 @@ export function QuizQuestionBankPage() {
 
   if (forbidden) {
     return (
-      <main
-        style={{
-          fontFamily: 'system-ui, sans-serif',
-          maxWidth: '60rem',
-          margin: '3rem auto',
-          padding: '0 1rem',
-          color: '#111827',
-          boxSizing: 'border-box'
-        }}
-      >
-        <h1>{texts.noPermissionTitle}</h1>
-        <p>{texts.noPermissionMessage}</p>
+      <main className="ks-board-page">
+        <PageHeader title={texts.noPermissionTitle} description={texts.noPermissionMessage} />
       </main>
     );
   }
@@ -385,246 +376,195 @@ export function QuizQuestionBankPage() {
   const loading = questions === null;
 
   return (
-    <main
-      style={{
-        fontFamily: 'system-ui, sans-serif',
-        maxWidth: '60rem',
-        margin: '3rem auto',
-        padding: '0 1rem',
-        color: '#111827',
-        boxSizing: 'border-box'
-      }}
-    >
-      <h1>{texts.quizTitle}</h1>
-      <p>{texts.quizSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader
+        title={texts.quizTitle}
+        description={texts.quizSubtitle}
+        actions={
+          editorMode === 'closed' ? (
+            <Button type="button" variant="primary" onClick={openCreate}>
+              {texts.quizNewQuestion}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {loading ? (
         <p role="status">{texts.loading}</p>
       ) : (
         <>
-          {loadError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {loadError}
-            </p>
-          )}
+          {loadError && <Notice variant="error">{loadError}</Notice>}
 
-          {statusMessage && (
-            <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
-              {statusMessage}
-            </p>
-          )}
+          {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
-          {deleteError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {deleteError}
-            </p>
-          )}
-
-          {editorMode === 'closed' && (
-            <p>
-              <button type="button" onClick={openCreate}>
-                {texts.quizNewQuestion}
-              </button>
-            </p>
-          )}
+          {deleteError && <Notice variant="error">{deleteError}</Notice>}
 
           {editorMode !== 'closed' && (
-            <section aria-labelledby="quiz-editor-heading">
-              <h2 id="quiz-editor-heading">
+            <section className="ks-panel" aria-labelledby="quiz-editor-heading">
+              <h2 id="quiz-editor-heading" className="ks-board-section__title">
                 {editorMode === 'edit' ? texts.quizEditQuestion : texts.quizNewQuestion}
               </h2>
-              {formError && (
-                <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                  {formError}
-                </p>
-              )}
-              <form onSubmit={handleSave} noValidate>
-                <p>
-                  <label htmlFor="quiz-question-text">{texts.quizQuestionText}</label>
-                  <br />
-                  <textarea
+              {formError && <Notice variant="error">{formError}</Notice>}
+              <form onSubmit={handleSave} noValidate className="ks-form-grid">
+                <div className="ks-field--full">
+                  <FormField
                     id="quiz-question-text"
+                    label={texts.quizQuestionText}
+                    value={form.text}
+                    onChange={(value) => setForm((previous) => ({ ...previous, text: value }))}
+                    multiline
                     rows={3}
                     maxLength={MAX_QUESTION_LENGTH}
-                    value={form.text}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, text: event.target.value }))
-                    }
                   />
-                </p>
+                </div>
 
-                <fieldset
-                  style={{
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    padding: '0.75rem',
-                    minWidth: 0
-                  }}
-                >
-                  <legend>{texts.quizOptionsLegend}</legend>
+                <fieldset className="ks-fieldset ks-field--full">
+                  <legend className="ks-board-section__title">{texts.quizOptionsLegend}</legend>
                   {form.options.map((option, index) => {
                     const letter = letterAt(index);
                     return (
-                      <div key={letter} style={{ marginBottom: '0.5rem' }}>
-                        <label htmlFor={`quiz-option-${letter}`}>
-                          {texts.quizOptionLabelPrefix}
-                          {letter}
-                        </label>
-                        <br />
-                        <input
-                          id={`quiz-option-${letter}`}
-                          type="text"
-                          maxLength={MAX_OPTION_LENGTH}
-                          value={option}
-                          style={{ width: '100%', boxSizing: 'border-box' }}
-                          onChange={(event) => updateOption(index, event.target.value)}
-                        />
-                      </div>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={addOption}
-                    disabled={form.options.length >= MAX_OPTIONS}
-                  >
-                    {texts.quizAddOption}
-                  </button>
-                </fieldset>
-
-                <fieldset
-                  style={{
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    padding: '0.75rem',
-                    marginTop: '0.75rem'
-                  }}
-                >
-                  <legend>{texts.quizCorrectAnswerLegend}</legend>
-                  {form.options.map((option, index) => {
-                    const letter = letterAt(index);
-                    return (
-                      <label
+                      <FormField
                         key={letter}
-                        htmlFor={`quiz-correct-${letter}`}
-                        style={{ display: 'inline-block', marginRight: '1rem' }}
-                      >
-                        <input
-                          id={`quiz-correct-${letter}`}
-                          type="radio"
-                          name="quiz-correct-answer"
-                          value={letter}
-                          checked={form.correctAnswer === letter}
-                          disabled={option.trim() === ''}
-                          onChange={() =>
-                            setForm((previous) => ({ ...previous, correctAnswer: letter }))
-                          }
-                        />{' '}
-                        {letter}
-                      </label>
+                        id={`quiz-option-${letter}`}
+                        label={`${texts.quizOptionLabelPrefix}${letter}`}
+                        value={option}
+                        onChange={(value) => updateOption(index, value)}
+                        maxLength={MAX_OPTION_LENGTH}
+                      />
                     );
                   })}
+                  <div className="ks-form-actions">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={addOption}
+                      disabled={form.options.length >= MAX_OPTIONS}
+                    >
+                      {texts.quizAddOption}
+                    </Button>
+                  </div>
                 </fieldset>
 
-                <p>
-                  <label htmlFor="quiz-duration">{texts.quizDuration}</label>
-                  <br />
-                  <input
-                    id="quiz-duration"
-                    type="text"
-                    inputMode="numeric"
-                    aria-describedby="quiz-duration-hint"
-                    value={form.duration}
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, duration: event.target.value }))
-                    }
-                  />
-                  <br />
-                  <small id="quiz-duration-hint">{texts.quizDurationHint}</small>
-                </p>
+                <fieldset className="ks-fieldset ks-field--full">
+                  <legend className="ks-board-section__title">
+                    {texts.quizCorrectAnswerLegend}
+                  </legend>
+                  <div className="ks-checkbox-list">
+                    {form.options.map((option, index) => {
+                      const letter = letterAt(index);
+                      return (
+                        <label key={letter} htmlFor={`quiz-correct-${letter}`} className="ks-checkbox-row">
+                          <input
+                            id={`quiz-correct-${letter}`}
+                            type="radio"
+                            name="quiz-correct-answer"
+                            value={letter}
+                            checked={form.correctAnswer === letter}
+                            disabled={option.trim() === ''}
+                            onChange={() =>
+                              setForm((previous) => ({ ...previous, correctAnswer: letter }))
+                            }
+                          />
+                          <span>{letter}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-                <p>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    style={{ marginRight: '0.5rem' }}
-                  >
+                <FormField
+                  id="quiz-duration"
+                  label={texts.quizDuration}
+                  value={form.duration}
+                  onChange={(value) => setForm((previous) => ({ ...previous, duration: value }))}
+                  inputMode="numeric"
+                  hint={texts.quizDurationHint}
+                />
+
+                <div className="ks-form-actions ks-field--full">
+                  <Button type="submit" variant="primary" disabled={saving}>
                     {saving ? texts.quizSaving : texts.quizSave}
-                  </button>
-                  <button type="button" onClick={closeEditor} disabled={saving}>
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={closeEditor} disabled={saving}>
                     {texts.quizCancel}
-                  </button>
-                </p>
+                  </Button>
+                </div>
               </form>
             </section>
           )}
 
-          <section aria-labelledby="quiz-list-heading">
-            <h2 id="quiz-list-heading">{texts.quizListHeading}</h2>
-            {!loadError && questions.length === 0 && <p>{texts.quizEmpty}</p>}
+          <section className="ks-panel" aria-labelledby="quiz-list-heading">
+            <h2 id="quiz-list-heading" className="ks-board-section__title">
+              {texts.quizListHeading}
+            </h2>
+            {!loadError && questions.length === 0 && (
+              <div className="ks-empty-state">
+                <p>{texts.quizEmpty}</p>
+              </div>
+            )}
             {questions.length > 0 && (
-              <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="ks-schedule">
+                  <caption>{texts.quizBankTableCaption}</caption>
                   <thead>
                     <tr>
-                      <th style={{ textAlign: 'left' }}>{texts.quizColumnQuestion}</th>
-                      <th style={{ textAlign: 'left' }}>{texts.quizColumnOptionCount}</th>
-                      <th style={{ textAlign: 'left' }}>{texts.quizColumnCorrectAnswer}</th>
-                      <th style={{ textAlign: 'left' }}>{texts.quizColumnDuration}</th>
-                      <th style={{ textAlign: 'left' }}>{texts.quizColumnActions}</th>
+                      <th scope="col">{texts.quizColumnQuestion}</th>
+                      <th scope="col">{texts.quizColumnOptionCount}</th>
+                      <th scope="col">{texts.quizColumnCorrectAnswer}</th>
+                      <th scope="col">{texts.quizColumnDuration}</th>
+                      <th scope="col">{texts.quizColumnActions}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {questions.map((question) => (
                       <tr key={question.id}>
                         <td
-                          style={{
-                            overflowWrap: 'anywhere',
-                            paddingRight: '0.75rem',
-                            verticalAlign: 'top'
-                          }}
+                          data-label={texts.quizColumnQuestion}
+                          style={{ overflowWrap: 'anywhere' }}
                         >
                           {question.text}
                         </td>
-                        <td style={{ verticalAlign: 'top' }}>{question.options.length}</td>
-                        <td style={{ verticalAlign: 'top' }}>{question.correctAnswer}</td>
-                        <td style={{ verticalAlign: 'top' }}>{question.durationSeconds}</td>
-                        <td style={{ verticalAlign: 'top' }}>
+                        <td data-label={texts.quizColumnOptionCount}>{question.options.length}</td>
+                        <td data-label={texts.quizColumnCorrectAnswer}>{question.correctAnswer}</td>
+                        <td data-label={texts.quizColumnDuration}>{question.durationSeconds}</td>
+                        <td data-label={texts.quizColumnActions}>
                           {confirmDeleteId === question.id ? (
                             <div>
-                              <p style={{ margin: '0 0 0.25rem' }}>
-                                {texts.quizConfirmDelete}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(question.id)}
-                                disabled={deletingId === question.id}
-                                style={{ marginRight: '0.5rem' }}
-                              >
-                                {deletingId === question.id
-                                  ? texts.quizDeleting
-                                  : texts.quizConfirmDeleteYes}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                disabled={deletingId === question.id}
-                              >
-                                {texts.quizCancel}
-                              </button>
+                              <p>{texts.quizConfirmDelete}</p>
+                              <div className="ks-schedule__actions">
+                                <Button
+                                  type="button"
+                                  variant="danger"
+                                  onClick={() => void handleDelete(question.id)}
+                                  disabled={deletingId === question.id}
+                                >
+                                  {deletingId === question.id
+                                    ? texts.quizDeleting
+                                    : texts.quizConfirmDeleteYes}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  disabled={deletingId === question.id}
+                                >
+                                  {texts.quizCancel}
+                                </Button>
+                              </div>
                             </div>
                           ) : (
-                            <div>
-                              <button
+                            <div className="ks-schedule__actions">
+                              <Button
                                 type="button"
+                                variant="secondary"
                                 onClick={() => openEdit(question)}
                                 disabled={deletingId === question.id}
-                                style={{ marginRight: '0.5rem' }}
                               >
                                 {texts.quizEdit}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="danger"
                                 onClick={() => {
                                   setDeleteError(null);
                                   setConfirmDeleteId(question.id);
@@ -632,7 +572,7 @@ export function QuizQuestionBankPage() {
                                 disabled={deletingId === question.id}
                               >
                                 {texts.quizDelete}
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </td>
@@ -644,61 +584,54 @@ export function QuizQuestionBankPage() {
             )}
           </section>
 
-          <section
-            aria-labelledby="quiz-excel-heading"
-            style={{
-              marginTop: '2rem',
-              borderTop: '1px solid #e5e7eb',
-              paddingTop: '1rem'
-            }}
-          >
-            <h2 id="quiz-excel-heading">{texts.quizExcelHeading}</h2>
+          <section className="ks-panel" aria-labelledby="quiz-excel-heading">
+            <h2 id="quiz-excel-heading" className="ks-board-section__title">
+              {texts.quizExcelHeading}
+            </h2>
             <p>{texts.quizExcelHint}</p>
-            {templateError && (
-              <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                {templateError}
-              </p>
-            )}
-            <p>
-              <button
+            {templateError && <Notice variant="error">{templateError}</Notice>}
+            <div className="ks-form-actions">
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => void handleTemplateDownload()}
                 disabled={templateBusy}
               >
                 {templateBusy ? texts.quizTemplateDownloading : texts.quizTemplateButton}
-              </button>
-            </p>
+              </Button>
+            </div>
             <form onSubmit={handleImport} noValidate>
-              <p>
-                <label htmlFor="quiz-import-file">{texts.quizImportFileLabel}</label>
-                <br />
+              <div className="ks-field">
+                <label className="ks-field__label" htmlFor="quiz-import-file">
+                  {texts.quizImportFileLabel}
+                </label>
                 <input
                   id="quiz-import-file"
                   ref={fileInputRef}
+                  className="ks-field__control"
                   type="file"
                   accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   disabled={importing}
                   onChange={handleFileChange}
                 />
-              </p>
-              <p>
-                <button type="submit" disabled={importing}>
+              </div>
+              <div className="ks-form-actions">
+                <Button type="submit" variant="primary" disabled={importing}>
                   {importing ? texts.quizImporting : texts.quizImportButton}
-                </button>
-              </p>
+                </Button>
+              </div>
             </form>
             {importError && (
               <div
                 role="alert"
-                style={{ color: '#991b1b', fontWeight: 600, overflowWrap: 'anywhere' }}
+                className="ks-notice ks-notice--error ks-import-errors"
+                style={{ overflowWrap: 'anywhere' }}
               >
-                <p style={{ margin: '0.25rem 0' }}>{importError.message}</p>
+                <p>{importError.message}</p>
                 {importError.rowErrors.length > 0 && (
                   <>
-                    <p style={{ margin: '0.5rem 0 0.25rem' }}>
-                      {texts.quizImportRowErrorsHeading}
-                    </p>
-                    <ul style={{ margin: 0, paddingLeft: '1.25rem', fontWeight: 400 }}>
+                    <p>{texts.quizImportRowErrorsHeading}</p>
+                    <ul>
                       {importError.rowErrors.map((rowError) => (
                         <li key={rowError.rowNumber} style={{ overflowWrap: 'anywhere' }}>
                           {texts.quizImportRowLabelPrefix}

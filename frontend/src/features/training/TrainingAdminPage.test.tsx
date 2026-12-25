@@ -150,6 +150,11 @@ describe('TrainingAdminPage', () => {
     );
     const emptyView = render(<TrainingAdminPage />);
     expect(await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Canlı Eğitim' })).toHaveClass(
+      'ks-page-header__title'
+    );
+    expect(screen.getByRole('heading', { name: 'Yeni eğitim oturumu' }).closest('.ks-panel')).not.toBeNull();
+    expect(screen.getByRole('group', { name: 'Ekipmanlar' }).querySelector('.ks-checkbox-list')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Eğitimi başlat' })).toBeInTheDocument();
     emptyView.unmount();
 
@@ -380,16 +385,26 @@ describe('TrainingAdminPage', () => {
     expect(screen.queryByRole('button', { name: 'Eğitimi bitir' })).not.toBeInTheDocument();
 
     const table = screen.getByRole('table');
+    expect(table).toHaveClass('ks-schedule');
+    expect(within(table).getByText('Eğitim katılımcıları çizelgesi')).toBeInTheDocument();
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
     expect(headers).toEqual(['Katılımcı', 'Katılım saati', 'Ayrılma saati', 'Toplam süre (sn)']);
+    for (const header of within(table).getAllByRole('columnheader')) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
 
     const rows = within(table).getAllByRole('row');
     const cells = within(rows[1])
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
     expect(cells).toEqual(['Ayşe Yılmaz', '13:00:00', '13:05:30', '330']);
+    expect(
+      within(rows[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Katılımcı', 'Katılım saati', 'Ayrılma saati', 'Toplam süre (sn)']);
 
     const endCall = fetchMock.mock.calls.find(
       ([input, init]) =>
@@ -517,6 +532,8 @@ describe('TrainingAdminPage', () => {
 
     render(<TrainingAdminPage />);
     const selection = await screen.findByTestId('presentation-selection');
+    expect(selection).toHaveClass('ks-fieldset', 'ks-field--full');
+    expect(selection.querySelector('.ks-choice-list')).not.toBeNull();
     expect(within(selection).queryByRole('button', { name: 'Pasif içerik' })).not.toBeInTheDocument();
     expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent('0 / 50 seçildi');
     expect(within(selection).getByText('Henüz içerik seçilmedi.')).toBeInTheDocument();
@@ -604,6 +621,9 @@ describe('TrainingAdminPage', () => {
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
+    expect(
+      within(card).getByRole('heading', { name: 'Slayt bir' }).closest('.ks-presentation-frame')
+    ).not.toBeNull();
     expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
     expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
 
@@ -707,5 +727,138 @@ describe('TrainingAdminPage', () => {
     expect(video.muted).toBe(true);
     expect(video).toHaveAttribute('playsinline');
     expect(playSpy).toHaveBeenCalled();
+  });
+
+  it('shows the empty presentation contents state and contents load error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: null, lastEnded: null }),
+        contents: () => jsonResponse([])
+      })
+    );
+    const emptyView = render(<TrainingAdminPage />);
+    const emptySelection = await screen.findByTestId('presentation-selection');
+    expect(within(emptySelection).getByText('Kütüphanede aktif içerik yok.')).toBeInTheDocument();
+    expect(
+      within(emptySelection).getByText('Kütüphanede aktif içerik yok.').closest('.ks-empty-state')
+    ).not.toBeNull();
+    emptyView.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: null, lastEnded: null }),
+        contents: () => jsonResponse({ title: 'İçerikler alınamadı.' }, 500)
+      })
+    );
+    render(<TrainingAdminPage />);
+    const errorSelection = await screen.findByTestId('presentation-selection');
+    expect(await within(errorSelection).findByRole('alert')).toHaveTextContent(
+      'İçerikler alınamadı.'
+    );
+    expect(
+      within(errorSelection).queryByText('Kütüphanede aktif içerik yok.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('caps presentation content selection at 50', async () => {
+    const contents = Array.from({ length: 51 }, (_, index) =>
+      contentSummary(`c${index}`, `İçerik ${index}`)
+    );
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: null, lastEnded: null }),
+        contents: () => jsonResponse(contents)
+      })
+    );
+
+    render(<TrainingAdminPage />);
+    const selection = await screen.findByTestId('presentation-selection');
+    const contentButtons = within(selection).getAllByRole('button');
+    expect(contentButtons).toHaveLength(51);
+    for (let index = 0; index < 50; index += 1) {
+      fireEvent.click(contentButtons[index]);
+    }
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '50 / 50 seçildi'
+    );
+    expect(
+      within(selection).getByTestId('presentation-selected-list').querySelectorAll('li')
+    ).toHaveLength(50);
+
+    const overflowButton = contentButtons[50];
+    expect(overflowButton).toHaveTextContent('İçerik 50');
+    expect(overflowButton).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(overflowButton);
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '50 / 50 seçildi'
+    );
+    expect(
+      within(selection).getByTestId('presentation-selected-list').querySelectorAll('li')
+    ).toHaveLength(50);
+  });
+
+  it('pins field limits and clears the form and selection after starting a session', async () => {
+    let state: { active: unknown | null; lastEnded: unknown | null } = {
+      active: null,
+      lastEnded: null
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse(state),
+        contents: () => jsonResponse([contentSummary('c1', 'Birinci içerik')]),
+        start: (body) => {
+          const started = activeSession({
+            title: String(body.title),
+            description: String(body.description),
+            equipment: [equipmentList[0]]
+          });
+          state = { active: started, lastEnded: null };
+          return jsonResponse(started, 201);
+        },
+        end: () => {
+          const ended = summary({ title: 'Temizlenecek konu' });
+          state = { active: null, lastEnded: ended };
+          return jsonResponse(ended);
+        }
+      })
+    );
+
+    render(<TrainingAdminPage />);
+    await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' });
+    expect(screen.getByLabelText('Eğitim konusu')).toHaveAttribute('maxlength', '120');
+    expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveAttribute('maxlength', '500');
+
+    fireEvent.change(screen.getByLabelText('Eğitim konusu'), {
+      target: { value: 'Temizlenecek konu' }
+    });
+    fireEvent.change(screen.getByLabelText('Açıklama (isteğe bağlı)'), {
+      target: { value: 'Temizlenecek açıklama' }
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
+    const selection = await screen.findByTestId('presentation-selection');
+    fireEvent.click(within(selection).getByRole('button', { name: 'Birinci içerik' }));
+    expect(within(selection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '1 / 50 seçildi'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
+    await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eğitimi bitir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yeni eğitim başlat' }));
+    await screen.findByRole('heading', { name: 'Yeni eğitim oturumu' });
+    expect(screen.getByLabelText('Eğitim konusu')).toHaveValue('');
+    expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveValue('');
+    expect(screen.getByRole('checkbox', { name: 'Yangın söndürücü' })).not.toBeChecked();
+    const freshSelection = await screen.findByTestId('presentation-selection');
+    expect(within(freshSelection).getByTestId('presentation-selection-count')).toHaveTextContent(
+      '0 / 50 seçildi'
+    );
+    expect(
+      within(freshSelection).queryByTestId('presentation-selected-list')
+    ).not.toBeInTheDocument();
   });
 });

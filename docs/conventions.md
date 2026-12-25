@@ -71,5 +71,7 @@
 
 - Operasyon sayfaları da (Anlık uyarı, Hava durumu ayarları, Kazasız gün sayacı — spec 0022) aynı pano dilini kullanır: `PageHeader` + `.ks-board-page`, uyarı seviyesi `StatusBadge` tonlarıyla (info→info, warning→warning, critical→danger; metin + ton), aktif uyarı kartı `.ks-alert-card[data-level]`, onay kutuları `fieldset`/`legend` + `.ks-checkbox-list`, kaza listesi `.ks-schedule` (caption + `data-label`). Sayfa düzeyi form hataları tek `role="alert"` `Notice` öğesidir; FormField `error` prop'u ile ikinci alert basılmaz.
 
+- Eğitim/sınav yönetim panoları (Canlı Eğitim, Soru Bankası, Canlı Sınav — spec 0023) aynı dili kullanır: seçim/sıralı listeler `.ks-choice-list`, canlı sınav dağılımı `.ks-answer-list` + `.ks-answer-row[data-correct='true']` (doğru cevap yalnız renkle değil "Doğru cevap" metni + kenarla), meta satırı `.ks-meta-row`, Excel satır hataları `.ks-import-errors`; üç özet/liste çizelgesi `.ks-schedule` `caption` + `scope="col"` + `data-label`. Soru bankasında mevcut testlerin pinlediği 4 taşma koruma inline stili (`overflowWrap`/`overflowX`) bilinçli korunur; sayfa testlerinde aynı anda tek `role="status"` beklenir (yükleme, başarı `Notice`, içerik sayacı).
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

@@ -144,6 +144,7 @@ describe('QuizLiveAdminPage', () => {
     hub.handlers = null;
     hub.starts = 0;
     hub.stops = 0;
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -151,7 +152,9 @@ describe('QuizLiveAdminPage', () => {
   it('renders loading, empty, setup and error states', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
     const loadingView = render(<QuizLiveAdminPage />);
-    expect(screen.getByRole('heading', { name: 'Canlı Sınav' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Canlı Sınav' })).toHaveClass(
+      'ks-page-header__title'
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     loadingView.unmount();
 
@@ -166,7 +169,11 @@ describe('QuizLiveAdminPage', () => {
     expect(await screen.findByText('Şu anda aktif sınav yok')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Yeni sınav' }));
     expect(screen.getByRole('heading', { name: 'Yeni sınav' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Sınav soruları' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Yeni sınav' }).closest('.ks-panel')).not.toBeNull();
+    expect(screen.getByRole('group', { name: 'Sınav soruları' })).toHaveClass('ks-fieldset');
+    expect(
+      screen.getByRole('group', { name: 'Sınav soruları' }).querySelector('.ks-checkbox-list')
+    ).not.toBeNull();
     emptyView.unmount();
 
     vi.stubGlobal(
@@ -180,6 +187,9 @@ describe('QuizLiveAdminPage', () => {
     await screen.findByText('Şu anda aktif sınav yok');
     fireEvent.click(screen.getByRole('button', { name: 'Yeni sınav' }));
     expect(screen.getByText('Soru bankasında henüz soru yok.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Soru bankasında henüz soru yok.').closest('.ks-empty-state')
+    ).not.toBeNull();
     noBankView.unmount();
 
     vi.stubGlobal(
@@ -192,6 +202,23 @@ describe('QuizLiveAdminPage', () => {
     expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
     expect(screen.getByText('Ayşe Yılmaz')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent('Toplam soru: 2');
+    const summaryTable = screen.getByRole('table');
+    expect(summaryTable).toHaveClass('ks-schedule');
+    expect(within(summaryTable).getByText('Canlı sınav sonuçları çizelgesi')).toBeInTheDocument();
+    const summaryHeaders = within(summaryTable).getAllByRole('columnheader');
+    expect(summaryHeaders.map((header) => header.textContent)).toEqual([
+      'Katılımcı',
+      'Doğru',
+      'Toplam'
+    ]);
+    for (const header of summaryHeaders) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
+    expect(
+      within(within(summaryTable).getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.getAttribute('data-label'))
+    ).toEqual(['Katılımcı', 'Doğru', 'Toplam']);
     summaryRender.unmount();
 
     vi.stubGlobal(
@@ -261,6 +288,11 @@ describe('QuizLiveAdminPage', () => {
       'B) İkinci — 1',
       'C) Üçüncü — 0'
     ]);
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item).toHaveClass('ks-answer-row');
+      expect(item).not.toHaveAttribute('data-correct');
+    }
+    expect(main.querySelector('.ks-meta-row')).not.toBeNull();
     expect(screen.queryByRole('heading', { name: 'Yeni sınav' })).not.toBeInTheDocument();
 
     const startCall = fetchMock.mock.calls.find(
@@ -321,6 +353,11 @@ describe('QuizLiveAdminPage', () => {
     let main = screen.getByRole('main');
     expect(main).toHaveTextContent('Soru 1 / 2 — Soru kapandı');
     expect(main).toHaveTextContent('Doğru cevap: B');
+    const closedItems = screen.getAllByRole('listitem');
+    expect(closedItems[0]).not.toHaveAttribute('data-correct');
+    expect(closedItems[1]).toHaveAttribute('data-correct', 'true');
+    expect(closedItems[1]).toHaveTextContent('Doğru cevap');
+    expect(closedItems[2]).not.toHaveAttribute('data-correct');
     expect(screen.queryByRole('button', { name: 'Soruyu bitir' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }));
@@ -415,5 +452,165 @@ describe('QuizLiveAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
     expect(screen.queryByRole('heading', { name: 'Yeni sınav' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yeni sınav' })).toBeInTheDocument();
+  });
+
+  it('counts down the remaining seconds and refreshes when time expires', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let currentCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => {
+          currentCalls += 1;
+          return jsonResponse(currentCalls === 1 ? activeTrainer() : emptyTrainer());
+        }
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    expect(await screen.findByRole('heading', { name: 'Aktif canlı sınav' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('Kalan süre: 20 sn');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole('main')).toHaveTextContent('Kalan süre: 19 sn');
+    expect(currentCalls).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(19000);
+    });
+    await waitFor(() => expect(currentCalls).toBeGreaterThanOrEqual(2));
+    expect(await screen.findByText('Şu anda aktif sınav yok')).toBeInTheDocument();
+  });
+
+  it('caps the live quiz question selection at 50', async () => {
+    const bank = Array.from({ length: 51 }, (_, index) => ({
+      id: `q${index}`,
+      text: `Banka sorusu ${index}`,
+      options: ['Birinci', 'İkinci'],
+      correctAnswer: 'A',
+      durationSeconds: 20
+    }));
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(emptyTrainer()),
+        questions: () => jsonResponse(bank)
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByText('Şu anda aktif sınav yok');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni sınav' }));
+    const bankGroup = screen.getByRole('group', { name: 'Sınav soruları' });
+    const checkboxes = within(bankGroup).getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(51);
+    for (let index = 0; index < 50; index += 1) {
+      fireEvent.click(checkboxes[index]);
+    }
+    expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 50');
+
+    fireEvent.click(checkboxes[50]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('En fazla 50 soru seçebilirsiniz.');
+    expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 50');
+    expect(checkboxes[50]).not.toBeChecked();
+  });
+
+  it('disables actions and shows busy labels while closing, advancing and ending', async () => {
+    let currentTrainer = activeTrainer();
+    let resolveClose: ((response: Response) => void) | null = null;
+    let resolveNext: ((response: Response) => void) | null = null;
+    let resolveEnd: ((response: Response) => void) | null = null;
+    const closedTrainer = activeTrainer({
+      currentQuestion: {
+        question: questionView({ isOpen: false, remainingSeconds: 0, correctAnswer: 'B' }),
+        distribution: { totalParticipants: 2, answeredCount: 1, optionCounts: [0, 1, 0] }
+      }
+    });
+    const secondTrainer = activeTrainer({
+      currentQuestion: {
+        question: questionView({
+          id: 'lq2',
+          order: 2,
+          text: 'İkinci canlı soru',
+          options: ['Evet', 'Hayır'],
+          durationSeconds: 30,
+          remainingSeconds: 30
+        }),
+        distribution: { totalParticipants: 2, answeredCount: 0, optionCounts: [0, 0] }
+      }
+    });
+    const summary = summaryView();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(currentTrainer),
+        close: () =>
+          new Promise<Response>((resolve) => {
+            resolveClose = resolve;
+          }),
+        next: () =>
+          new Promise<Response>((resolve) => {
+            resolveNext = resolve;
+          }),
+        end: () =>
+          new Promise<Response>((resolve) => {
+            resolveEnd = resolve;
+          })
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByRole('heading', { name: 'Aktif canlı sınav' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
+    const closing = await screen.findByRole('button', { name: 'Kapatılıyor...' });
+    expect(closing).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
+    resolveClose!(jsonResponse(closedTrainer));
+    expect(await screen.findByText('Soru kapatıldı.')).toBeInTheDocument();
+    currentTrainer = closedTrainer;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }));
+    const opening = await screen.findByRole('button', { name: 'Açılıyor...' });
+    expect(opening).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
+    resolveNext!(jsonResponse(secondTrainer));
+    expect(await screen.findByText('Sonraki soru açıldı.')).toBeInTheDocument();
+    currentTrainer = secondTrainer;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
+    const ending = await screen.findByRole('button', { name: 'Bitiriliyor...' });
+    expect(ending).toBeDisabled();
+    resolveEnd!(jsonResponse(summary));
+    expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
+    expect(screen.getByText('Sınav sona erdi.')).toBeInTheDocument();
+  });
+
+  it('shows a Turkish alert when a live quiz action fails and re-enables the actions', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        trainerCurrent: () => jsonResponse(activeTrainer()),
+        close: () => jsonResponse({ title: 'Soru kapatılamadı.' }, 500),
+        end: () => jsonResponse({ title: 'Sınav bitirilemedi.' }, 500)
+      })
+    );
+
+    render(<QuizLiveAdminPage />);
+    await screen.findByRole('heading', { name: 'Aktif canlı sınav' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Soru kapatılamadı.');
+    expect(screen.getByRole('button', { name: 'Soruyu bitir' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Sınav bitirilemedi.')
+    );
+    expect(screen.getByRole('heading', { name: 'Aktif canlı sınav' })).toBeInTheDocument();
   });
 });

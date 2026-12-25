@@ -82,6 +82,39 @@ describe('shared/ui primitives', () => {
     expect(field).toHaveValue('metin');
   });
 
+  it('FormField forwards maxLength, inputMode and keeps the hint id', () => {
+    const view = render(
+      <FormField
+        id="duration"
+        label="Süre"
+        value=""
+        onChange={vi.fn()}
+        maxLength={20}
+        inputMode="numeric"
+        hint="5-120 saniye"
+      />
+    );
+
+    const input = screen.getByLabelText('Süre');
+    expect(input).toHaveAttribute('maxlength', '20');
+    expect(input).toHaveAttribute('inputmode', 'numeric');
+    expect(input).toHaveAttribute('aria-describedby', 'duration-hint');
+    expect(document.getElementById('duration-hint')).toHaveTextContent('5-120 saniye');
+
+    view.unmount();
+    render(
+      <FormField
+        id="question-text"
+        label="Soru"
+        value=""
+        onChange={vi.fn()}
+        multiline
+        maxLength={500}
+      />
+    );
+    expect(screen.getByLabelText('Soru')).toHaveAttribute('maxlength', '500');
+  });
+
   it('Card renders its title as a heading and its content', () => {
     render(
       <Card title="Signage">

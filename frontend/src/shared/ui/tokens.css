@@ -636,6 +636,11 @@ textarea.ks-field__control {
   accent-color: var(--ks-color-primary);
 }
 
+.ks-checkbox-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ks-empty-state {
   padding: var(--ks-space-5);
   background: var(--ks-color-board);
@@ -682,6 +687,7 @@ textarea.ks-field__control {
   padding: var(--ks-space-3);
   vertical-align: middle;
   border-bottom: 1px solid var(--ks-color-board-rule);
+  overflow-wrap: anywhere;
 }
 
 .ks-schedule tr[data-active='true'] td:first-child {
@@ -710,8 +716,89 @@ textarea.ks-field__control {
   font-size: var(--ks-font-size-xs);
 }
 
+.ks-presentation-frame {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ks-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ks-choice-list .ks-button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.ks-choice-list > li {
+  overflow-wrap: anywhere;
+}
+
+.ks-answer-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-2);
+  margin: var(--ks-space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ks-answer-row {
+  padding: var(--ks-space-2) var(--ks-space-3);
+  background: var(--ks-color-board);
+  border: 1px solid var(--ks-color-border-subtle);
+  border-radius: var(--ks-radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.ks-answer-row[data-correct='true'] {
+  border: 2px solid var(--ks-color-success);
+  border-left-width: 4px;
+  background: var(--ks-color-success-background);
+  font-weight: 700;
+}
+
+.ks-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-2) var(--ks-space-5);
+  margin: var(--ks-space-3) 0;
+}
+
+.ks-meta-row p {
+  margin: 0;
+}
+
+.ks-import-errors {
+  display: block;
+  margin: var(--ks-space-4) 0;
+}
+
+.ks-import-errors p {
+  margin: var(--ks-space-1) 0;
+}
+
+.ks-import-errors ul {
+  margin: var(--ks-space-2) 0 0;
+  padding-left: var(--ks-space-5);
+  font-weight: 400;
+}
+
+.ks-import-errors li + li {
+  margin-top: var(--ks-space-1);
+}
+
 @media (max-width: 640px) {
   .ks-schedule caption {
+    display: block;
     width: 100%;
     font-size: var(--ks-font-size-md);
   }

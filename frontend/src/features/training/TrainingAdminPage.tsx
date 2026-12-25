@@ -16,6 +16,7 @@ import {
   type TrainingSessionView
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
+import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
 const MAX_PRESENTATION_CONTENTS = 50;
@@ -251,118 +252,87 @@ export function TrainingAdminPage() {
   const presentation = active?.presentation ?? null;
 
   return (
-    <main
-      style={{
-        fontFamily: 'system-ui, sans-serif',
-        maxWidth: '52rem',
-        width: '100%',
-        margin: '3rem auto',
-        padding: '0 1rem',
-        color: '#111827',
-        boxSizing: 'border-box'
-      }}
-    >
-      <h1>{texts.trainingTitle}</h1>
-      <p>{texts.trainingAdminSubtitle}</p>
+    <main className="ks-board-page">
+      <PageHeader title={texts.trainingTitle} description={texts.trainingAdminSubtitle} />
 
       {loading ? (
         <p role="status">{texts.loading}</p>
       ) : (
         <>
-          {loadError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-              {loadError}
-            </p>
-          )}
+          {loadError && <Notice variant="error">{loadError}</Notice>}
 
-          {statusMessage && (
-            <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
-              {statusMessage}
-            </p>
-          )}
+          {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
           {!active && !lastEnded && equipment && (
-            <section aria-labelledby="training-start-heading">
-              <h2 id="training-start-heading">{texts.trainingStartHeading}</h2>
-              {formError && (
-                <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                  {formError}
-                </p>
-              )}
-              <form onSubmit={handleStart} noValidate>
-                <p>
-                  <label htmlFor="training-title">{texts.trainingTopicLabel}</label>
-                  <br />
-                  <input
-                    id="training-title"
-                    value={title}
-                    required
-                    maxLength={120}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                </p>
-                <p>
-                  <label htmlFor="training-description">{texts.trainingDescriptionLabel}</label>
-                  <br />
-                  <textarea
+            <section className="ks-panel" aria-labelledby="training-start-heading">
+              <h2 id="training-start-heading" className="ks-board-section__title">
+                {texts.trainingStartHeading}
+              </h2>
+              {formError && <Notice variant="error">{formError}</Notice>}
+              <form onSubmit={handleStart} noValidate className="ks-form-grid">
+                <FormField
+                  id="training-title"
+                  label={texts.trainingTopicLabel}
+                  value={title}
+                  onChange={setTitle}
+                  required
+                  maxLength={120}
+                />
+                <div className="ks-field--full">
+                  <FormField
                     id="training-description"
+                    label={texts.trainingDescriptionLabel}
+                    value={description}
+                    onChange={setDescription}
+                    multiline
                     rows={3}
                     maxLength={500}
-                    value={description}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
-                    onChange={(event) => setDescription(event.target.value)}
                   />
-                </p>
-                <fieldset style={{ border: '1px solid #d1d5db', borderRadius: '0.5rem', padding: '0.75rem' }}>
-                  <legend>{texts.trainingEquipmentLegend}</legend>
-                  {equipment.map((item) => (
-                    <label key={item.id} style={{ display: 'block', padding: '0.2rem 0' }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedEquipmentIds.includes(item.id)}
-                        onChange={() => toggleEquipment(item.id)}
-                      />{' '}
-                      {item.name}
-                    </label>
-                  ))}
+                </div>
+                <fieldset className="ks-fieldset ks-field--full">
+                  <legend className="ks-board-section__title">{texts.trainingEquipmentLegend}</legend>
+                  <div className="ks-checkbox-list">
+                    {equipment.map((item) => (
+                      <label key={item.id} className="ks-checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={selectedEquipmentIds.includes(item.id)}
+                          onChange={() => toggleEquipment(item.id)}
+                        />
+                        <span>{item.name}</span>
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
                 <fieldset
+                  className="ks-fieldset ks-field--full"
                   data-testid="presentation-selection"
-                  style={{
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    padding: '0.75rem',
-                    marginTop: '1rem'
-                  }}
                 >
-                  <legend>{texts.presentationSelectionLegend}</legend>
-                  <p style={{ marginTop: 0, overflowWrap: 'anywhere' }}>
-                    {texts.presentationSelectionHint}
-                  </p>
-                  {contentsError && (
-                    <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                      {contentsError}
-                    </p>
-                  )}
+                  <legend className="ks-board-section__title">
+                    {texts.presentationSelectionLegend}
+                  </legend>
+                  <p className="ks-field__hint">{texts.presentationSelectionHint}</p>
+                  {contentsError && <Notice variant="error">{contentsError}</Notice>}
                   {contents !== null && contents.length === 0 && !contentsError && (
-                    <p>{texts.presentationNoContents}</p>
+                    <div className="ks-empty-state">
+                      <p>{texts.presentationNoContents}</p>
+                    </div>
                   )}
                   {contents !== null && contents.length > 0 && (
-                    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0.75rem' }}>
+                    <ul className="ks-choice-list">
                       {contents.map((content) => {
                         const isSelected = selectedContentIds.includes(content.id);
                         return (
-                          <li key={content.id} style={{ padding: '0.2rem 0' }}>
-                            <button
+                          <li key={content.id}>
+                            <Button
                               type="button"
+                              variant="secondary"
                               onClick={() => toggleContent(content.id)}
                               aria-pressed={isSelected}
                               disabled={isSelected}
-                              style={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
                             >
                               {content.title}
-                            </button>
+                            </Button>
                           </li>
                         );
                       })}
@@ -374,54 +344,51 @@ export function TrainingAdminPage() {
                       .replace('{max}', String(MAX_PRESENTATION_CONTENTS))}
                   </p>
                   {selectedContentIds.length === 0 ? (
-                    <p>{texts.presentationSelectionEmpty}</p>
+                    <p className="ks-field__hint">{texts.presentationSelectionEmpty}</p>
                   ) : (
-                    <ol data-testid="presentation-selected-list" style={{ paddingLeft: '1.25rem' }}>
+                    <ol data-testid="presentation-selected-list" className="ks-choice-list">
                       {selectedContentIds.map((id, index) => {
                         const content = contentById.get(id);
                         const contentTitle = content?.title ?? id;
                         return (
-                          <li key={id} style={{ padding: '0.2rem 0', overflowWrap: 'anywhere' }}>
+                          <li key={id}>
                             <span>
                               {index + 1}. {contentTitle}
                             </span>{' '}
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
                               onClick={() => removeContent(id)}
                               aria-label={`${texts.presentationRemoveButton} ${contentTitle}`}
                             >
                               {texts.presentationRemoveButton}
-                            </button>
+                            </Button>
                           </li>
                         );
                       })}
                     </ol>
                   )}
                 </fieldset>
-                <p>
-                  <button type="submit" disabled={starting}>
+                <div className="ks-form-actions ks-field--full">
+                  <Button type="submit" variant="primary" disabled={starting}>
                     {starting ? texts.trainingStarting : texts.trainingStartButton}
-                  </button>
-                </p>
+                  </Button>
+                </div>
               </form>
             </section>
           )}
 
           {active && (
-            <section aria-labelledby="training-active-heading">
-              <h2 id="training-active-heading">{texts.trainingActiveHeading}</h2>
-              {endError && (
-                <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                  {endError}
-                </p>
-              )}
-              <h3 style={{ overflowWrap: 'anywhere' }}>{active.title}</h3>
+            <section className="ks-panel" aria-labelledby="training-active-heading">
+              <h2 id="training-active-heading" className="ks-board-section__title">
+                {texts.trainingActiveHeading}
+              </h2>
+              {endError && <Notice variant="error">{endError}</Notice>}
+              <h3 className="ks-schedule__title">{active.title}</h3>
               {active.description && (
-                <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                  {active.description}
-                </p>
+                <p className="ks-alert-card__message">{active.description}</p>
               )}
-              <p style={{ overflowWrap: 'anywhere' }}>
+              <p>
                 <strong>{texts.trainingEquipmentHeading}:</strong>{' '}
                 {active.equipment.map((item) => item.name).join(', ')}
               </p>
@@ -429,52 +396,47 @@ export function TrainingAdminPage() {
                 <section
                   aria-labelledby="training-presentation-heading"
                   data-testid="trainer-presentation"
-                  style={{
-                    border: '1px solid #d1d5db',
-                    borderRadius: '0.5rem',
-                    padding: '0.75rem',
-                    margin: '1rem 0'
-                  }}
+                  className="ks-panel"
                 >
-                  <h3 id="training-presentation-heading">{texts.presentationHeading}</h3>
+                  <h3 id="training-presentation-heading" className="ks-board-section__title">
+                    {texts.presentationHeading}
+                  </h3>
                   <p
                     data-testid="trainer-presentation-position"
-                    style={{ fontWeight: 700 }}
+                    className="ks-schedule__title"
                     aria-live="polite"
                   >
                     {positionText(presentation.position, presentation.total)}
                   </p>
-                  {presentationError && (
-                    <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                      {presentationError}
-                    </p>
-                  )}
-                  <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
+                  {presentationError && <Notice variant="error">{presentationError}</Notice>}
+                  <div className="ks-presentation-frame">
                     <PresentationContent content={presentation} />
                   </div>
-                  <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                    <button
+                  <div className="ks-form-actions">
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => void handleAdvance('previous')}
                       disabled={advancing || presentation.position <= 1}
-                      style={{ minHeight: '2.75rem' }}
                     >
                       {texts.presentationPreviousButton}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={() => void handleAdvance('next')}
                       disabled={advancing || presentation.position >= presentation.total}
-                      style={{ minHeight: '2.75rem' }}
                     >
                       {texts.presentationNextButton}
-                    </button>
+                    </Button>
                   </div>
                 </section>
               )}
               <h3>{texts.trainingParticipantsHeading}</h3>
               {active.participants.length === 0 ? (
-                <p>{texts.trainingNoParticipants}</p>
+                <div className="ks-empty-state">
+                  <p>{texts.trainingNoParticipants}</p>
+                </div>
               ) : (
                 <ul>
                   {active.participants.map((participant, index) => (
@@ -484,54 +446,71 @@ export function TrainingAdminPage() {
                   ))}
                 </ul>
               )}
-              <button type="button" onClick={() => void handleEnd()} disabled={ending}>
-                {ending ? texts.trainingEnding : texts.trainingEndButton}
-              </button>
+              <div className="ks-form-actions">
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={() => void handleEnd()}
+                  disabled={ending}
+                >
+                  {ending ? texts.trainingEnding : texts.trainingEndButton}
+                </Button>
+              </div>
             </section>
           )}
 
           {!active && lastEnded && (
-            <section aria-labelledby="training-summary-heading">
-              <h2 id="training-summary-heading">{texts.trainingSummaryHeading}</h2>
-              <p>
-                <button
+            <section className="ks-panel" aria-labelledby="training-summary-heading">
+              <h2 id="training-summary-heading" className="ks-board-section__title">
+                {texts.trainingSummaryHeading}
+              </h2>
+              <div className="ks-form-actions">
+                <Button
                   type="button"
+                  variant="primary"
                   onClick={() => {
                     setLastEnded(null);
                     setStatusMessage(null);
                   }}
                 >
                   {texts.trainingNewSessionButton}
-                </button>
-              </p>
-              <h3 style={{ overflowWrap: 'anywhere' }}>{lastEnded.title}</h3>
+                </Button>
+              </div>
+              <h3 className="ks-schedule__title">{lastEnded.title}</h3>
               {lastEnded.participants.length === 0 ? (
-                <p>{texts.trainingNoParticipants}</p>
-              ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                    <thead>
-                      <tr>
-                        <th style={{ textAlign: 'left' }}>{texts.trainingColumnParticipant}</th>
-                        <th style={{ textAlign: 'left' }}>{texts.trainingColumnJoinedAt}</th>
-                        <th style={{ textAlign: 'left' }}>{texts.trainingColumnLeftAt}</th>
-                        <th style={{ textAlign: 'left' }}>{texts.trainingColumnDuration}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {lastEnded.participants.map((participant, index) => (
-                        <tr key={`${participant.displayName}-${participant.joinedAtUtc}-${index}`}>
-                          <td>{participant.displayName}</td>
-                          <td>{formatTrainingTime(participant.joinedAtUtc)}</td>
-                          <td>
-                            {participant.leftAtUtc ? formatTrainingTime(participant.leftAtUtc) : '—'}
-                          </td>
-                          <td>{participant.durationSeconds ?? 0}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="ks-empty-state">
+                  <p>{texts.trainingNoParticipants}</p>
                 </div>
+              ) : (
+                <table className="ks-schedule">
+                  <caption>{texts.trainingParticipantsTableCaption}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{texts.trainingColumnParticipant}</th>
+                      <th scope="col">{texts.trainingColumnJoinedAt}</th>
+                      <th scope="col">{texts.trainingColumnLeftAt}</th>
+                      <th scope="col">{texts.trainingColumnDuration}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lastEnded.participants.map((participant, index) => (
+                      <tr key={`${participant.displayName}-${participant.joinedAtUtc}-${index}`}>
+                        <td data-label={texts.trainingColumnParticipant}>
+                          {participant.displayName}
+                        </td>
+                        <td data-label={texts.trainingColumnJoinedAt}>
+                          {formatTrainingTime(participant.joinedAtUtc)}
+                        </td>
+                        <td data-label={texts.trainingColumnLeftAt}>
+                          {participant.leftAtUtc ? formatTrainingTime(participant.leftAtUtc) : '—'}
+                        </td>
+                        <td data-label={texts.trainingColumnDuration}>
+                          {participant.durationSeconds ?? 0}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </section>
           )}
