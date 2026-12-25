@@ -121,11 +121,18 @@ describe('design tokens', () => {
       '.ks-presentation-frame',
       '.ks-checkbox-row span',
       '.ks-choice-list > li',
+      '.ks-participant-list li',
       ".ks-alert-card[data-level='Critical']",
       ".ks-status-badge[data-tone='critical']"
     ]) {
       expect(css).toContain(selector);
     }
+  });
+
+  it('wraps long unbroken participant names in the active training list', () => {
+    const rule = css.match(/\.ks-participant-list li\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('loads no external resources', () => {

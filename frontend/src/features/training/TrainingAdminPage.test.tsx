@@ -345,6 +345,36 @@ describe('TrainingAdminPage', () => {
     expect(screen.queryByText(/Ayşe Yılmaz/)).not.toBeInTheDocument();
   });
 
+  it('guards the active participant list against long unbroken names', async () => {
+    const longName = 'A'.repeat(128);
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            active: activeSession({
+              participants: [
+                {
+                  displayName: longName,
+                  joinedAtUtc: '2026-12-18T10:05:30Z',
+                  leftAtUtc: null,
+                  durationSeconds: null
+                }
+              ]
+            }),
+            lastEnded: null
+          })
+      })
+    );
+
+    render(<TrainingAdminPage />);
+    await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' });
+
+    const entry = screen.getByText(new RegExp(`${longName} — 13:05:30`));
+    expect(entry.tagName).toBe('LI');
+    expect(entry.closest('ul')).toHaveClass('ks-participant-list');
+  });
+
   it('ends the session and shows the participation summary', async () => {
     let resolveEnd: ((response: Response) => void) | null = null;
     const fetchMock = stubApi({
