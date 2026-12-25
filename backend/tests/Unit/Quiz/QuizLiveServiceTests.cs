@@ -347,10 +347,13 @@ public sealed class QuizLiveServiceTests
         public TaskCompletionSource LockWaiterEntered { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public bool InSerializedScope { get; private set; }
+        public bool InSerializedScope => _inSerializedScope.Value;
 
         private readonly object _lockSync = new();
         private readonly Queue<TaskCompletionSource> _lockWaiters = new();
+        // Async akışa bağlı kapsam: eşzamanlı End kapsam açsa bile SubmitAnswer'ın commit-sonrası
+        // publish'i kendi akışında false görür (B-18 fix-2).
+        private readonly AsyncLocal<bool> _inSerializedScope = new();
         private bool _writeLocked;
         private QuizLiveAnswer? _pendingAnswer;
 
@@ -359,14 +362,14 @@ public sealed class QuizLiveServiceTests
             CancellationToken cancellationToken)
         {
             await AcquireWriteLockAsync(cancellationToken);
-            InSerializedScope = true;
+            _inSerializedScope.Value = true;
             try
             {
                 return await operation();
             }
             finally
             {
-                InSerializedScope = false;
+                _inSerializedScope.Value = false;
                 ReleaseWriteLock();
             }
         }
