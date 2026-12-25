@@ -7,18 +7,13 @@ import {
   type QuizReportDetail
 } from '../../shared/api/client';
 import { Button, Notice, PageHeader } from '../../shared/ui';
+import { letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 import {
   fallbackExportFileName,
   formatAverage,
   formatIstanbulDateTime
 } from './quizReportFormat';
-
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-function letterAt(index: number): string {
-  return LETTERS[index] ?? '?';
-}
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;

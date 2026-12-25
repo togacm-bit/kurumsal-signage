@@ -71,7 +71,6 @@ public sealed record QuizLiveParticipantView(
 
 public static class QuizLiveRules
 {
-    public const int MinQuestions = Domain.Quiz.QuizLiveSession.MinQuestions;
     public const int MaxQuestions = Domain.Quiz.QuizLiveSession.MaxQuestions;
 }
 

@@ -8,22 +8,10 @@ import {
   type QuizLiveParticipantView
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
-
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-function letterAt(index: number): string {
-  return LETTERS[index] ?? '?';
-}
+import { formatTemplate, letterAt } from '../../shared/quizFormat';
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
-}
-
-function formatTemplate(template: string, values: Record<string, string | number>): string {
-  return Object.entries(values).reduce(
-    (result, [key, value]) => result.replace(`{${key}}`, String(value)),
-    template
-  );
 }
 
 export function QuizLiveParticipantPage() {
