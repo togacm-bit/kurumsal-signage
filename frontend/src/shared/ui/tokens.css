@@ -423,6 +423,7 @@ textarea.ks-field__control {
   margin: 0 auto;
   padding: 0 0 var(--ks-space-6);
   color: var(--ks-color-text);
+  overflow-wrap: anywhere;
 }
 
 .ks-page-header {
@@ -800,6 +801,42 @@ textarea.ks-field__control {
   margin-top: var(--ks-space-1);
 }
 
+.ks-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ks-space-2) var(--ks-space-4);
+  margin: 0 0 var(--ks-space-4);
+}
+
+.ks-summary-grid div {
+  min-width: 0;
+}
+
+.ks-summary-grid dt {
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ks-color-text-muted);
+}
+
+.ks-summary-grid dd {
+  margin: var(--ks-space-1) 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ks-report-question h3 {
+  margin: 0 0 var(--ks-space-2);
+  font-family: var(--ks-font-display);
+  font-size: var(--ks-font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.ks-report-question p {
+  margin: 0 0 var(--ks-space-3);
+}
+
 @media (max-width: 640px) {
   .ks-schedule caption {
     display: block;
@@ -859,5 +896,9 @@ textarea.ks-field__control {
 
   .ks-schedule__actions {
     justify-content: flex-end;
+  }
+
+  .ks-summary-grid {
+    grid-template-columns: 1fr;
   }
 }
