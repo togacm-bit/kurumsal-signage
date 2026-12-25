@@ -236,7 +236,8 @@ public sealed class QuizLiveServiceTests
         var question = Question("Yarış sorusu", "B", 30);
         var clock = new FixedClock(Now);
         var live = new FakeQuizLiveSessionRepository();
-        var notifier = new RecordingNotifier();
+        var publishScopes = new List<bool>();
+        var notifier = new RecordingNotifier(() => publishScopes.Add(live.InSerializedScope));
         var service = new QuizLiveService(live, new FakeQuizQuestionRepository([question]), notifier, clock);
         Assert.True((await service.StartAsync(
             Admin,
@@ -245,6 +246,7 @@ public sealed class QuizLiveServiceTests
         Assert.True((await service.JoinAsync(ParticipantOne, CancellationToken.None)).Succeeded);
         var session = Assert.Single(live.Sessions);
         var questionId = session.Questions[0].Id;
+        publishScopes.Clear();
 
         live.BlockAnswerSave = true;
         var answerTask = service.SubmitAnswerAsync(
@@ -269,6 +271,10 @@ public sealed class QuizLiveServiceTests
             .Single(participant => participant.UserId == ParticipantOne.UserId)
             .CorrectCount;
         Assert.Equal(finished.Value!.LastFinished!.CorrectCount, trainerCount);
+
+        // Bildirimler transaction/kilidi serileştiren kapsamın dışına, commit sonrasına taşınmalı.
+        Assert.NotEmpty(publishScopes);
+        Assert.All(publishScopes, inSerializedScope => Assert.False(inSerializedScope));
     }
 
     [Fact]
@@ -341,6 +347,8 @@ public sealed class QuizLiveServiceTests
         public TaskCompletionSource LockWaiterEntered { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        public bool InSerializedScope { get; private set; }
+
         private readonly object _lockSync = new();
         private readonly Queue<TaskCompletionSource> _lockWaiters = new();
         private bool _writeLocked;
@@ -351,12 +359,14 @@ public sealed class QuizLiveServiceTests
             CancellationToken cancellationToken)
         {
             await AcquireWriteLockAsync(cancellationToken);
+            InSerializedScope = true;
             try
             {
                 return await operation();
             }
             finally
             {
+                InSerializedScope = false;
                 ReleaseWriteLock();
             }
         }
@@ -515,6 +525,10 @@ public sealed class QuizLiveServiceTests
 
     private sealed class RecordingNotifier : IQuizLiveNotifier
     {
+        private readonly Action? _onPublish;
+
+        public RecordingNotifier(Action? onPublish = null) => _onPublish = onPublish;
+
         public List<QuizLivePublicView?> PublicViews { get; } = [];
 
         public List<QuizLiveTrainerView?> TrainerViews { get; } = [];
@@ -523,18 +537,21 @@ public sealed class QuizLiveServiceTests
 
         public Task PublishPublicAsync(QuizLivePublicView? active, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             PublicViews.Add(active);
             return Task.CompletedTask;
         }
 
         public Task PublishTrainerAsync(QuizLiveTrainerView? active, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             TrainerViews.Add(active);
             return Task.CompletedTask;
         }
 
         public Task PublishParticipantAsync(Guid userId, QuizLiveParticipantView? view, CancellationToken cancellationToken)
         {
+            _onPublish?.Invoke();
             ParticipantViews.Add((userId, view));
             return Task.CompletedTask;
         }
