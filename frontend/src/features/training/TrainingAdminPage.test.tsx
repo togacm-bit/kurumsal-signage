@@ -23,6 +23,20 @@ vi.mock('../../shared/api/trainingHub', () => ({
   })
 }));
 
+function expectTabOrder(expected: HTMLElement[]) {
+  for (const element of expected) {
+    expect(element).toBeVisible();
+    expect(element).not.toHaveAttribute('tabindex', '-1');
+    element.focus();
+    expect(document.activeElement).toBe(element);
+  }
+
+  for (let index = 1; index < expected.length; index += 1) {
+    const relation = expected[index - 1].compareDocumentPosition(expected[index]);
+    expect(relation & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -291,6 +305,23 @@ describe('TrainingAdminPage', () => {
     );
     const headers = startCall?.[1]?.headers as Headers;
     expect(headers.get('X-XSRF-TOKEN')).toBe('token');
+  });
+
+  it('keeps a logical keyboard order through the start form', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({ current: () => jsonResponse({ active: null, lastEnded: null }) })
+    );
+
+    render(<TrainingAdminPage />);
+    const title = await screen.findByLabelText('Eğitim konusu');
+    const description = screen.getByLabelText('Açıklama (isteğe bağlı)');
+    const equipment = within(screen.getByRole('group', { name: 'Ekipmanlar' })).getAllByRole(
+      'checkbox'
+    );
+    const start = screen.getByRole('button', { name: 'Eğitimi başlat' });
+
+    expectTabOrder([title, description, ...equipment, start]);
   });
 
   it('shows participants live as they join and leave', async () => {
@@ -648,7 +679,9 @@ describe('TrainingAdminPage', () => {
     render(<TrainingAdminPage />);
     const card = await screen.findByTestId('trainer-presentation');
     expect(within(card).getByRole('heading', { name: 'Sunum içeriği' })).toBeInTheDocument();
-    expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
+    const position = within(card).getByTestId('trainer-presentation-position');
+    expect(position).toHaveTextContent('1 / 3');
+    expect(position).toHaveAttribute('aria-live', 'polite');
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
     expect(
@@ -668,6 +701,60 @@ describe('TrainingAdminPage', () => {
     expect(await within(card).findByText('Slayt bir')).toBeInTheDocument();
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('1 / 3');
     expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+  });
+
+  it('disables Previous and Next while a presentation change is in flight', async () => {
+    let resolveAdvance: ((response: Response) => void) | null = null;
+    let resolveRetreat: ((response: Response) => void) | null = null;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            active: activeSession({ presentation: presentation() }),
+            lastEnded: null
+          }),
+        advance: () =>
+          new Promise<Response>((resolve) => {
+            resolveAdvance = resolve;
+          }),
+        retreat: () =>
+          new Promise<Response>((resolve) => {
+            resolveRetreat = resolve;
+          })
+      })
+    );
+
+    render(<TrainingAdminPage />);
+    const card = await screen.findByTestId('trainer-presentation');
+    fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
+
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeDisabled();
+    await waitFor(() => expect(resolveAdvance).not.toBeNull());
+
+    resolveAdvance!(
+      jsonResponse(
+        activeSession({
+          presentation: presentation({ position: 2, title: 'Slayt iki', body: 'Gövde iki' })
+        })
+      )
+    );
+    expect(await within(card).findByText('Slayt iki')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeEnabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Önceki' }));
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeDisabled();
+    await waitFor(() => expect(resolveRetreat).not.toBeNull());
+
+    resolveRetreat!(
+      jsonResponse(activeSession({ presentation: presentation({ position: 1, title: 'Slayt bir' }) }))
+    );
+    expect(await within(card).findByText('Slayt bir')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Önceki' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
   });
 
   it('disables Next on the last presentation item and keeps the 0009 view without presentation', async () => {
