@@ -219,6 +219,18 @@ describe('App route guard wiring', () => {
         title: 'Signage Ekranı',
         allowed: ['Admin', 'SafetySpecialist', 'Participant', 'Viewer'],
         denied: []
+      },
+      {
+        path: '/',
+        title: 'Rol Ana Sayfası',
+        allowed: ['Admin', 'SafetySpecialist', 'Participant', 'Viewer'],
+        denied: []
+      },
+      {
+        path: '/yok-boyle-rota',
+        title: 'Rol Ana Sayfası',
+        allowed: ['Admin', 'SafetySpecialist', 'Participant', 'Viewer'],
+        denied: []
       }
     ];
 
@@ -243,13 +255,35 @@ describe('App route guard wiring', () => {
     }
   });
 
-  it('keeps admin routes guarded for anonymous users on the real App', async () => {
+  it('keeps guarded routes closed for anonymous users on the real App', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 401)));
 
-    const view = await renderAt('/admin/audit');
+    for (const path of ['/admin/audit', '/change-password', '/screen', '/']) {
+      const view = await renderAt(path);
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Denetim Kayıtları' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Signage Ekranı' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Rol Ana Sayfası' })).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
 
-    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Denetim Kayıtları' })).not.toBeInTheDocument();
+  it('shows the Turkish session-expired page on the real App root route', async () => {
+    window.localStorage.setItem('ks.hadSession', '1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) return jsonResponse({ title: '' }, 401);
+        return jsonResponse({});
+      })
+    );
+
+    const view = await renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Oturumunuz sona erdi' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Rol Ana Sayfası' })).not.toBeInTheDocument();
     view.unmount();
   });
 });
