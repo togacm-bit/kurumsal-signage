@@ -58,8 +58,8 @@ Spec 0020 kabuğu ve temel tasarım sistemini, spec 0021 ve 0022 signage sayfala
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 4 / 1 / 5 |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
