@@ -1,6 +1,6 @@
 # Spec 0024 — report-pages-redesign
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0024-plan.md`
 - Self-critique: done
@@ -37,22 +37,22 @@ Spec 0020 kabuğu ve temel tasarım sistemini, spec 0021 ve 0022 signage sayfala
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Dört rapor sayfası da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; sayfa içi satır içi renk/yerleşim/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur, CSP/paket dosyaları değişmez, mevcut Türkçe metinler korunur.
-- [ ] AC-2 — Eğitim Raporları listesi yükleme (`status`), boş (`role="status"` yönlendirici metin + `.ks-empty-state`), yükleme/ağ hatası (`alert`) ve yetkisiz ("Yetkiniz yok" `h1` + açıklama) durumlarını korur; çizelge başlıkları, tarih/süre biçimleri, "Raporu aç" bağlantıları ve `/training/reports/:sessionId` hedefleri korunur; çizelge `caption` + `scope="col"` + `data-label` taşır.
-- [ ] AC-3 — Eğitim Raporu detayı yükleme, `404`/sunucu/ağ hata `alert`'leri ve yetkisiz durumunu korur; geri bağlantı (`/training/reports`) ve "Eğitim Raporu" başlığı; özet tanım listesinde başlık, yalnız doluysa açıklama, ekipmanlar (`—` boşsa), başlangıç, bitiş, katılımcı sayısı, toplam süre; "Excel indir" devre dışı + "İndiriliyor..." + `status`, sunucu dosya adı/`egitim-raporu-...` geri dönüş adıyla indirme, sunucu ve ağ hata mesajları korunur.
-- [ ] AC-4 — Eğitim Raporu detayı katılımcı çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Katılımcılar") adlar, katılım/ayrılma zamanları ("Oturum sonu" dahil) ve süreleri korur; katılımcı yoksa çizelge olmadan "Bu eğitimde katılımcı yok." `.ks-empty-state` içinde gösterilir; uzun adlar taşmadan sarar.
-- [ ] AC-5 — Sınav Raporları listesi yükleme (`status`), boş (`role="status"` + `.ks-empty-state`), yükleme/ağ hatası (`alert`) ve yetkisiz durumlarını korur; sütunlar, tarih biçimi, ortalama doğru (`2,50`/`—`), "Raporu aç" bağlantıları ve `/quiz/reports/:sessionId` hedefleri korunur; çizelge `caption` + `scope="col"` + `data-label` taşır.
-- [ ] AC-6 — Sınav Raporu detayı yükleme, `404`/sunucu/ağ hata `alert`'leri ve yetkisiz durumunu korur; geri bağlantı (`/quiz/reports`) ve "Sınav Raporu" başlığı; özet tanım listesi (başlangıç, bitiş, soru sayısı, katılımcı sayısı, ortalama doğru); "Excel indir" devre dışı + "İndiriliyor..." + `status`, sunucu dosya adı/`sinav-raporu-...` geri dönüş adıyla indirme, sunucu ve ağ hata mesajları korunur.
-- [ ] AC-7 — Sınav Raporu detayı katılımcı sonuçları çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Katılımcı sonuçları") ad/doğru/toplam/katılım zamanını korur, katılımcı yoksa çizelge olmadan "Bu sınavda katılımcı yok." `.ks-empty-state` içinde gösterilir; her soru bloğu `h3` "Soru N: metin", "Doğru cevap: X", "Doğru cevap veren: N" ve seçenek çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Soru N: metin") ile korunur; uzun soru/seçenek metinleri taşmadan sarar.
-- [ ] AC-8 — Dört sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (özet ızgarası, geri bağlantı, Excel eylemi ve ≤640 px'te `data-label` ile dikey bloğa dönen çizelgeler kullanılabilir), 1920 px'te içerik aşırı gerilmez; yeni/genişletilen ortak sınıf ve token çiftleri `shared/ui` düzeyinde tanımlanır, token/AA testleri ve davranışsal bileşen testleriyle kanıtlanır.
-- [ ] AC-9 — Başlık hiyerarşisi, mevcut `aria-labelledby`/bölüm `id`'leri, tablo erişilebilir adları, `alert`/`status` rolleri, düğme/bağlantı adları, klavye sırası ve görünür odak korunur/güçlenir; dört sayfanın API çağrıları, yetki/`403`, Türkçe mesajlar, biçimleme ve Excel indirme davranışı değişmez, sunucu tarafı `AuditLog` yazımı ve salt-okunurluk korunur, yeni kişisel veri/rıza/denetim yazımı yoktur; mevcut testler assert zayıflatılmadan geçer, yeni testler eklenir ve `scripts/check` tam profil yeşildir.
+- [x] AC-1 — Dört rapor sayfası da `PageHeader` ve ortak pano bileşen/tokenlarıyla düzenlenir; sayfa içi satır içi renk/yerleşim/stil tekrarları kalkar, güvenlik sarısı yalnız işaret/rozet olarak kullanılır, görüntüleme fontu uygulanır; harici font/görsel/CDN yoktur, CSP/paket dosyaları değişmez, mevcut Türkçe metinler korunur.
+- [x] AC-2 — Eğitim Raporları listesi yükleme (`status`), boş (`role="status"` yönlendirici metin + `.ks-empty-state`), yükleme/ağ hatası (`alert`) ve yetkisiz ("Yetkiniz yok" `h1` + açıklama) durumlarını korur; çizelge başlıkları, tarih/süre biçimleri, "Raporu aç" bağlantıları ve `/training/reports/:sessionId` hedefleri korunur; çizelge `caption` + `scope="col"` + `data-label` taşır.
+- [x] AC-3 — Eğitim Raporu detayı yükleme, `404`/sunucu/ağ hata `alert`'leri ve yetkisiz durumunu korur; geri bağlantı (`/training/reports`) ve "Eğitim Raporu" başlığı; özet tanım listesinde başlık, yalnız doluysa açıklama, ekipmanlar (`—` boşsa), başlangıç, bitiş, katılımcı sayısı, toplam süre; "Excel indir" devre dışı + "İndiriliyor..." + `status`, sunucu dosya adı/`egitim-raporu-...` geri dönüş adıyla indirme, sunucu ve ağ hata mesajları korunur.
+- [x] AC-4 — Eğitim Raporu detayı katılımcı çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Katılımcılar") adlar, katılım/ayrılma zamanları ("Oturum sonu" dahil) ve süreleri korur; katılımcı yoksa çizelge olmadan "Bu eğitimde katılımcı yok." `.ks-empty-state` içinde gösterilir; uzun adlar taşmadan sarar.
+- [x] AC-5 — Sınav Raporları listesi yükleme (`status`), boş (`role="status"` + `.ks-empty-state`), yükleme/ağ hatası (`alert`) ve yetkisiz durumlarını korur; sütunlar, tarih biçimi, ortalama doğru (`2,50`/`—`), "Raporu aç" bağlantıları ve `/quiz/reports/:sessionId` hedefleri korunur; çizelge `caption` + `scope="col"` + `data-label` taşır.
+- [x] AC-6 — Sınav Raporu detayı yükleme, `404`/sunucu/ağ hata `alert`'leri ve yetkisiz durumunu korur; geri bağlantı (`/quiz/reports`) ve "Sınav Raporu" başlığı; özet tanım listesi (başlangıç, bitiş, soru sayısı, katılımcı sayısı, ortalama doğru); "Excel indir" devre dışı + "İndiriliyor..." + `status`, sunucu dosya adı/`sinav-raporu-...` geri dönüş adıyla indirme, sunucu ve ağ hata mesajları korunur.
+- [x] AC-7 — Sınav Raporu detayı katılımcı sonuçları çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Katılımcı sonuçları") ad/doğru/toplam/katılım zamanını korur, katılımcı yoksa çizelge olmadan "Bu sınavda katılımcı yok." `.ks-empty-state` içinde gösterilir; her soru bloğu `h3` "Soru N: metin", "Doğru cevap: X", "Doğru cevap veren: N" ve seçenek çizelgesi (`caption` + `scope="col"` + `data-label`, erişilebilir ad "Soru N: metin") ile korunur; uzun soru/seçenek metinleri taşmadan sarar.
+- [x] AC-8 — Dört sayfa 1440 px'te taranabilir, 390 px'te yatay taşmadan tek kolona iner (özet ızgarası, geri bağlantı, Excel eylemi ve ≤640 px'te `data-label` ile dikey bloğa dönen çizelgeler kullanılabilir), 1920 px'te içerik aşırı gerilmez; yeni/genişletilen ortak sınıf ve token çiftleri `shared/ui` düzeyinde tanımlanır, token/AA testleri ve davranışsal bileşen testleriyle kanıtlanır.
+- [x] AC-9 — Başlık hiyerarşisi, mevcut `aria-labelledby`/bölüm `id`'leri, tablo erişilebilir adları, `alert`/`status` rolleri, düğme/bağlantı adları, klavye sırası ve görünür odak korunur/güçlenir; dört sayfanın API çağrıları, yetki/`403`, Türkçe mesajlar, biçimleme ve Excel indirme davranışı değişmez, sunucu tarafı `AuditLog` yazımı ve salt-okunurluk korunur, yeni kişisel veri/rıza/denetim yazımı yoktur; mevcut testler assert zayıflatılmadan geçer, yeni testler eklenir ve `scripts/check` tam profil yeşildir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
