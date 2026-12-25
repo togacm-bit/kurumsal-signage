@@ -270,6 +270,36 @@ public sealed class QuizReportTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task ReportList_CapsAtLatestHundredEndedSessions()
+    {
+        // B-21: DB seviyesindeki Take(limit) sınırı 101 bitmiş oturumla doğrulanır.
+        var admin = await CreateAdminAtNowAsync();
+        await using (var connection = new NpgsqlConnection(ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                """
+                INSERT INTO quiz_live_sessions (id, started_at_utc, ended_at_utc)
+                SELECT md5(i::text)::uuid,
+                       timestamptz '2026-01-01T00:00:00Z' + (i * interval '1 minute'),
+                       timestamptz '2026-01-01T00:00:00Z' + (i * interval '1 minute') + interval '30 seconds'
+                FROM generate_series(1, 101) AS i
+                """,
+                connection);
+            Assert.Equal(101, await command.ExecuteNonQueryAsync());
+        }
+
+        var list = await GetJsonOkAsync(admin, SessionsUrl);
+        var sessions = list.GetProperty("sessions");
+        Assert.Equal(100, sessions.GetArrayLength());
+
+        var baseTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(baseTime.AddMinutes(101), sessions[0].GetProperty("startedAtUtc").GetDateTimeOffset());
+        Assert.Equal(baseTime.AddMinutes(101).AddSeconds(30), sessions[0].GetProperty("endedAtUtc").GetDateTimeOffset());
+        Assert.Equal(baseTime.AddMinutes(2), sessions[99].GetProperty("startedAtUtc").GetDateTimeOffset());
+    }
+
+    [Fact]
     public async Task ReportDetail_ComposesSummaryParticipantTableAndQuestionDistribution()
     {
         var admin = await CreateAdminAtNowAsync();
