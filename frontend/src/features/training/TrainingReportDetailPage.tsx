@@ -6,6 +6,7 @@ import {
   fetchTrainingReportSession,
   type TrainingReportDetail
 } from '../../shared/api/client';
+import { Button, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 import {
   fallbackExportFileName,
@@ -80,37 +81,30 @@ export function TrainingReportDetailPage() {
 
   if (forbidden) {
     return (
-      <main style={pageStyle}>
-        <h1>{texts.noPermissionTitle}</h1>
-        <p>{texts.noPermissionMessage}</p>
+      <main className="ks-board-page">
+        <PageHeader title={texts.noPermissionTitle} description={texts.noPermissionMessage} />
       </main>
     );
   }
 
   return (
-    <main style={pageStyle}>
+    <main className="ks-board-page">
       <p>
         <Link to="/training/reports">{texts.trainingReportBackLink}</Link>
       </p>
-      <h1>{texts.trainingReportDetailTitle}</h1>
+      <PageHeader title={texts.trainingReportDetailTitle} />
 
       {error ? (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-          {error}
-        </p>
+        <Notice variant="error">{error}</Notice>
       ) : detail === null ? (
         <p role="status">{texts.loading}</p>
       ) : (
         <>
-          <section aria-labelledby="training-report-summary-heading">
-            <h2 id="training-report-summary-heading">{texts.trainingReportSummaryHeading}</h2>
-            <dl
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
-                gap: '0.5rem 1.5rem'
-              }}
-            >
+          <section className="ks-panel" aria-labelledby="training-report-summary-heading">
+            <h2 id="training-report-summary-heading" className="ks-board-section__title">
+              {texts.trainingReportSummaryHeading}
+            </h2>
+            <dl className="ks-summary-grid">
               <div>
                 <dt>{texts.trainingReportColumnTitle}</dt>
                 <dd>{detail.title}</dd>
@@ -142,59 +136,60 @@ export function TrainingReportDetailPage() {
                 <dd>{formatDuration(detail.totalDurationSeconds)}</dd>
               </div>
             </dl>
-            <button type="button" onClick={() => void handleExport()} disabled={exporting}>
-              {exporting ? texts.trainingReportExporting : texts.trainingReportExportButton}
-            </button>
+            <div className="ks-form-actions">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => void handleExport()}
+                disabled={exporting}
+              >
+                {exporting ? texts.trainingReportExporting : texts.trainingReportExportButton}
+              </Button>
+            </div>
             {exporting && <p role="status">{texts.trainingReportExporting}</p>}
-            {exportError && (
-              <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
-                {exportError}
-              </p>
-            )}
+            {exportError && <Notice variant="error">{exportError}</Notice>}
           </section>
 
-          <section aria-labelledby="training-report-participants-heading">
-            <h2 id="training-report-participants-heading">{texts.trainingReportParticipantsHeading}</h2>
+          <section className="ks-panel" aria-labelledby="training-report-participants-heading">
+            <h2 id="training-report-participants-heading" className="ks-board-section__title">
+              {texts.trainingReportParticipantsHeading}
+            </h2>
             {detail.participants.length === 0 ? (
-              <p>{texts.trainingReportNoParticipants}</p>
-            ) : (
-              <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                <table
-                  aria-label={texts.trainingReportParticipantsHeading}
-                  style={{ borderCollapse: 'collapse', width: '100%', minWidth: '32rem' }}
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col" style={cellStyle}>
-                        {texts.trainingReportColumnName}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.trainingReportColumnJoinedAt}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.trainingReportColumnLeftAt}
-                      </th>
-                      <th scope="col" style={cellStyle}>
-                        {texts.trainingReportColumnDuration}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.participants.map((participant) => (
-                      <tr key={participant.userId}>
-                        <td style={cellStyle}>{participant.displayName}</td>
-                        <td style={cellStyle}>{formatIstanbulDateTime(participant.joinedAtUtc)}</td>
-                        <td style={cellStyle}>
-                          {participant.leftAtUtc === null
-                            ? texts.trainingReportSessionEnd
-                            : formatIstanbulDateTime(participant.leftAtUtc)}
-                        </td>
-                        <td style={cellStyle}>{formatDuration(participant.durationSeconds)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="ks-empty-state">
+                <p>{texts.trainingReportNoParticipants}</p>
               </div>
+            ) : (
+              <table className="ks-schedule">
+                <caption>{texts.trainingReportParticipantsHeading}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{texts.trainingReportColumnName}</th>
+                    <th scope="col">{texts.trainingReportColumnJoinedAt}</th>
+                    <th scope="col">{texts.trainingReportColumnLeftAt}</th>
+                    <th scope="col">{texts.trainingReportColumnDuration}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.participants.map((participant) => (
+                    <tr key={participant.userId}>
+                      <td data-label={texts.trainingReportColumnName}>
+                        {participant.displayName}
+                      </td>
+                      <td data-label={texts.trainingReportColumnJoinedAt}>
+                        {formatIstanbulDateTime(participant.joinedAtUtc)}
+                      </td>
+                      <td data-label={texts.trainingReportColumnLeftAt}>
+                        {participant.leftAtUtc === null
+                          ? texts.trainingReportSessionEnd
+                          : formatIstanbulDateTime(participant.leftAtUtc)}
+                      </td>
+                      <td data-label={texts.trainingReportColumnDuration}>
+                        {formatDuration(participant.durationSeconds)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
         </>
@@ -202,20 +197,3 @@ export function TrainingReportDetailPage() {
     </main>
   );
 }
-
-const pageStyle = {
-  fontFamily: 'system-ui, sans-serif',
-  maxWidth: '60rem',
-  margin: '3rem auto',
-  padding: '0 1rem',
-  color: '#111827',
-  boxSizing: 'border-box' as const,
-  overflowWrap: 'anywhere' as const
-};
-
-const cellStyle = {
-  borderBottom: '1px solid #d1d5db',
-  padding: '0.5rem',
-  textAlign: 'left' as const,
-  verticalAlign: 'top' as const
-};
