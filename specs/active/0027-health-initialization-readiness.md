@@ -1,6 +1,6 @@
 # Spec 0027 — Health uç noktasının başlatma (migration/seed) hazır olma durumu (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
 - Self-critique: done
