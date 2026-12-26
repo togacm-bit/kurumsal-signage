@@ -1,6 +1,6 @@
 # Spec 0026 — Yakalanmayan 500 ProblemDetails başlığı (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0026-plan.md`
 - Self-critique: done
