@@ -12,6 +12,8 @@ import {
 import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
 
+const FALLBACK_REFRESH_INTERVAL_MS = 30_000;
+
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
 }
@@ -54,17 +56,42 @@ export function TrainingParticipantPage() {
   }, [reload]);
 
   useEffect(() => {
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    const stopPolling = () => {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const startPolling = () => {
+      if (pollTimer !== null) {
+        return;
+      }
+
+      pollTimer = setInterval(() => {
+        void reload();
+      }, FALLBACK_REFRESH_INTERVAL_MS);
+    };
+
     const connection = createTrainingConnection({
       onSessionChanged: () => {
         void reload();
       },
       onParticipantsChanged: () => {},
       onReconnected: () => {
+        stopPolling();
         void reload();
+      },
+      onDisconnected: () => {
+        void reload();
+        startPolling();
       }
     });
     void connection.start();
     return () => {
+      stopPolling();
       void connection.stop();
     };
   }, [reload]);

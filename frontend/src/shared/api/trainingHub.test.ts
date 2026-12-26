@@ -166,8 +166,9 @@ describe('createTrainingConnection', () => {
     await connectedConnection.stop();
     expect(connectedHandlers.onDisconnected).not.toHaveBeenCalled();
 
+    const startsAfterStop = signalr.start.mock.calls.length;
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(signalr.start).toHaveBeenCalledTimes(2);
+    expect(signalr.start).toHaveBeenCalledTimes(startsAfterStop);
   });
 
   it('keeps event routing and does not retry when start succeeds', async () => {

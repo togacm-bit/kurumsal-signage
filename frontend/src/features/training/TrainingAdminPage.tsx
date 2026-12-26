@@ -20,6 +20,7 @@ import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
 const MAX_PRESENTATION_CONTENTS = 50;
+const FALLBACK_REFRESH_INTERVAL_MS = 30_000;
 
 function formatTrainingTime(iso: string): string {
   return new Intl.DateTimeFormat('tr-TR', {
@@ -133,6 +134,25 @@ export function TrainingAdminPage() {
   }, [reloadCurrent]);
 
   useEffect(() => {
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    const stopPolling = () => {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const startPolling = () => {
+      if (pollTimer !== null) {
+        return;
+      }
+
+      pollTimer = setInterval(() => {
+        void reloadCurrent();
+      }, FALLBACK_REFRESH_INTERVAL_MS);
+    };
+
     const connection = createTrainingConnection({
       onSessionChanged: () => {
         void reloadCurrent();
@@ -141,11 +161,17 @@ export function TrainingAdminPage() {
         setActive((previous) => (previous ? { ...previous, participants } : previous));
       },
       onReconnected: () => {
+        stopPolling();
         void reloadCurrent();
+      },
+      onDisconnected: () => {
+        void reloadCurrent();
+        startPolling();
       }
     });
     void connection.start();
     return () => {
+      stopPolling();
       void connection.stop();
     };
   }, [reloadCurrent]);
