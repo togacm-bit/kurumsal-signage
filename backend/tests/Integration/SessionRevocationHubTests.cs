@@ -160,6 +160,29 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task ResetPassword_ClosesAllUserConnections()
+    {
+        var admin = await CreateAdminClientAsync();
+        var (_, participantHandler, userId) = await CreateActiveCookieUserAsync(
+            admin,
+            "reset-password-user",
+            UserRole.Participant);
+        var participantCookie = SessionCookieValue(participantHandler);
+        await using var connection = CreateHubConnection(participantHandler, TrainingHubUrl);
+        var closed = ClosedSignal(connection);
+        await connection.StartAsync();
+
+        using var reset = await PostAsync(admin, $"/api/users/{userId}/reset-password", new
+        {
+            temporaryPassword = "temporary-pass-456"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+
+        await closed.Task.WaitAsync(CloseTimeout);
+        await AssertReconnectRejectedAsync(participantCookie, TrainingHubUrl);
+    }
+
+    [Fact]
     public async Task StaffRelogin_ClosesPreviousSessionConnection()
     {
         var admin = await CreateAdminClientAsync();
