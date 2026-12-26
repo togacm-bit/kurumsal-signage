@@ -147,6 +147,7 @@ describe('TrainingAdminPage', () => {
     hub.handlers = null;
     hub.starts = 0;
     hub.stops = 0;
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -539,6 +540,78 @@ describe('TrainingAdminPage', () => {
     expect(await screen.findByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bitmiş oturum' })).toBeInTheDocument();
     expect(currentCalls).toBeGreaterThan(callsBeforeReconnect);
+
+    view.unmount();
+    expect(hub.stops).toBeGreaterThan(0);
+  });
+
+  it('falls back to periodic REST refresh while the hub is disconnected and stops after reconnect', async () => {
+    let currentPayload: unknown = { active: activeSession({ title: 'İlk oturum' }), lastEnded: null };
+    let currentCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => {
+          currentCalls += 1;
+          return jsonResponse(currentPayload);
+        }
+      })
+    );
+
+    const view = render(<TrainingAdminPage />);
+    expect(await screen.findByRole('heading', { name: 'İlk oturum' })).toBeInTheDocument();
+    await waitFor(() => expect(hub.handlers).not.toBeNull());
+
+    const onDisconnected = (hub.handlers as unknown as { onDisconnected?: () => void })
+      .onDisconnected;
+    expect(onDisconnected).toBeTypeOf('function');
+
+    vi.useFakeTimers();
+    try {
+      currentPayload = { active: activeSession({ title: 'Kesintide güncel' }), lastEnded: null };
+      const callsBeforeDisconnect = currentCalls;
+      await act(async () => {
+        onDisconnected!();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(currentCalls).toBe(callsBeforeDisconnect + 1);
+      expect(screen.getByRole('heading', { name: 'Kesintide güncel' })).toBeInTheDocument();
+
+      currentPayload = { active: activeSession({ title: 'Periyodik güncel' }), lastEnded: null };
+      const callsAfterDisconnect = currentCalls;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(29_999);
+      });
+      expect(currentCalls).toBe(callsAfterDisconnect);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(currentCalls).toBe(callsAfterDisconnect + 1);
+      expect(screen.getByRole('heading', { name: 'Periyodik güncel' })).toBeInTheDocument();
+
+      currentPayload = {
+        active: activeSession({ title: 'Yeniden bağlanınca güncel' }),
+        lastEnded: null
+      };
+      const callsBeforeReconnect = currentCalls;
+      await act(async () => {
+        hub.handlers!.onReconnected?.();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(currentCalls).toBe(callsBeforeReconnect + 1);
+      expect(
+        screen.getByRole('heading', { name: 'Yeniden bağlanınca güncel' })
+      ).toBeInTheDocument();
+
+      const callsAfterReconnect = currentCalls;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(currentCalls).toBe(callsAfterReconnect);
+    } finally {
+      vi.useRealTimers();
+    }
 
     view.unmount();
     expect(hub.stops).toBeGreaterThan(0);

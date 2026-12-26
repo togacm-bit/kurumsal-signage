@@ -1,6 +1,6 @@
 # Spec 0028 — Eğitim ekranlarında SignalR kesintisinde REST yedek yenileme (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0028-plan.md`
 - Self-critique: done

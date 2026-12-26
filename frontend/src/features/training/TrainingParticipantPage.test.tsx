@@ -69,6 +69,7 @@ describe('TrainingParticipantPage', () => {
   afterEach(() => {
     hub.handlers = null;
     hub.stops = 0;
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -266,6 +267,79 @@ describe('TrainingParticipantPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Yangın güvenliği' })).toBeInTheDocument();
     expect(currentCalls).toBeGreaterThan(callsBeforeReconnect);
+    view.unmount();
+    expect(hub.stops).toBeGreaterThan(0);
+  });
+
+  it('falls back to periodic REST refresh while the hub is disconnected and stops after reconnect', async () => {
+    let payload: unknown = noState;
+    let currentCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => {
+          currentCalls += 1;
+          return jsonResponse(payload);
+        }
+      })
+    );
+
+    const view = render(<TrainingParticipantPage />);
+    expect(await screen.findByText('Şu anda aktif eğitim yok')).toBeInTheDocument();
+    await waitFor(() => expect(hub.handlers).not.toBeNull());
+
+    const onDisconnected = (hub.handlers as unknown as { onDisconnected?: () => void })
+      .onDisconnected;
+    expect(onDisconnected).toBeTypeOf('function');
+
+    vi.useFakeTimers();
+    try {
+      payload = { activeSession, myParticipation: null, lastFinished: null };
+      const callsBeforeDisconnect = currentCalls;
+      await act(async () => {
+        onDisconnected!();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(currentCalls).toBe(callsBeforeDisconnect + 1);
+      expect(screen.getByRole('heading', { name: 'Yangın güvenliği' })).toBeInTheDocument();
+
+      payload = {
+        activeSession: null,
+        myParticipation: null,
+        lastFinished: {
+          sessionId: 'session-1',
+          title: 'Yangın güvenliği',
+          joinedAtUtc: '2026-12-18T10:05:00Z',
+          leftAtUtc: '2026-12-18T10:05:42Z',
+          durationSeconds: 42
+        }
+      };
+      const callsAfterDisconnect = currentCalls;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(currentCalls).toBe(callsAfterDisconnect + 1);
+      expect(screen.getByRole('heading', { name: 'Eğitim sona erdi' })).toBeInTheDocument();
+      expect(screen.getByText('42 saniye')).toBeInTheDocument();
+
+      payload = { activeSession, myParticipation: null, lastFinished: null };
+      const callsBeforeReconnect = currentCalls;
+      await act(async () => {
+        hub.handlers!.onReconnected?.();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(currentCalls).toBe(callsBeforeReconnect + 1);
+      expect(screen.getByRole('heading', { name: 'Yangın güvenliği' })).toBeInTheDocument();
+
+      const callsAfterReconnect = currentCalls;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(currentCalls).toBe(callsAfterReconnect);
+    } finally {
+      vi.useRealTimers();
+    }
+
     view.unmount();
     expect(hub.stops).toBeGreaterThan(0);
   });
