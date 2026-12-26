@@ -1,6 +1,6 @@
 # Spec 0029 — Oturum iptalinde açık SignalR bağlantılarının kapatılması (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0029-plan.md`
 - Self-critique: done
