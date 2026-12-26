@@ -12,19 +12,19 @@ namespace KurumsalSignage.Api.Realtime;
 /// grubuna yayınlanır.
 /// </summary>
 [Authorize]
-public sealed class TrainingHub : Hub
+public sealed class TrainingHub(IHubConnectionRegistry connections) : SessionTrackedHub(connections)
 {
     public const string TrainerGroup = "training-trainers";
 
     public override async Task OnConnectedAsync()
     {
+        await base.OnConnectedAsync();
+
         var roleValue = Context.User?.FindFirstValue(ClaimTypes.Role);
         if (Enum.TryParse<UserRole>(roleValue, out var role)
             && RolePermissions.Has(role, Permission.ManageTraining))
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, TrainerGroup);
         }
-
-        await base.OnConnectedAsync();
     }
 }

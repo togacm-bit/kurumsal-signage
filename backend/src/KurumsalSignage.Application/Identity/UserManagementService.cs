@@ -9,17 +9,20 @@ public sealed class UserManagementService
     private readonly IUserSessionRepository _sessions;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _clock;
+    private readonly ISessionConnectionRevoker _connectionRevoker;
 
     public UserManagementService(
         IUserRepository users,
         IUserSessionRepository sessions,
         IPasswordHasher hasher,
-        TimeProvider clock)
+        TimeProvider clock,
+        ISessionConnectionRevoker connectionRevoker)
     {
         _users = users;
         _sessions = sessions;
         _hasher = hasher;
         _clock = clock;
+        _connectionRevoker = connectionRevoker;
     }
 
     public async Task<ServiceResult<IReadOnlyList<UserSummary>>> ListAsync(
@@ -131,6 +134,7 @@ public sealed class UserManagementService
         user.ChangeRole(role);
         await _sessions.RevokeAllForUserAsync(user.Id, _clock.GetUtcNow(), exceptSessionId: null, cancellationToken);
         await _users.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeUserSessions(user.Id);
 
         return ServiceResult<UserSummary>.Success(ToSummary(user));
     }
@@ -160,6 +164,7 @@ public sealed class UserManagementService
         user.ResetPassword(_hasher.Hash(temporaryPassword));
         await _sessions.RevokeAllForUserAsync(user.Id, _clock.GetUtcNow(), exceptSessionId: null, cancellationToken);
         await _users.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeUserSessions(user.Id);
 
         return ServiceResult.Success();
     }
@@ -183,6 +188,7 @@ public sealed class UserManagementService
         user.Deactivate();
         await _sessions.RevokeAllForUserAsync(user.Id, _clock.GetUtcNow(), exceptSessionId: null, cancellationToken);
         await _users.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeUserSessions(user.Id);
 
         return ServiceResult.Success();
     }
@@ -231,6 +237,7 @@ public sealed class UserManagementService
 
         session.Revoke(_clock.GetUtcNow());
         await _sessions.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeSession(session.Id);
 
         return ServiceResult.Success();
     }
