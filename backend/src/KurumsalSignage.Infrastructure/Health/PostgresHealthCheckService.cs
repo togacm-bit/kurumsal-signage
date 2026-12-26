@@ -4,10 +4,16 @@ using Npgsql;
 namespace KurumsalSignage.Infrastructure.Health;
 
 /// <summary>
-/// Verifies PostgreSQL connectivity by executing a lightweight probe query.
+/// Verifies PostgreSQL connectivity by executing a lightweight probe query and reports whether
+/// database migrations and the initial seed have completed.
 /// </summary>
-public sealed class PostgresHealthCheckService(string? connectionString, TimeProvider timeProvider) : IHealthCheckService
+public sealed class PostgresHealthCheckService(
+    string? connectionString,
+    TimeProvider timeProvider,
+    DatabaseInitializationState? initializationState = null) : IHealthCheckService
 {
+    public const string InitializingStatus = "initializing";
+
     public async Task<HealthStatusDto> CheckAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
@@ -22,6 +28,11 @@ public sealed class PostgresHealthCheckService(string? connectionString, TimePro
             await connection.OpenAsync(cancellationToken);
             await using var command = new NpgsqlCommand("SELECT 1;", connection);
             await command.ExecuteScalarAsync(cancellationToken);
+            if (initializationState is { IsReady: false })
+            {
+                return new HealthStatusDto(false, InitializingStatus, now);
+            }
+
             return new HealthStatusDto(true, "healthy", now);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
