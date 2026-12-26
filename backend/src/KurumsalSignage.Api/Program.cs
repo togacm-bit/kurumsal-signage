@@ -35,7 +35,8 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+    options.CustomizeProblemDetails = TurkishProblemDetails.Customize);
 builder.Services.AddExceptionHandler<RequestBodyLimitExceptionHandler>();
 builder.Services.AddSignalR().AddJsonProtocol(options =>
 {

@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KurumsalSignage.Api.ErrorHandling;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
@@ -53,5 +56,74 @@ public sealed class UnhandledErrorTests
         Assert.DoesNotContain("Exception", body, StringComparison.Ordinal);
         Assert.DoesNotContain("stackTrace", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("An error occurred", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Customize_PreservesNonDefaultTitles()
+    {
+        const string frameworkDefaultTitle = "An error occurred while processing your request.";
+
+        var emptyTitle = Customize(
+            new ProblemDetails { Status = StatusCodes.Status500InternalServerError, Title = string.Empty },
+            StatusCodes.Status500InternalServerError);
+        Assert.Equal(TurkishProblemDetails.UnexpectedErrorTitle, emptyTitle.Title);
+
+        var whitespaceTitle = Customize(
+            new ProblemDetails { Status = StatusCodes.Status500InternalServerError, Title = "   " },
+            StatusCodes.Status500InternalServerError);
+        Assert.Equal(TurkishProblemDetails.UnexpectedErrorTitle, whitespaceTitle.Title);
+
+        var nullTitleWithResponse500 = Customize(
+            new ProblemDetails(),
+            StatusCodes.Status500InternalServerError);
+        Assert.Equal(TurkishProblemDetails.UnexpectedErrorTitle, nullTitleWithResponse500.Title);
+
+        var defaultTitleWithResponse500 = Customize(
+            new ProblemDetails { Title = frameworkDefaultTitle },
+            StatusCodes.Status500InternalServerError);
+        Assert.Equal(TurkishProblemDetails.UnexpectedErrorTitle, defaultTitleWithResponse500.Title);
+
+        var explicit500 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status500InternalServerError, Title = "Özel 500 başlığı" },
+            StatusCodes.Status500InternalServerError);
+        Assert.Equal("Özel 500 başlığı", explicit500.Title);
+
+        var health503 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Title = "Sistem geçici olarak kullanılamıyor" },
+            StatusCodes.Status503ServiceUnavailable);
+        Assert.Equal("Sistem geçici olarak kullanılamıyor", health503.Title);
+
+        var forbidden403 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Bu işlem için yetkiniz yok." },
+            StatusCodes.Status403Forbidden);
+        Assert.Equal("Bu işlem için yetkiniz yok.", forbidden403.Title);
+
+        var invalid400 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "İstek doğrulanamadı." },
+            StatusCodes.Status400BadRequest);
+        Assert.Equal("İstek doğrulanamadı.", invalid400.Title);
+
+        var signageTooLarge413 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status413PayloadTooLarge, Title = "İçerik boyutu izin verilen sınırı aşıyor." },
+            StatusCodes.Status413PayloadTooLarge);
+        Assert.Equal("İçerik boyutu izin verilen sınırı aşıyor.", signageTooLarge413.Title);
+
+        var quizTooLarge413 = Customize(
+            new ProblemDetails { Status = StatusCodes.Status413PayloadTooLarge, Title = "Dosya boyutu izin verilen sınırı aşıyor." },
+            StatusCodes.Status413PayloadTooLarge);
+        Assert.Equal("Dosya boyutu izin verilen sınırı aşıyor.", quizTooLarge413.Title);
+    }
+
+    private static ProblemDetails Customize(ProblemDetails problemDetails, int responseStatusCode)
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.StatusCode = responseStatusCode;
+        var context = new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problemDetails
+        };
+        TurkishProblemDetails.Customize(context);
+        return context.ProblemDetails;
     }
 }
