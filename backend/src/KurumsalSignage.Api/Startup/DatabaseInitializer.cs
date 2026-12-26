@@ -1,4 +1,5 @@
 using KurumsalSignage.Api.Configuration;
+using KurumsalSignage.Application.Health;
 using KurumsalSignage.Infrastructure.Identity;
 using KurumsalSignage.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -11,15 +12,18 @@ public sealed class DatabaseInitializer : BackgroundService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly BootstrapAdminOptions _admin;
+    private readonly DatabaseInitializationState _initializationState;
     private readonly ILogger<DatabaseInitializer> _logger;
 
     public DatabaseInitializer(
         IServiceScopeFactory scopeFactory,
         BootstrapAdminOptions admin,
+        DatabaseInitializationState initializationState,
         ILogger<DatabaseInitializer> logger)
     {
         _scopeFactory = scopeFactory;
         _admin = admin;
+        _initializationState = initializationState;
         _logger = logger;
     }
 
@@ -40,6 +44,7 @@ public sealed class DatabaseInitializer : BackgroundService
                     _admin.InitialPassword,
                     stoppingToken);
 
+                _initializationState.MarkReady();
                 _logger.LogInformation("Identity database is migrated and seeded.");
                 return;
             }

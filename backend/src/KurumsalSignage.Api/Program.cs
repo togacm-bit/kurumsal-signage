@@ -165,12 +165,14 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
+builder.Services.AddSingleton<DatabaseInitializationState>();
 builder.Services.AddScoped<IHealthCheckService>(sp =>
 {
     var configuration = sp.GetRequiredService<IConfiguration>();
     var connectionString = configuration.GetConnectionString("Default");
     var timeProvider = sp.GetRequiredService<TimeProvider>();
-    return new PostgresHealthCheckService(connectionString, timeProvider);
+    var initializationState = sp.GetRequiredService<DatabaseInitializationState>();
+    return new PostgresHealthCheckService(connectionString, timeProvider, initializationState);
 });
 
 var app = builder.Build();
@@ -191,6 +193,14 @@ app.MapGet("/api/health", async (IHealthCheckService healthCheckService, Cancell
                 status = status.Status,
                 timestampUtc = status.TimestampUtc
             });
+        }
+
+        if (status.Status == PostgresHealthCheckService.InitializingStatus)
+        {
+            return Results.Problem(
+                title: "Sistem henüz hazır değil.",
+                detail: "Veri deposu başlatma işlemi tamamlanmadı.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         return Results.Problem(

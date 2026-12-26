@@ -40,7 +40,7 @@ public sealed class HealthEndpointTests : IAsyncLifetime
             });
 
         using var client = factory.CreateClient();
-        var response = await client.GetAsync("/api/health");
+        using var response = await WaitForHealthyResponseAsync(client, TimeSpan.FromSeconds(60));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -74,7 +74,27 @@ public sealed class HealthEndpointTests : IAsyncLifetime
         var body = await response.Content.ReadAsStringAsync();
         var payload = JsonDocument.Parse(body).RootElement;
         Assert.Equal("Sistem geçici olarak kullanılamıyor", payload.GetProperty("title").GetString());
+        Assert.Equal("Veri deposuna şu anda erişilemiyor.", payload.GetProperty("detail").GetString());
         Assert.DoesNotContain("Npgsql", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Exception", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("stackTrace", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<HttpResponseMessage> WaitForHealthyResponseAsync(HttpClient client, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            var response = await client.GetAsync("/api/health");
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return response;
+            }
+
+            response.Dispose();
+            await Task.Delay(200);
+        }
+
+        throw new TimeoutException("Health endpoint did not become healthy in time.");
     }
 }
