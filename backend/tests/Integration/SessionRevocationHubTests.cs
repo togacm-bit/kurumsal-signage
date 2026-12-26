@@ -27,23 +27,16 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
     {
         var admin = await CreateAdminClientAsync();
         var (client, handler, _) = await CreateActiveCookieUserAsync(admin, "logout-user", UserRole.Participant);
+        var sessionCookie = SessionCookieValue(handler);
         await using var connection = CreateHubConnection(handler, QuizHubUrl);
         var closed = ClosedSignal(connection);
         await connection.StartAsync();
-
-        var sessionCookie = handler.Container.GetCookies(new Uri("https://localhost"))["ks.session"];
-        Assert.NotNull(sessionCookie);
 
         using var logout = await PostWithoutBodyAsync(client, "/api/auth/logout");
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
         await closed.Task.WaitAsync(CloseTimeout);
-
-        var revokedHandler = new CookieContainerHandler();
-        revokedHandler.Container.Add(
-            new Uri("https://localhost"),
-            new Cookie("ks.session", sessionCookie.Value) { Path = "/", Secure = true });
-        await AssertReconnectRejectedAsync(revokedHandler, QuizHubUrl);
+        await AssertReconnectRejectedAsync(sessionCookie, QuizHubUrl);
     }
 
     [Fact]
@@ -53,6 +46,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         var (clientA, handlerA, userId) = await CreateActiveCookieUserAsync(admin, "revoke-user", UserRole.Participant);
         Clock.Advance(TimeSpan.FromSeconds(5));
         var (clientB, handlerB) = await LoginExistingCookieClientAsync("revoke-user");
+        var sessionCookieB = SessionCookieValue(handlerB);
 
         using var sessions = await admin.GetAsync($"/api/users/{userId}/sessions");
         Assert.Equal(HttpStatusCode.OK, sessions.StatusCode);
@@ -91,7 +85,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         var delivered = await sessionChanged.Task.WaitAsync(CloseTimeout);
         Assert.Equal(JsonValueKind.Object, delivered.ValueKind);
 
-        await AssertReconnectRejectedAsync(handlerB, TrainingHubUrl);
+        await AssertReconnectRejectedAsync(sessionCookieB, TrainingHubUrl);
         Assert.Equal(HttpStatusCode.OK, (await clientA.GetAsync("/api/auth/me")).StatusCode);
     }
 
@@ -103,6 +97,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
             admin,
             "trainer-role-change",
             UserRole.SafetySpecialist);
+        var trainerCookie = SessionCookieValue(trainerHandler);
         await using var trainerConnection = CreateHubConnection(trainerHandler, TrainingHubUrl);
         var firstParticipantsChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var participantsChangedCount = 0;
@@ -141,7 +136,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
 
         await Task.Delay(500);
         Assert.Equal(countAfterRoleChange, Volatile.Read(ref participantsChangedCount));
-        await AssertReconnectRejectedAsync(trainerHandler, TrainingHubUrl);
+        await AssertReconnectRejectedAsync(trainerCookie, TrainingHubUrl);
     }
 
     [Fact]
@@ -152,6 +147,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
             admin,
             "deactivate-user",
             UserRole.Participant);
+        var participantCookie = SessionCookieValue(participantHandler);
         await using var connection = CreateHubConnection(participantHandler, SignageHubUrl);
         var closed = ClosedSignal(connection);
         await connection.StartAsync();
@@ -160,7 +156,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         Assert.Equal(HttpStatusCode.NoContent, deactivate.StatusCode);
 
         await closed.Task.WaitAsync(CloseTimeout);
-        await AssertReconnectRejectedAsync(participantHandler, SignageHubUrl);
+        await AssertReconnectRejectedAsync(participantCookie, SignageHubUrl);
     }
 
     [Fact]
@@ -171,6 +167,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
             admin,
             "staff-relogin",
             UserRole.SafetySpecialist);
+        var firstCookie = SessionCookieValue(firstHandler);
         await using var firstConnection = CreateHubConnection(firstHandler, TrainingHubUrl);
         var firstClosed = ClosedSignal(firstConnection);
         await firstConnection.StartAsync();
@@ -181,7 +178,7 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         await using var secondConnection = CreateHubConnection(secondHandler, TrainingHubUrl);
         await secondConnection.StartAsync();
         Assert.Equal(HubConnectionState.Connected, secondConnection.State);
-        await AssertReconnectRejectedAsync(firstHandler, TrainingHubUrl);
+        await AssertReconnectRejectedAsync(firstCookie, TrainingHubUrl);
     }
 
     [Fact]
@@ -190,7 +187,8 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         var admin = await CreateAdminClientAsync();
         var (clientA, handlerA, _) = await CreateActiveCookieUserAsync(admin, "password-user", UserRole.Participant);
         Clock.Advance(TimeSpan.FromSeconds(5));
-        var (clientB, handlerB) = await LoginExistingCookieClientAsync("password-user");
+        var (_, handlerB) = await LoginExistingCookieClientAsync("password-user");
+        var sessionCookieB = SessionCookieValue(handlerB);
         await using var connectionA = CreateHubConnection(handlerA, QuizHubUrl);
         await using var connectionB = CreateHubConnection(handlerB, QuizHubUrl);
         var closedB = ClosedSignal(connectionB);
@@ -208,8 +206,12 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
         Assert.Equal(HubConnectionState.Connected, connectionA.State);
         using var current = await clientA.GetAsync("/api/training/participation/current");
         Assert.Equal(HttpStatusCode.OK, current.StatusCode);
-        await AssertReconnectRejectedAsync(handlerB, QuizHubUrl);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await clientB.GetAsync("/api/auth/me")).StatusCode);
+        await AssertReconnectRejectedAsync(sessionCookieB, QuizHubUrl);
+        var (revokedClientB, _) = CreateClientWithSessionCookie(sessionCookieB);
+        using (revokedClientB)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await revokedClientB.GetAsync("/api/auth/me")).StatusCode);
+        }
     }
 
     private static HubConnection CreateHubConnection(CookieContainerHandler handler, string hubUrl) =>
@@ -281,11 +283,33 @@ public sealed class SessionRevocationHubTests : IdentityTestBase
             equipmentIds = new[] { "fire-extinguisher" }
         });
 
-    private static async Task AssertReconnectRejectedAsync(CookieContainerHandler handler, string hubUrl)
+    private static string SessionCookieValue(CookieContainerHandler handler)
     {
-        await using var connection = CreateHubConnection(handler, hubUrl);
-        var exception = await Assert.ThrowsAnyAsync<Exception>(() => connection.StartAsync());
-        Assert.True(IsUnauthorized(exception), $"Hub yeniden bağlanması 401 ile reddedilmeliydi: {exception}");
+        var cookie = handler.Container.GetCookies(new Uri("https://localhost"))["ks.session"];
+        Assert.NotNull(cookie);
+        return cookie.Value;
+    }
+
+    private (HttpClient Client, CookieContainerHandler Handler) CreateClientWithSessionCookie(
+        string sessionCookieValue)
+    {
+        var handler = new CookieContainerHandler();
+        handler.Container.Add(
+            new Uri("https://localhost"),
+            new Cookie("ks.session", sessionCookieValue) { Path = "/", Secure = true });
+        var client = Factory.CreateDefaultClient(new Uri("https://localhost"), handler);
+        return (client, handler);
+    }
+
+    private async Task AssertReconnectRejectedAsync(string sessionCookieValue, string hubUrl)
+    {
+        var (revokedClient, revokedHandler) = CreateClientWithSessionCookie(sessionCookieValue);
+        using (revokedClient)
+        {
+            await using var connection = CreateHubConnection(revokedHandler, hubUrl);
+            var exception = await Assert.ThrowsAnyAsync<Exception>(() => connection.StartAsync());
+            Assert.True(IsUnauthorized(exception), $"Hub yeniden bağlanması 401 ile reddedilmeliydi: {exception}");
+        }
     }
 
     private static bool IsUnauthorized(Exception exception)

@@ -11,7 +11,7 @@ namespace KurumsalSignage.Api.Realtime;
 /// grubuna, her kimlikli bağlantı kendi "quiz-user-{userId}" grubuna eklenir.
 /// </summary>
 [Authorize]
-public sealed class QuizLiveHub : Hub
+public sealed class QuizLiveHub(IHubConnectionRegistry connections) : SessionTrackedHub(connections)
 {
     public const string TrainerGroup = "quiz-trainers";
 
@@ -19,6 +19,8 @@ public sealed class QuizLiveHub : Hub
 
     public override async Task OnConnectedAsync()
     {
+        await base.OnConnectedAsync();
+
         var roleValue = Context.User?.FindFirstValue(ClaimTypes.Role);
         if (Enum.TryParse<UserRole>(roleValue, out var role)
             && RolePermissions.Has(role, Permission.ManageQuiz))
@@ -31,7 +33,5 @@ public sealed class QuizLiveHub : Hub
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId));
         }
-
-        await base.OnConnectedAsync();
     }
 }

@@ -11,6 +11,8 @@ public sealed class SessionCookieEvents : CookieAuthenticationEvents
 {
     public const string CurrentSessionKey = "identity.session";
 
+    public const string SessionIdClaim = "sid";
+
     public const string ExpiredSessionErrorCode = "session_expired";
 
     private readonly AppAuthenticationService _authentication;
@@ -45,7 +47,7 @@ public sealed class SessionCookieEvents : CookieAuthenticationEvents
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        var sessionIdValue = context.Principal?.FindFirstValue("sid");
+        var sessionIdValue = context.Principal?.FindFirstValue(SessionIdClaim);
         if (!Guid.TryParse(sessionIdValue, out var sessionId))
         {
             await RejectAsync(context);

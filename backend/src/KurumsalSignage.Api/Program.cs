@@ -13,8 +13,8 @@ using KurumsalSignage.Application.Audit.Abstractions;
 using KurumsalSignage.Application.Health;
 using KurumsalSignage.Application.Identity;
 using KurumsalSignage.Application.Identity.Abstractions;
-using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Quiz;
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Quiz.Abstractions;
 using KurumsalSignage.Application.Reporting;
 using KurumsalSignage.Application.Reporting.Abstractions;
@@ -43,6 +43,9 @@ builder.Services.AddSignalR().AddJsonProtocol(options =>
     options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
+builder.Services.AddSingleton<HubConnectionRegistry>();
+builder.Services.AddSingleton<IHubConnectionRegistry>(sp => sp.GetRequiredService<HubConnectionRegistry>());
+builder.Services.AddSingleton<ISessionConnectionRevoker>(sp => sp.GetRequiredService<HubConnectionRegistry>());
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

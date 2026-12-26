@@ -49,7 +49,7 @@ public static class AuthEndpoints
                     new(ClaimTypes.NameIdentifier, result.User.Id.ToString()),
                     new(ClaimTypes.Name, result.User.Username),
                     new(ClaimTypes.Role, result.User.Role.ToString()),
-                    new("sid", result.SessionId.Value.ToString())
+                    new(SessionCookieEvents.SessionIdClaim, result.SessionId.Value.ToString())
                 };
 
                 var isViewer = result.User.Role == UserRole.Viewer;

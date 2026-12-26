@@ -9,6 +9,6 @@ namespace KurumsalSignage.Api.Realtime;
 /// Bağlantı tüm kimlikli rollere açıktır.
 /// </summary>
 [Authorize]
-public sealed class SignageAlertHub : Hub
+public sealed class SignageAlertHub(IHubConnectionRegistry connections) : SessionTrackedHub(connections)
 {
 }

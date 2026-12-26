@@ -13,17 +13,20 @@ public sealed class AuthenticationService
     private readonly IUserSessionRepository _sessions;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _clock;
+    private readonly ISessionConnectionRevoker _connectionRevoker;
 
     public AuthenticationService(
         IUserRepository users,
         IUserSessionRepository sessions,
         IPasswordHasher hasher,
-        TimeProvider clock)
+        TimeProvider clock,
+        ISessionConnectionRevoker connectionRevoker)
     {
         _users = users;
         _sessions = sessions;
         _hasher = hasher;
         _clock = clock;
+        _connectionRevoker = connectionRevoker;
     }
 
     public async Task<LoginResult> LoginAsync(
@@ -74,6 +77,7 @@ public sealed class AuthenticationService
         if (SessionPolicy.IsStaff(user.Role))
         {
             await _sessions.ReplaceStaffSessionAsync(user.Id, session, now, cancellationToken);
+            _connectionRevoker.RevokeUserSessions(user.Id, exceptSessionId: session.Id);
         }
         else
         {
@@ -113,6 +117,7 @@ public sealed class AuthenticationService
 
         session.Revoke(_clock.GetUtcNow());
         await _sessions.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeSession(session.Id);
     }
 
     public async Task<ServiceResult> ChangePasswordAsync(
@@ -143,6 +148,7 @@ public sealed class AuthenticationService
         user.ChangePassword(_hasher.Hash(newPassword));
         await _sessions.RevokeAllForUserAsync(user.Id, now, currentSessionId, cancellationToken);
         await _users.SaveChangesAsync(cancellationToken);
+        _connectionRevoker.RevokeUserSessions(user.Id, exceptSessionId: currentSessionId);
 
         return ServiceResult.Success();
     }
