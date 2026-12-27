@@ -370,7 +370,7 @@ function createVisualServer(options = {}) {
   const indexPath = path.join(distDir, 'index.html');
   if (!fs.existsSync(indexPath)) {
     throw new Error(
-      `frontend/dist bulunamadı (index.html yok): ${distDir}. Önce "npm run build" (frontend) çalıştırın.`
+      `frontend/dist bulunamadı (index.html yok): ${distDir}. Önce "npm --prefix frontend run build" çalıştırın.`
     );
   }
 

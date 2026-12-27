@@ -118,7 +118,7 @@ const scenarios = [
     url: '/training',
     width: 1440,
     height: 900,
-    expectedText: 'Aktif eğitim oturumu'
+    expectedText: '1 / 3'
   },
   {
     name: 'S-10-trainer-last-content',
@@ -127,7 +127,7 @@ const scenarios = [
     url: '/training',
     width: 1440,
     height: 900,
-    expectedText: 'Aktif eğitim oturumu'
+    expectedText: '3 / 3'
   },
   {
     name: 'S-11-trainer-advance-error',

@@ -119,7 +119,7 @@ function parseArgs(argv) {
 }
 
 function selectScenarios(only) {
-  if (!only) {
+  if (only === undefined) {
     return scenarios;
   }
   const wanted = only
@@ -263,20 +263,47 @@ async function run(options) {
     let messageId = 0;
     const pending = new Map();
     let events = [];
+    const rejectPending = (reason) => {
+      for (const entry of pending.values()) {
+        clearTimeout(entry.timer);
+        entry.reject(new Error(reason));
+      }
+      pending.clear();
+    };
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
       if (message.id && pending.has(message.id)) {
-        pending.get(message.id)(message);
+        const entry = pending.get(message.id);
         pending.delete(message.id);
+        clearTimeout(entry.timer);
+        if (message.error) {
+          entry.reject(new Error(`CDP hatası: ${message.error.message || JSON.stringify(message.error)}`));
+        } else {
+          entry.resolve(message);
+        }
       } else if (message.method) {
         events.push(message);
       }
     };
+    ws.onclose = () => rejectPending('CDP bağlantısı kapandı.');
+    ws.onerror = () => rejectPending('CDP bağlantı hatası.');
     const send = (method, params, sessionId) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         const id = ++messageId;
-        pending.set(id, resolve);
-        ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
+        const timer = setTimeout(() => {
+          if (pending.has(id)) {
+            pending.delete(id);
+            reject(new Error(`CDP komutu zaman aşımı: ${method}`));
+          }
+        }, 30000);
+        pending.set(id, { resolve, reject, timer });
+        try {
+          ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
+        } catch (error) {
+          clearTimeout(timer);
+          pending.delete(id);
+          reject(error);
+        }
       });
     const evaluate = async (sessionId, expression) => {
       const message = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);

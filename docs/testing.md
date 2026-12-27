@@ -96,6 +96,10 @@ experience, and the headless Edge/CDP capture CLI (`capture.js`).
   mobile scenarios. It never writes inside the repository and refuses an `--out` inside it.
 - Requires Node 22+ (global WebSocket) and a local Microsoft Edge (`--edge` or `EDGE_PATH` override
   the default lookup).
+- Adding a scenario: append an entry to `scenarios.js` (`name` as `S-<n>-<slug>`, `state`, `role`,
+  `url`, `width`, `height`, optional `mobile`, `measure`, `title`/`body`, `action.clickText`,
+  `expectedText`), add its state key to `STATE_KEYS`, and add the matching response branch in
+  `mock-server.js`; `harness.test.js` fails if a scenario's `state` is missing from `STATE_KEYS`.
 
 ## Evidence policy
 1. **Evidence is referenced, not stored.** Each acceptance criterion's evidence is a pointer: the
