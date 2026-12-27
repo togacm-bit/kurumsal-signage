@@ -1,0 +1,661 @@
+'use strict';
+
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { STATE_KEYS, scenarios } = require('./scenarios');
+
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const DEFAULT_DIST = path.join(REPO_ROOT, 'frontend', 'dist');
+
+const MIME_TYPES = Object.freeze({
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.map': 'application/json; charset=utf-8'
+});
+
+// 1x1 saydam PNG: medya uçları harici varlık gerektirmeden görüntü döndürür.
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+const LONG_TITLE =
+  'Yüksekte çalışma güvenliği, kişisel koruyucu donanım kullanımı ve acil durum tahliye prosedürleri';
+const LONG_BODY =
+  'Bu eğitim oturumunda yüksekte çalışma sırasında alınması gereken tüm güvenlik önlemleri, kişisel koruyucu donanımların doğru kullanımı, acil durum tahliye yolları, toplanma alanları ve ilk yardım müdahaleleri ayrıntılı biçimde ele alınmaktadır.';
+
+const STUB_WEBPAGE = `<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Stub web sayfası</title></head>
+<body style="font-family: sans-serif; padding: 2rem; background: #eef4ff; color: #102a43;">
+<h1>Stub web sayfası</h1>
+<p>Signage ekranının WebPage içeriği için yerel stub sayfa.</p>
+</body>
+</html>`;
+
+function presentation(type, overrides = {}) {
+  const base = {
+    position: 2,
+    total: 3,
+    type,
+    title: 'Yüksekte çalışma güvenliği',
+    body: 'Emniyet kemeri ve yaşam hattı kullanımı.',
+    url: null,
+    mediaUrl: null
+  };
+  if (type === 'Image') {
+    return { ...base, title: 'Görüntü içeriği', body: null, mediaUrl: '/api/signage/contents/img-1/file', ...overrides };
+  }
+  if (type === 'WebPage') {
+    return {
+      ...base,
+      title: 'Web sayfası içeriği',
+      body: null,
+      url: '/__stub/webpage',
+      mediaUrl: null,
+      ...overrides
+    };
+  }
+  return { ...base, ...overrides };
+}
+
+function contentItem(type, id, title) {
+  if (type === 'Image') {
+    return {
+      id,
+      type,
+      title,
+      body: null,
+      url: null,
+      durationSeconds: 20,
+      mediaUrl: `/api/signage/contents/${id}/file`,
+      order: 1,
+      isActive: true
+    };
+  }
+  if (type === 'WebPage') {
+    return {
+      id,
+      type,
+      title,
+      body: null,
+      url: '/__stub/webpage',
+      durationSeconds: 30,
+      mediaUrl: null,
+      order: 1,
+      isActive: true
+    };
+  }
+  return {
+    id,
+    type,
+    title,
+    body: 'Emniyet kemeri takmak ve yaşam hattına bağlanmak zorunludur.',
+    url: null,
+    durationSeconds: 15,
+    mediaUrl: null,
+    order: 1,
+    isActive: true
+  };
+}
+
+function quizBlock() {
+  const question = quizQuestion();
+  return {
+    sessionId: 'qz-1',
+    startedAtUtc: '2026-12-27T09:00:00Z',
+    isOpen: question.isOpen,
+    correctAnswer: question.correctAnswer,
+    currentQuestion: question
+  };
+}
+
+function quizQuestion() {
+  return {
+    id: 'q-1',
+    order: 2,
+    totalQuestions: 5,
+    text: 'Yüksekte çalışmada ilk adım nedir?',
+    options: ['Yaşam hattına bağlanmak', 'Hızlı hareket etmek', 'Eldiven çıkarmak'],
+    isOpen: false,
+    durationSeconds: 20,
+    remainingSeconds: 0,
+    correctAnswer: 'A'
+  };
+}
+
+function trainingBlock(presentationItem) {
+  return {
+    id: 'tr-1',
+    title: 'Yüksekte çalışma güvenliği',
+    description: 'Günün toolbox konusu.',
+    equipmentNames: ['Emniyet kemeri', 'Baret'],
+    startedAtUtc: '2026-12-27T08:00:00Z',
+    presentation: presentationItem
+  };
+}
+
+function participants() {
+  return [
+    {
+      displayName: 'Ayşe Yılmaz',
+      joinedAtUtc: '2026-12-27T08:01:00Z',
+      leftAtUtc: null,
+      durationSeconds: null
+    },
+    {
+      displayName: 'Mehmet Demir',
+      joinedAtUtc: '2026-12-27T08:02:00Z',
+      leftAtUtc: '2026-12-27T08:20:00Z',
+      durationSeconds: 1080
+    }
+  ];
+}
+
+function sessionView(scenario, state, overrides = {}) {
+  const session = {
+    id: 'tr-1',
+    title: 'Yüksekte çalışma güvenliği',
+    description: 'Günün toolbox konusu.',
+    equipment: [
+      { id: 'eq-1', name: 'Emniyet kemeri' },
+      { id: 'eq-2', name: 'Baret' }
+    ],
+    startedAtUtc: '2026-12-27T08:00:00Z',
+    participants: participants(),
+    presentation: presentation('Text')
+  };
+  if (scenario === 'trainer-first-content') {
+    session.presentation = presentation('Text', { position: 1, total: 3 });
+  } else if (scenario === 'trainer-last-content') {
+    session.presentation = presentation('Text', { position: 3, total: 3 });
+  } else if (scenario === 'trainer-advance-error') {
+    session.presentation = presentation('Text', { position: 2, total: 3 });
+  } else if (scenario === 'participant-active') {
+    session.presentation = presentation('Image', { position: 1, total: 2 });
+  } else if (scenario === 'participant-overflow') {
+    session.presentation = presentation('Text', {
+      title: state.title || LONG_TITLE,
+      body: state.body || LONG_BODY
+    });
+  } else if (scenario === 'participant-left') {
+    session.presentation = presentation('Text');
+  } else if (state.title || state.body) {
+    session.presentation = {
+      ...session.presentation,
+      title: state.title || session.presentation.title,
+      body: state.body || session.presentation.body
+    };
+  }
+  return { ...session, ...overrides };
+}
+
+function buildTrainingCurrent(scenario, state) {
+  if (scenario === 'trainer-server-error') {
+    return { status: 500, body: { title: 'Sunucu hatası (görsel doğrulama stub).', status: 500 } };
+  }
+  if (scenario === 'trainer-start-form') {
+    return { status: 200, body: { active: null, lastEnded: null } };
+  }
+  if (scenario === 'trainer-ended-summary') {
+    return {
+      status: 200,
+      body: {
+        active: null,
+        lastEnded: {
+          id: 'tr-1',
+          title: 'Yüksekte çalışma güvenliği',
+          description: 'Günün toolbox konusu.',
+          equipment: [
+            { id: 'eq-1', name: 'Emniyet kemeri' },
+            { id: 'eq-2', name: 'Baret' }
+          ],
+          startedAtUtc: '2026-12-27T08:00:00Z',
+          endedAtUtc: '2026-12-27T08:30:00Z',
+          participants: participants()
+        }
+      }
+    };
+  }
+  if (
+    [
+      'trainer-presentation',
+      'trainer-first-content',
+      'trainer-last-content',
+      'trainer-advance-error'
+    ].includes(scenario)
+  ) {
+    return { status: 200, body: { active: sessionView(scenario, state), lastEnded: null } };
+  }
+  return { status: 200, body: { active: null, lastEnded: null } };
+}
+
+function buildParticipationCurrent(scenario, state) {
+  const joinedAt = '2026-12-27T08:05:00Z';
+  const activeSession = (presentationItem) => ({
+    id: 'tr-1',
+    title: 'Yüksekte çalışma güvenliği',
+    description: 'Günün toolbox konusu.',
+    equipment: [
+      { id: 'eq-1', name: 'Emniyet kemeri' },
+      { id: 'eq-2', name: 'Baret' }
+    ],
+    startedAtUtc: '2026-12-27T08:00:00Z',
+    presentation: presentationItem
+  });
+
+  if (scenario === 'participant-nojoin') {
+    return { activeSession: activeSession(null), myParticipation: null, lastFinished: null };
+  }
+  if (scenario === 'participant-left') {
+    return {
+      activeSession: activeSession(presentation('Text')),
+      myParticipation: {
+        sessionId: 'tr-1',
+        joinedAtUtc: joinedAt,
+        leftAtUtc: '2026-12-27T08:15:00Z',
+        isOpen: false
+      },
+      lastFinished: null
+    };
+  }
+  if (scenario === 'participant-ended') {
+    return {
+      activeSession: null,
+      myParticipation: null,
+      lastFinished: {
+        sessionId: 'tr-1',
+        title: 'Yüksekte çalışma güvenliği',
+        joinedAtUtc: joinedAt,
+        leftAtUtc: '2026-12-27T08:25:00Z',
+        durationSeconds: 1200
+      }
+    };
+  }
+  if (scenario === 'participant-no-presentation') {
+    return {
+      activeSession: activeSession(null),
+      myParticipation: { sessionId: 'tr-1', joinedAtUtc: joinedAt, leftAtUtc: null, isOpen: true },
+      lastFinished: null
+    };
+  }
+  if (scenario === 'participant-loading') {
+    return {
+      activeSession: activeSession(presentation('Text')),
+      myParticipation: { sessionId: 'tr-1', joinedAtUtc: joinedAt, leftAtUtc: null, isOpen: true },
+      lastFinished: null
+    };
+  }
+  if (scenario === 'participant-active' || scenario === 'participant-overflow') {
+    const view = sessionView(scenario, state);
+    return {
+      activeSession: activeSession(view.presentation),
+      myParticipation: { sessionId: 'tr-1', joinedAtUtc: joinedAt, leftAtUtc: null, isOpen: true },
+      lastFinished: null
+    };
+  }
+  return { activeSession: null, myParticipation: null, lastFinished: null };
+}
+
+function buildSignageScreen(scenario, state) {
+  const defaultContent = contentItem('Text', 'c-1', 'Güvenlik önce gelir');
+  const payload = {
+    counterConfigured: true,
+    daysWithoutAccident: 214,
+    infoText: 'Güvenlik her zaman önce gelir.',
+    weather: null,
+    contents: [defaultContent],
+    alert: null,
+    broadcast: null
+  };
+
+  if (scenario === 'signage-training-broadcast') {
+    payload.broadcast = { quiz: null, training: trainingBlock(presentation('Image', { position: 2, total: 3 })) };
+  } else if (scenario === 'signage-no-presentation') {
+    payload.broadcast = { quiz: null, training: trainingBlock(null) };
+  } else if (scenario === 'signage-text-content') {
+    payload.contents = [contentItem('Text', 'c-1', 'Güvenlik önce gelir')];
+  } else if (scenario === 'signage-image-content') {
+    payload.contents = [contentItem('Image', 'c-2', 'Görüntü içeriği')];
+  } else if (scenario === 'signage-webpage-content') {
+    payload.contents = [contentItem('WebPage', 'c-3', 'Web sayfası içeriği')];
+  } else if (scenario === 'signage-quiz-priority') {
+    payload.broadcast = {
+      quiz: quizBlock(),
+      training: trainingBlock(presentation('Text'))
+    };
+  } else if (scenario === 'signage-alert-priority') {
+    payload.alert = {
+      level: 'Warning',
+      title: 'Bakım uyarısı',
+      message: 'Hattında planlı bakım yapılacak; çalışma alanından uzaklaşın.',
+      sentAtUtc: '2026-12-27T09:00:00Z',
+      expiresAtUtc: '2026-12-27T12:00:00Z',
+      remainingSeconds: 600
+    };
+    payload.broadcast = {
+      quiz: quizBlock(),
+      training: trainingBlock(presentation('Text'))
+    };
+  }
+  return payload;
+}
+
+function mapLegacyMode(params, currentState) {
+  const mode = params.get('mode');
+  if (!mode) {
+    return undefined;
+  }
+  const role = params.get('role') || currentState.role || 'Admin';
+  if (mode === 'error') return 'trainer-server-error';
+  if (mode === 'nojoin') return 'participant-nojoin';
+  if (role === 'Participant') return 'participant-active';
+  if (mode === 'none') return 'trainer-start-form';
+  return 'trainer-presentation';
+}
+
+function createVisualServer(options = {}) {
+  const distDir = path.resolve(options.distDir || DEFAULT_DIST);
+  const indexPath = path.join(distDir, 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    throw new Error(
+      `frontend/dist bulunamadı (index.html yok): ${distDir}. Önce "npm --prefix frontend run build" çalıştırın.`
+    );
+  }
+
+  const firstScenario = scenarios[0];
+  const state = {
+    scenario: (options.state && options.state.scenario) || firstScenario.state,
+    role: (options.state && options.state.role) || null,
+    title: (options.state && options.state.title) || null,
+    body: (options.state && options.state.body) || null
+  };
+  if (!STATE_KEYS.includes(state.scenario)) {
+    throw new Error(`Bilinmeyen senaryo durumu: ${state.scenario}`);
+  }
+
+  const pendingTimers = new Set();
+
+  function setState(key, overrides = {}) {
+    if (!STATE_KEYS.includes(key)) {
+      return false;
+    }
+    state.scenario = key;
+    state.title = overrides.title || null;
+    state.body = overrides.body || null;
+    state.role = overrides.role || null;
+    return true;
+  }
+
+  function sendJson(res, status, body, headers = {}) {
+    const payload = JSON.stringify(body);
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...headers
+    });
+    res.end(payload);
+  }
+
+  function sendDelayed(res, delayMs, respond) {
+    if (res.destroyed || res.writableEnded) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingTimers.delete(timer);
+      if (res.destroyed || res.writableEnded) {
+        return;
+      }
+      respond();
+    }, delayMs);
+    timer.unref();
+    pendingTimers.add(timer);
+    res.on('close', () => {
+      clearTimeout(timer);
+      pendingTimers.delete(timer);
+    });
+  }
+
+  function readJsonBody(req) {
+    return new Promise((resolve) => {
+      const chunks = [];
+      req.on('data', (chunk) => chunks.push(chunk));
+      req.on('end', () => {
+        if (chunks.length === 0) {
+          resolve({});
+          return;
+        }
+        try {
+          resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        } catch {
+          resolve({});
+        }
+      });
+      req.on('error', () => resolve({}));
+    });
+  }
+
+  function serveFile(res, filePath) {
+    fs.readFile(filePath, (error, data) => {
+      if (error) {
+        sendJson(res, 404, { title: 'Stub dosyası bulunamadı.', status: 404 });
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-store'
+      });
+      res.end(data);
+    });
+  }
+
+  async function handle(req, res) {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    const pathname = url.pathname;
+
+    if (pathname === '/__set') {
+      const scenarioParam = url.searchParams.get('scenario');
+      if (scenarioParam !== null) {
+        const overrides = {
+          title: url.searchParams.get('title'),
+          body: url.searchParams.get('body'),
+          role: url.searchParams.get('role')
+        };
+        if (!setState(scenarioParam, overrides)) {
+          sendJson(res, 400, {
+            title: `Bilinmeyen senaryo: ${scenarioParam}`,
+            status: 400,
+            allowed: STATE_KEYS
+          });
+          return;
+        }
+        sendJson(res, 200, { ok: true, scenario: state.scenario });
+        return;
+      }
+      const legacyKey = mapLegacyMode(url.searchParams, state);
+      if (legacyKey) {
+        setState(legacyKey, {
+          title: url.searchParams.get('title'),
+          body: url.searchParams.get('body'),
+          role: url.searchParams.get('role')
+        });
+      } else {
+        state.title = url.searchParams.get('title') || state.title;
+        state.body = url.searchParams.get('body') || state.body;
+      }
+      sendJson(res, 200, { ok: true, scenario: state.scenario });
+      return;
+    }
+
+    if (pathname === '/__stub/webpage') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(STUB_WEBPAGE);
+      return;
+    }
+
+    if (pathname === '/api/auth/me') {
+      const role = state.role || 'Admin';
+      sendJson(res, 200, {
+        id: 'verify-1',
+        username: 'verify',
+        displayName: 'Verify Kullanıcısı',
+        role,
+        mustChangePassword: false
+      });
+      return;
+    }
+
+    if (pathname === '/api/auth/antiforgery') {
+      sendJson(res, 200, { token: 'verify-stub-token' });
+      return;
+    }
+
+    if (pathname === '/api/health') {
+      sendJson(res, 200, { status: 'healthy', timestampUtc: '2026-12-27T08:00:00Z' });
+      return;
+    }
+
+    if (pathname === '/api/training/equipment') {
+      sendJson(res, 200, [
+        { id: 'eq-1', name: 'Emniyet kemeri' },
+        { id: 'eq-2', name: 'Baret' },
+        { id: 'eq-3', name: 'Güvenlik ayakkabısı' }
+      ]);
+      return;
+    }
+
+    if (pathname === '/api/signage/contents') {
+      sendJson(res, 200, [
+        contentItem('Text', 'c-1', 'Güvenlik önce gelir'),
+        contentItem('Image', 'c-2', 'Görüntü içeriği'),
+        contentItem('WebPage', 'c-3', 'Web sayfası içeriği')
+      ]);
+      return;
+    }
+
+    if (pathname === '/api/training/sessions/current') {
+      const result = buildTrainingCurrent(state.scenario, state);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+
+    if (
+      pathname === '/api/training/sessions/active/presentation/next' ||
+      pathname === '/api/training/sessions/active/presentation/previous'
+    ) {
+      await readJsonBody(req);
+      if (state.scenario === 'trainer-advance-error') {
+        sendJson(res, 409, {
+          title: 'Sunum ilerletilemedi. Lütfen tekrar deneyin.',
+          status: 409
+        });
+        return;
+      }
+      const view = sessionView(state.scenario, state);
+      sendJson(res, 200, view);
+      return;
+    }
+
+    if (pathname === '/api/training/participation/current') {
+      if (state.scenario === 'participant-loading') {
+        sendDelayed(res, 15000, () => {
+          sendJson(res, 200, buildParticipationCurrent(state.scenario, state));
+        });
+        return;
+      }
+      sendJson(res, 200, buildParticipationCurrent(state.scenario, state));
+      return;
+    }
+
+    if (pathname === '/api/signage/screen') {
+      sendJson(res, 200, buildSignageScreen(state.scenario, state));
+      return;
+    }
+
+    if (pathname === '/file' || /^\/api\/.+\/file$/.test(pathname)) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      res.end(TINY_PNG);
+      return;
+    }
+
+    if (pathname.startsWith('/api/') || pathname.startsWith('/hubs/')) {
+      sendJson(res, 404, { title: `Stub uç noktası yok: ${pathname}`, status: 404 });
+      return;
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendJson(res, 405, { title: 'Stub yalnız GET destekler.', status: 405 });
+      return;
+    }
+
+    const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const candidate = path.resolve(distDir, relative);
+    const insideDist = candidate === distDir || candidate.startsWith(distDir + path.sep);
+    if (insideDist && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      if (req.method === 'HEAD') {
+        const ext = path.extname(candidate).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        res.end();
+        return;
+      }
+      serveFile(res, candidate);
+      return;
+    }
+
+    // SPA fallback: uzantısız yollar index.html'e düşer.
+    if (!path.extname(pathname)) {
+      serveFile(res, indexPath);
+      return;
+    }
+
+    sendJson(res, 404, { title: `Stub dosyası yok: ${pathname}`, status: 404 });
+  }
+
+  const server = http.createServer((req, res) => {
+    void handle(req, res).catch((error) => {
+      if (!res.headersSent) {
+        sendJson(res, 500, { title: `Stub hatası: ${error && error.message ? error.message : error}`, status: 500 });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    });
+  });
+
+  let closed = false;
+  function close() {
+    if (closed) {
+      return Promise.resolve();
+    }
+    closed = true;
+    for (const timer of pendingTimers) {
+      clearTimeout(timer);
+    }
+    pendingTimers.clear();
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
+    return new Promise((resolve) => {
+      if (!server.listening) {
+        resolve();
+        return;
+      }
+      server.close(() => resolve());
+    });
+  }
+
+  return { server, state, setState, close };
+}
+
+module.exports = { createVisualServer, STATE_KEYS };
