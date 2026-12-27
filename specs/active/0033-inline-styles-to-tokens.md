@@ -1,6 +1,6 @@
 # Spec 0033 — Feature sayfalarındaki inline stil sabitlerinin tasarım tokenlarına taşınması (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0033-plan.md`
 - Self-critique: done
