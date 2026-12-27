@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LiveMessage } from './LiveMessage';
 
 export type NoticeVariant = 'error' | 'success' | 'warning' | 'info';
 
@@ -10,10 +11,9 @@ interface NoticeProps {
 
 export function Notice({ variant = 'info', className, children }: NoticeProps) {
   const classes = ['ks-notice', `ks-notice--${variant}`, className].filter(Boolean).join(' ');
-  const role = variant === 'error' ? 'alert' : 'status';
   return (
-    <p role={role} className={classes}>
+    <LiveMessage tone={variant === 'error' ? 'alert' : 'status'} className={classes}>
       {children}
-    </p>
+    </LiveMessage>
   );
 }

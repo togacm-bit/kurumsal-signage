@@ -153,7 +153,7 @@ describe('ConsentPage', () => {
 
     resolveFirstPost!(jsonResponse(consentPayload('granted', 'not_given')));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Rıza kaydedildi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Rıza kaydedildi.'));
     expect(within(audio).getByText('Verildi')).toBeInTheDocument();
     expect(within(audio).getByRole('button', { name: 'Geri çek' })).toBeEnabled();
     expect(within(video).getByText('Verilmedi')).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe('ConsentPage', () => {
 
     fireEvent.click(within(audio).getByRole('button', { name: 'Geri çek' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Rıza geri çekildi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Rıza geri çekildi.'));
     expect(within(audio).getByText('Geri çekildi')).toBeInTheDocument();
     expect(within(audio).getByRole('button', { name: 'Rıza ver' })).toBeEnabled();
     expect(within(video).getByText('Verilmedi')).toBeInTheDocument();
@@ -195,9 +195,9 @@ describe('ConsentPage', () => {
       stubApi({ get: () => jsonResponse({ title: 'Sunucu hatası' }, 500) })
     );
     const serverErrorView = render(<ConsentPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Rıza bilgileri yüklenemedi. Lütfen tekrar deneyin.'
-    );
+    ));
     serverErrorView.unmount();
 
     vi.stubGlobal(
@@ -205,7 +205,7 @@ describe('ConsentPage', () => {
       stubApi({ get: () => jsonResponse({ title: 'Geçersiz istek.' }, 400) })
     );
     const badRequestView = render(<ConsentPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Geçersiz istek.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Geçersiz istek.'));
     badRequestView.unmount();
 
     vi.stubGlobal(
@@ -219,7 +219,7 @@ describe('ConsentPage', () => {
     const audio = await screen.findByRole('region', { name: 'Ses' });
     fireEvent.click(within(audio).getByRole('button', { name: 'Geri çek' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Geçersiz rıza olayı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Geçersiz rıza olayı.'));
     expect(within(audio).getByText('Verildi')).toBeInTheDocument();
     expect(within(audio).getByRole('button', { name: 'Geri çek' })).toBeEnabled();
   });

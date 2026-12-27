@@ -158,15 +158,20 @@ describe('shared/ui primitives', () => {
     expect(statusRegion).toHaveTextContent('Kaydedildi');
   });
 
-  it('Notice maps variants to the right live-region role', () => {
+  it('Notice keeps visible variant styling and announces through the persistent live regions', () => {
     const view = render(<Notice variant="error">Hata oluştu</Notice>);
     expect(screen.getByRole('alert')).toHaveTextContent('Hata oluştu');
-    expect(screen.getByRole('alert')).toHaveClass('ks-notice--error');
+    const errorNotice = screen.getByText('Hata oluştu', { selector: 'p.ks-notice--error' });
+    expect(errorNotice).toHaveClass('ks-notice', 'ks-notice--error');
+    expect(errorNotice).not.toHaveAttribute('role');
+    expect(errorNotice).not.toHaveAttribute('aria-live');
 
     view.unmount();
     render(<Notice variant="success">Kaydedildi</Notice>);
     expect(screen.getByRole('status')).toHaveTextContent('Kaydedildi');
-    expect(screen.getByRole('status')).toHaveClass('ks-notice--success');
+    const successNotice = screen.getByText('Kaydedildi', { selector: 'p.ks-notice--success' });
+    expect(successNotice).toHaveClass('ks-notice', 'ks-notice--success');
+    expect(successNotice).not.toHaveAttribute('role');
   });
 
   it('PageHeader renders the page title, description and actions', () => {

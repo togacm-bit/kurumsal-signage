@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 
 type HealthViewState =
   | { kind: 'loading' }
@@ -59,21 +60,21 @@ export function HealthIndicator() {
 
   return (
     <>
-      {state.kind === 'loading' && <p role="status">{texts.healthLoading}</p>}
+      {state.kind === 'loading' && <LiveMessage>{texts.healthLoading}</LiveMessage>}
 
       {state.kind === 'healthy' && (
-        <section role="status" aria-live="polite">
+        <LiveMessage as="section">
           <p>
             <strong>{texts.healthReady}</strong>
           </p>
           {lastCheck && <p>Son kontrol: {lastCheck}</p>}
-        </section>
+        </LiveMessage>
       )}
 
       {state.kind === 'error' && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {state.message}
-        </p>
+        </LiveMessage>
       )}
     </>
   );

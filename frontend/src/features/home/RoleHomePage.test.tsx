@@ -44,8 +44,8 @@ describe('RoleHomePage', () => {
     );
 
     expect(await screen.findByText(/Hoş geldiniz/)).toBeInTheDocument();
-    expect(screen.getByText(/\(Yönetici\)/)).toBeInTheDocument();
-    expect(await screen.findByText('Sistem Hazır')).toBeInTheDocument();
+    expect(screen.getByText(/\(Yönetici\)/, { selector: 'p' })).toBeInTheDocument();
+    expect(await screen.findByText('Sistem Hazır', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kullanıcı yönetimi' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Signage içerikleri' })).toHaveAttribute(
       'href',

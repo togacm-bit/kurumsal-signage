@@ -6,7 +6,7 @@ import {
   fetchQuizReportSession,
   type QuizReportDetail
 } from '../../shared/api/client';
-import { Button, Notice, PageHeader } from '../../shared/ui';
+import { Button, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 import {
@@ -102,7 +102,7 @@ export function QuizReportDetailPage() {
       {error ? (
         <Notice variant="error">{error}</Notice>
       ) : detail === null ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           <section className="ks-panel" aria-labelledby="quiz-report-summary-heading">
@@ -141,7 +141,7 @@ export function QuizReportDetailPage() {
                 {exporting ? texts.quizReportExporting : texts.quizReportExportButton}
               </Button>
             </div>
-            {exporting && <p role="status">{texts.quizReportExporting}</p>}
+            {exporting && <LiveMessage>{texts.quizReportExporting}</LiveMessage>}
             {exportError && <Notice variant="error">{exportError}</Notice>}
           </section>
 

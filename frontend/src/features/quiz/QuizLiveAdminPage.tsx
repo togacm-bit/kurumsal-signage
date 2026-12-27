@@ -11,7 +11,7 @@ import {
   type QuizLiveTrainerView,
   type QuizQuestion
 } from '../../shared/api/client';
-import { Button, Notice, PageHeader } from '../../shared/ui';
+import { Button, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { formatTemplate, letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 
@@ -261,7 +261,7 @@ export function QuizLiveAdminPage() {
       <PageHeader title={texts.quizLiveTitle} description={texts.quizLiveAdminSubtitle} />
 
       {!loaded ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           {loadError && <Notice variant="error">{loadError}</Notice>}

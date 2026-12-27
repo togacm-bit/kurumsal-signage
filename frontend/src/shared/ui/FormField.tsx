@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
+import { LiveMessage } from './LiveMessage';
 
 interface FormFieldProps {
   id: string;
@@ -94,9 +95,9 @@ export function FormField({
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="ks-field__error">
+        <LiveMessage tone="alert" id={errorId} className="ks-field__error">
           {error}
-        </p>
+        </LiveMessage>
       )}
     </div>
   );

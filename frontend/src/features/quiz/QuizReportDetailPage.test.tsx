@@ -200,7 +200,7 @@ describe('QuizReportDetailPage', () => {
       vi.fn(async () => jsonResponse({ title: 'Sınav bulunamadı.' }, 404))
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sınav bulunamadı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sınav bulunamadı.'));
     cleanup();
 
     vi.stubGlobal(
@@ -208,7 +208,7 @@ describe('QuizReportDetailPage', () => {
       vi.fn(async () => jsonResponse({ title: 'Sunucu hatası.' }, 500))
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası.'));
     cleanup();
 
     vi.stubGlobal(
@@ -227,9 +227,9 @@ describe('QuizReportDetailPage', () => {
       })
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
-    );
+    ));
   });
 
   it('exports workbook with server file name, busy and error states', async () => {
@@ -302,7 +302,7 @@ describe('QuizReportDetailPage', () => {
 
       exportMode = 'error';
       fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent('Rapor oluşturulamadı.');
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Rapor oluşturulamadı.'));
 
       exportMode = 'network';
       fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
@@ -376,6 +376,6 @@ describe('QuizReportDetailPage', () => {
     ).toEqual(['Seçenek', 'Seçenek metni', 'Cevap sayısı']);
     expect(screen.getByText(longOption)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: `Soru 1: ${longText}` })).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 });

@@ -265,9 +265,9 @@ describe('AuditLogPage', () => {
       stubFetch(() => jsonResponse({ title: 'An error occurred while processing your request.' }, 500))
     );
     const errorView = renderAt();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Denetim kayıtları yüklenemedi. Lütfen tekrar deneyin.'
-    );
+    ));
     errorView.unmount();
 
     vi.stubGlobal(
@@ -275,7 +275,7 @@ describe('AuditLogPage', () => {
       stubFetch(() => jsonResponse({ title: 'Geçersiz sayfa numarası.' }, 400))
     );
     renderAt('/admin/audit?page=abc');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Geçersiz sayfa numarası.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Geçersiz sayfa numarası.'));
   });
 
   it('renders no export controls', async () => {

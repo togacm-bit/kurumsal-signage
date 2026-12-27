@@ -18,7 +18,7 @@ import {
   type QuizQuestion,
   type QuizQuestionInput
 } from '../../shared/api/client';
-import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
+import { Button, FormField, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { LETTERS, letterAt } from '../../shared/quizFormat';
 import { texts } from '../../shared/texts';
 
@@ -386,7 +386,7 @@ export function QuizQuestionBankPage() {
       />
 
       {loading ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           {loadError && <Notice variant="error">{loadError}</Notice>}
@@ -618,8 +618,9 @@ export function QuizQuestionBankPage() {
               </div>
             </form>
             {importError && (
-              <div
-                role="alert"
+              <LiveMessage
+                tone="alert"
+                as="div"
                 className="ks-notice ks-notice--error ks-import-errors"
                 style={{ overflowWrap: 'anywhere' }}
               >
@@ -637,7 +638,7 @@ export function QuizQuestionBankPage() {
                     </ul>
                   </>
                 )}
-              </div>
+              </LiveMessage>
             )}
           </section>
         </>

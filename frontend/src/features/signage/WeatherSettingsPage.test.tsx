@@ -75,8 +75,10 @@ describe('WeatherSettingsPage', () => {
       })
     );
     render(<WeatherSettingsPage />);
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Hava durumu ayarları yüklenemedi. Lütfen tekrar deneyin.');
+    const alert = screen.getByRole('alert');
+    await waitFor(() =>
+      expect(alert).toHaveTextContent('Hava durumu ayarları yüklenemedi. Lütfen tekrar deneyin.')
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
     expect(await screen.findByLabelText('Yağış')).toBeChecked();
   });
@@ -99,9 +101,9 @@ describe('WeatherSettingsPage', () => {
     fireEvent.click(screen.getByLabelText('Yağış'));
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(
       'Hava durumu ayarları kaydedildi.'
-    );
+    ));
     expect(putCalls(fetchMock)).toHaveLength(1);
     const sent = JSON.parse(String(putCalls(fetchMock)[0][1]?.body)) as { details: string[] };
     expect(sent.details).toEqual(['precipitation']);
@@ -111,7 +113,7 @@ describe('WeatherSettingsPage', () => {
     fireEvent.click(screen.getByLabelText('Rüzgâr hızı'));
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Geçersiz hava durumu detayı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Geçersiz hava durumu detayı.'));
     expect(screen.getByLabelText('Yağış')).toBeChecked();
     expect(screen.getByLabelText('Rüzgâr hızı')).toBeChecked();
     expect(screen.getByLabelText('Nem')).not.toBeChecked();
@@ -177,8 +179,8 @@ describe('WeatherSettingsPage', () => {
 
     resolvePut!(jsonResponse({ details: ['humidity'] }));
     expect(await screen.findByRole('button', { name: 'Kaydet' })).toBeEnabled();
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(
       'Hava durumu ayarları kaydedildi.'
-    );
+    ));
   });
 });

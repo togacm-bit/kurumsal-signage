@@ -5,7 +5,7 @@ import {
   fetchQuizReportSessions,
   type QuizReportSessionListItem
 } from '../../shared/api/client';
-import { Notice, PageHeader } from '../../shared/ui';
+import { LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 import { formatAverage, formatIstanbulDateTime } from './quizReportFormat';
 
@@ -61,10 +61,10 @@ export function QuizReportsPage() {
       {error ? (
         <Notice variant="error">{error}</Notice>
       ) : sessions === null ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : sessions.length === 0 ? (
         <div className="ks-empty-state">
-          <p role="status">{texts.quizReportEmpty}</p>
+          <LiveMessage>{texts.quizReportEmpty}</LiveMessage>
         </div>
       ) : (
         <section className="ks-panel" aria-labelledby="quiz-report-list-heading">

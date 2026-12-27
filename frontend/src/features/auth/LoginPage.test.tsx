@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { waitFor, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthContext';
@@ -47,7 +47,7 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Parola'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Kullanıcı adı veya parola hatalı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Kullanıcı adı veya parola hatalı.'));
   });
 
   it('shows loading state while signing in', async () => {

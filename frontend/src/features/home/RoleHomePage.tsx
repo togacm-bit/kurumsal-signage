@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { texts } from '../../shared/texts';
-import { Button, Card, staffNavigation } from '../../shared/ui';
+import { Button, Card, LiveMessage, staffNavigation } from '../../shared/ui';
 import { roleLabel, useAuth } from '../auth';
 import { HealthIndicator } from '../health';
 
@@ -28,9 +28,9 @@ export function RoleHomePage() {
   return (
     <main style={{ maxWidth: '72rem', margin: '0 auto', padding: '0 0 2rem', color: 'var(--ks-color-text)' }}>
       <h1>{texts.appTitle}</h1>
-      <p role="status">
+      <LiveMessage>
         Hoş geldiniz, <strong>{state.user.displayName}</strong> ({roleLabel(role)})
-      </p>
+      </LiveMessage>
       <HealthIndicator />
       {isStaff ? (
         <div className="ks-card-grid">

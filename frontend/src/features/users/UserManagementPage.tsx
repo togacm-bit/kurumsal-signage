@@ -10,6 +10,7 @@ import {
   type UserSummary
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { roleLabel } from '../auth';
 
 const roles: Role[] = ['Admin', 'SafetySpecialist', 'Viewer', 'Participant'];
@@ -95,9 +96,9 @@ export function UserManagementPage() {
       <p>{texts.usersSubtitle}</p>
 
       {error && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {error}
-        </p>
+        </LiveMessage>
       )}
 
       <section aria-labelledby="create-user-heading">
@@ -155,7 +156,7 @@ export function UserManagementPage() {
       <section aria-labelledby="user-list-heading" style={{ marginTop: '2rem' }}>
         <h2 id="user-list-heading">Kullanıcılar</h2>
         {loading ? (
-          <p role="status">{texts.loading}</p>
+          <LiveMessage>{texts.loading}</LiveMessage>
         ) : (
           <table>
             <thead>

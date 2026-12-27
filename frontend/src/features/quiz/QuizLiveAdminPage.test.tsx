@@ -257,7 +257,7 @@ describe('QuizLiveAdminPage', () => {
       })
     );
     const errorView = render(<QuizLiveAdminPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
     expect(screen.queryByText('Şu anda aktif sınav yok')).not.toBeInTheDocument();
     errorView.unmount();
 
@@ -313,7 +313,7 @@ describe('QuizLiveAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yeni sınav' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı başlat' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('En az bir soru seçmelisiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('En az bir soru seçmelisiniz.'));
     expect(postedBody).toBeNull();
 
     fireEvent.click(screen.getByRole('checkbox', { name: /İkinci banka sorusu/ }));
@@ -401,7 +401,7 @@ describe('QuizLiveAdminPage', () => {
     expect(screen.queryByRole('button', { name: 'Sonraki soru' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
-    expect(await screen.findByText('Soru kapatıldı.')).toBeInTheDocument();
+    expect(await screen.findByText('Soru kapatıldı.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     let main = screen.getByRole('main');
     expect(main).toHaveTextContent('Soru 1 / 2 — Soru kapandı');
     expect(main).toHaveTextContent('Doğru cevap: B');
@@ -421,7 +421,8 @@ describe('QuizLiveAdminPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
     expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
-    expect(screen.getByText('Sınav sona erdi.')).toBeInTheDocument();
+    expect(screen.getByText('Sınav sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.');
     expect(screen.queryByRole('heading', { name: 'Aktif canlı sınav' })).not.toBeInTheDocument();
     const table = screen.getByRole('table');
     const cells = within(within(table).getAllByRole('row')[1])
@@ -492,11 +493,11 @@ describe('QuizLiveAdminPage', () => {
     expect(screen.getByText('1–50 soru seçin; seçim sırası soru sırasıdır.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı başlat' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('En az bir soru seçmelisiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('En az bir soru seçmelisiniz.'));
 
     fireEvent.click(screen.getByRole('checkbox', { name: /İlk banka sorusu/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı başlat' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Zaten aktif bir canlı sınav var.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Zaten aktif bir canlı sınav var.'));
     expect(screen.getByRole('checkbox', { name: /İlk banka sorusu/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /İkinci banka sorusu/ })).not.toBeChecked();
     expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 1');
@@ -564,7 +565,7 @@ describe('QuizLiveAdminPage', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 50');
 
     fireEvent.click(checkboxes[50]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('En fazla 50 soru seçebilirsiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('En fazla 50 soru seçebilirsiniz.'));
     expect(screen.getByRole('main')).toHaveTextContent('Seçilen soru sayısı: 50');
     expect(checkboxes[50]).not.toBeChecked();
   });
@@ -622,7 +623,7 @@ describe('QuizLiveAdminPage', () => {
     expect(closing).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
     resolveClose!(jsonResponse(closedTrainer));
-    expect(await screen.findByText('Soru kapatıldı.')).toBeInTheDocument();
+    expect(await screen.findByText('Soru kapatıldı.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     currentTrainer = closedTrainer;
 
     fireEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }));
@@ -630,7 +631,7 @@ describe('QuizLiveAdminPage', () => {
     expect(opening).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeDisabled();
     resolveNext!(jsonResponse(secondTrainer));
-    expect(await screen.findByText('Sonraki soru açıldı.')).toBeInTheDocument();
+    expect(await screen.findByText('Sonraki soru açıldı.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     currentTrainer = secondTrainer;
 
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
@@ -638,7 +639,8 @@ describe('QuizLiveAdminPage', () => {
     expect(ending).toBeDisabled();
     resolveEnd!(jsonResponse(summary));
     expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
-    expect(screen.getByText('Sınav sona erdi.')).toBeInTheDocument();
+    expect(screen.getByText('Sınav sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.');
   });
 
   it('shows a Turkish alert when a live quiz action fails and re-enables the actions', async () => {
@@ -656,7 +658,7 @@ describe('QuizLiveAdminPage', () => {
     await screen.findByRole('heading', { name: 'Aktif canlı sınav' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Soruyu bitir' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Soru kapatılamadı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Soru kapatılamadı.'));
     expect(screen.getByRole('button', { name: 'Soruyu bitir' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Sınavı bitir' })).toBeEnabled();
 

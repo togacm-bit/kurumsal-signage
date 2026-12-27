@@ -14,6 +14,7 @@ import { texts } from '../../shared/texts';
 import {
   Button,
   FormField,
+  LiveMessage,
   Notice,
   PageHeader,
   StatusBadge
@@ -338,9 +339,9 @@ export function SignageContentAdminPage() {
 
       {contents === null ? (
         !loadError && (
-          <p role="status" className="ks-field__hint">
+          <LiveMessage className="ks-field__hint">
             {texts.loading}
-          </p>
+          </LiveMessage>
         )
       ) : contents.length === 0 ? (
         <div className="ks-empty-state">

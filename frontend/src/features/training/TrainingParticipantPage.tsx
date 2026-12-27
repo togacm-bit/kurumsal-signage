@@ -11,6 +11,7 @@ import {
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 
 const FALLBACK_REFRESH_INTERVAL_MS = 30_000;
 
@@ -151,18 +152,18 @@ export function TrainingParticipantPage() {
       <p>{texts.trainingParticipantSubtitle}</p>
 
       {!loaded ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           {loadError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
               {loadError}
-            </p>
+            </LiveMessage>
           )}
           {actionError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
               {actionError}
-            </p>
+            </LiveMessage>
           )}
 
           {activeSession ? (
@@ -191,9 +192,9 @@ export function TrainingParticipantPage() {
                 </button>
               ) : myParticipation.isOpen ? (
                 <div>
-                  <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
+                  <LiveMessage style={{ color: '#166534', fontWeight: 600 }}>
                     {texts.trainingJoinedStatus}
-                  </p>
+                  </LiveMessage>
                   {activeSession.presentation && (
                     <section
                       aria-labelledby="participant-presentation-heading"
@@ -210,17 +211,16 @@ export function TrainingParticipantPage() {
                       <h4 id="participant-presentation-heading" style={{ marginTop: 0 }}>
                         {texts.presentationHeading}
                       </h4>
-                      <p
+                      <LiveMessage
                         data-testid="participant-presentation-position"
                         style={{ fontWeight: 700 }}
-                        aria-live="polite"
                       >
                         {texts.presentationPosition
                           .replace('{position}', String(activeSession.presentation.position))
                           .replace('{total}', String(activeSession.presentation.total))}
-                      </p>
-                      <div
-                        role="status"
+                      </LiveMessage>
+                      <LiveMessage
+                        as="div"
                         style={{
                           position: 'absolute',
                           width: 1,
@@ -231,7 +231,7 @@ export function TrainingParticipantPage() {
                         }}
                       >
                         {activeSession.presentation.title}
-                      </div>
+                      </LiveMessage>
                       <PresentationContent content={activeSession.presentation} />
                     </section>
                   )}
@@ -245,9 +245,9 @@ export function TrainingParticipantPage() {
                   </button>
                 </div>
               ) : (
-                <p role="status" style={{ fontWeight: 600 }}>
+                <LiveMessage style={{ fontWeight: 600 }}>
                   {texts.trainingLeftStatus}
-                </p>
+                </LiveMessage>
               )}
             </section>
           ) : lastFinished ? (

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { waitFor, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConsentRecordsPage } from './ConsentRecordsPage';
 
@@ -88,7 +88,7 @@ describe('ConsentRecordsPage', () => {
 
     vi.stubGlobal('fetch', stubFetch(() => jsonResponse({ items: [] })));
     const emptyView = render(<ConsentRecordsPage />);
-    expect(await screen.findByRole('status')).toHaveTextContent('Henüz rıza kaydı yok.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Henüz rıza kaydı yok.'));
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     emptyView.unmount();
 
@@ -105,9 +105,9 @@ describe('ConsentRecordsPage', () => {
       stubFetch(() => jsonResponse({ title: 'Sunucu hatası' }, 500))
     );
     const errorView = render(<ConsentRecordsPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Rıza kayıtları yüklenemedi. Lütfen tekrar deneyin.'
-    );
+    ));
     errorView.unmount();
 
     vi.stubGlobal(
@@ -115,7 +115,7 @@ describe('ConsentRecordsPage', () => {
       stubFetch(() => jsonResponse({ title: 'Geçersiz istek.' }, 400))
     );
     render(<ConsentRecordsPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Geçersiz istek.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Geçersiz istek.'));
   });
 
   it('renders no filter pagination or export controls', async () => {

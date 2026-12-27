@@ -6,7 +6,7 @@ import {
   type WeatherDetailKey
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
-import { Button, Notice, PageHeader } from '../../shared/ui';
+import { Button, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 
 const detailOptions: ReadonlyArray<{ key: WeatherDetailKey; label: string }> = [
   { key: 'feels-like', label: texts.weatherDetailFeelsLike },
@@ -89,7 +89,7 @@ export function WeatherSettingsPage() {
     return (
       <main className="ks-board-page">
         <PageHeader title={texts.weatherSettingsTitle} />
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       </main>
     );
   }

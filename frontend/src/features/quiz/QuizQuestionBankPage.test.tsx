@@ -161,7 +161,7 @@ describe('QuizQuestionBankPage', () => {
       stubApi({ list: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
     );
     const errorView = render(<QuizQuestionBankPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
     errorView.unmount();
 
     vi.stubGlobal(
@@ -207,7 +207,7 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '45' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Soru metni zorunludur.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Soru metni zorunludur.'));
     expect(screen.getByLabelText('Seçenek A')).toHaveValue('Bir');
     expect(screen.getByLabelText('Seçenek B')).toHaveValue('İki');
     expect(screen.getByRole('radio', { name: 'A' })).toBeChecked();
@@ -219,7 +219,7 @@ describe('QuizQuestionBankPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Soru kaydedildi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Soru kaydedildi.'));
     expect(postedBodies).toEqual([
       {
         text: 'Yeni soru metni',
@@ -295,7 +295,7 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Soru güncellendi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Soru güncellendi.'));
     expect(updates).toEqual([
       {
         id: 'q1',
@@ -329,7 +329,7 @@ describe('QuizQuestionBankPage', () => {
     resolveDelete!(new Response(null, { status: 204 }));
     current = current.filter((item) => item.id !== 'q1');
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Soru silindi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Soru silindi.'));
     await waitFor(() => expect(screen.queryByText('Güncel soru')).not.toBeInTheDocument());
     expect(screen.getByText('KKD ne demektir?')).toBeInTheDocument();
   });
@@ -452,8 +452,8 @@ describe('QuizQuestionBankPage', () => {
       )
     );
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Excel içe aktarılamadı.');
+    const alert = screen.getByRole('alert');
+    await waitFor(() => expect(alert).toHaveTextContent('Excel içe aktarılamadı.'));
     expect(alert).toHaveTextContent('Hatalı satırlar');
     expect(alert).toHaveTextContent('Satır 2: Süre 5 ile 120 saniye arasında tam sayı olmalıdır.');
     expect(alert).toHaveTextContent(
@@ -487,11 +487,11 @@ describe('QuizQuestionBankPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(
       'Excel içe aktarıldı: 2 soru eklendi.'
-    );
+    ));
     expect(await screen.findByText('Excel sorusu')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     expect(importCalls).toBe(2);
     expect(assignedValue).toBe('');
     expect(fileInput.value).toBe('');
@@ -618,7 +618,7 @@ describe('QuizQuestionBankPage', () => {
     await screen.findByText('Yangın söndürücü hangi renktir?');
 
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Excel dosyası seçmelisiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Excel dosyası seçmelisiniz.'));
     expect(importCalls).toBe(0);
     expect(screen.getByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
 
@@ -628,9 +628,9 @@ describe('QuizQuestionBankPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Yalnız Excel (.xlsx) dosyaları yükleyebilirsiniz.'
-    );
+    ));
     expect(importCalls).toBe(1);
     expect(screen.getByText('Yangın söndürücü hangi renktir?')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(2);
@@ -678,16 +678,16 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.change(screen.getByLabelText('Soru metni'), { target: { value: 'Deneme sorusu' } });
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '20.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'
-    );
+    ));
     expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('20.5');
     expect(screen.getByLabelText('Seçenek A')).toHaveValue('Bir');
     expect(within(answerGroup).getByRole('radio', { name: 'A' })).toBeChecked();
 
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Soru bankası kaydı çakıştı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Soru bankası kaydı çakıştı.'));
     expect(screen.getByLabelText('Soru metni')).toBeInTheDocument();
     expect(screen.getByLabelText('Seçenek B')).toHaveValue('İki');
     expect(screen.getByLabelText('Süre (saniye)')).toHaveValue('30');
@@ -739,19 +739,27 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.change(screen.getByLabelText('Excel dosyası'), { target: { files: [file] } });
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveAttribute('role', 'alert');
-    expect(alert).toHaveClass('ks-notice', 'ks-notice--error', 'ks-import-errors');
-    const rowItem = within(alert).getByText(new RegExp(`^Satır 7: ${longErrorMessage}$`));
+    const alertRegion = screen.getByRole('alert');
+    await waitFor(() => expect(alertRegion).toHaveTextContent('Excel içe aktarılamadı.'));
+    expect(alertRegion).toHaveTextContent(new RegExp(`Satır 7: ${longErrorMessage}`));
+    const visibleAlert = (
+      await screen.findByText('Excel içe aktarılamadı.', { selector: 'p' })
+    ).closest('div.ks-import-errors') as HTMLElement;
+    expect(visibleAlert).not.toBeNull();
+    expect(visibleAlert).toHaveClass('ks-notice', 'ks-notice--error', 'ks-import-errors');
+    expect(visibleAlert).not.toHaveAttribute('role');
+    expect(visibleAlert).not.toHaveAttribute('aria-live');
+    const rowItem = within(visibleAlert).getByText(new RegExp(`^Satır 7: ${longErrorMessage}$`));
     expect(rowItem).toHaveStyle({ overflowWrap: 'anywhere' });
-    expect(alert).toHaveStyle({ overflowWrap: 'anywhere' });
+    expect(visibleAlert).toHaveStyle({ overflowWrap: 'anywhere' });
 
     fireEvent.change(screen.getByLabelText('Excel dosyası'), { target: { files: [file] } });
     fireEvent.click(screen.getByRole('button', { name: 'İçe aktar' }));
 
-    const status = await screen.findByRole('status');
-    expect(status).toHaveAttribute('role', 'status');
-    expect(status).toHaveTextContent('Excel içe aktarıldı: 1 soru eklendi.');
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status).toHaveTextContent('Excel içe aktarıldı: 1 soru eklendi.'));
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+    expect(alertRegion).toBeEmptyDOMElement();
     expect(await screen.findByText('İçe aktarılan uzun soru')).toBeInTheDocument();
     expect(texts.quizImportRowErrorsHeading).toBe('Hatalı satırlar');
   });
@@ -785,7 +793,7 @@ describe('QuizQuestionBankPage', () => {
     expect(screen.getByRole('button', { name: 'Vazgeç' })).toBeDisabled();
 
     resolveSave!(jsonResponse(question({ text: 'Kaydedilecek soru' })));
-    expect(await screen.findByRole('status')).toHaveTextContent('Soru kaydedildi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Soru kaydedildi.'));
   });
 
   it('disables template download while busy and shows template error', async () => {
@@ -809,9 +817,9 @@ describe('QuizQuestionBankPage', () => {
     expect(busyButton).toBeDisabled();
     resolveTemplate!(jsonResponse({ title: 'Şablon sunucuda üretilemedi.' }, 500));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Şablon sunucuda üretilemedi.'
-    );
+    ));
     expect(screen.getByRole('button', { name: 'Excel şablonu indir' })).toBeEnabled();
   });
 
@@ -850,47 +858,47 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Soru metni en fazla 500 karakter olabilir.'
-    );
+    ));
     expect(postedBodies).toHaveLength(0);
 
     fireEvent.change(textField, { target: { value: 'Sınır sorusu' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Doğru cevap dolu seçeneklerden biri olmalıdır (A–F).'
-    );
+    ));
 
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Seçenek C'), { target: { value: 'Üç' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Seçenekler boşluk bırakılmadan doldurulmalıdır.'
-    );
+    ));
 
     fireEvent.change(screen.getByLabelText('Seçenek C'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'B'.repeat(201) } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Seçenek en fazla 200 karakter olabilir.'
-    );
+    ));
     expect(postedBodies).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('radio', { name: 'A' }));
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Soru 2 ile 6 arasında seçenek içermelidir.'
-    );
+    ));
     expect(postedBodies).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
     fireEvent.click(screen.getByRole('radio', { name: 'A' }));
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Süre 5 ile 120 saniye arasında tam sayı olmalıdır.'
-    );
+    ));
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '121' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -941,7 +949,7 @@ describe('QuizQuestionBankPage', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Sil' }));
     fireEvent.click(within(row).getByRole('button', { name: 'Evet' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Soru silinemedi.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Soru silinemedi.'));
     expect(screen.getByText(existing.text)).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Evet' })).toBeEnabled();
   });

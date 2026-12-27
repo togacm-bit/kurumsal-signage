@@ -140,7 +140,7 @@ describe('SignageContentAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
     expect(await screen.findByText('Yeni duyuru')).toBeInTheDocument();
-    expect(screen.getByText('İçerik kaydedildi.')).toBeInTheDocument();
+    expect(screen.getByText('İçerik kaydedildi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     expect(screen.queryByText('Henüz içerik yok')).not.toBeInTheDocument();
 
     const form = captured!;
@@ -252,7 +252,7 @@ describe('SignageContentAdminPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sil: Düzenlenecek' }));
     expect(await screen.findByText('Henüz içerik yok')).toBeInTheDocument();
-    expect(screen.getByText('İçerik silindi.')).toBeInTheDocument();
+    expect(screen.getByText('İçerik silindi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     expect(deletedId).toBe('c1');
   });
 
@@ -314,7 +314,7 @@ describe('SignageContentAdminPage', () => {
       stubApi({ list: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
     );
     render(<SignageContentAdminPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
   });
 
   it('shows saving state and success feedback after create', async () => {
@@ -346,7 +346,7 @@ describe('SignageContentAdminPage', () => {
     items.push(created);
     resolveCreate!(jsonResponse(created, 201));
 
-    expect(await screen.findByText('İçerik kaydedildi.')).toBeInTheDocument();
+    expect(await screen.findByText('İçerik kaydedildi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     expect(screen.getByText('Bekleyen')).toBeInTheDocument();
   });
 
@@ -368,9 +368,9 @@ describe('SignageContentAdminPage', () => {
     fireEvent.change(screen.getByLabelText('Süre (saniye)'), { target: { value: '42' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Başlık en fazla 120 karakter olabilir.'
-    );
+    ));
     expect(screen.getByLabelText('Başlık')).toHaveValue('Korunacak başlık');
     expect(screen.getByLabelText('Metin / gövde')).toHaveValue('Korunacak gövde');
     expect(screen.getByLabelText('Süre (saniye)')).toHaveValue(42);
@@ -408,7 +408,7 @@ describe('SignageContentAdminPage', () => {
 
     // Klavye ile form gönderimi (native submit — Enter/Tab akışıyla aynı yol) doğrulama hatasını duyurur.
     fireEvent.submit(formElement);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Başlık zorunludur.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Başlık zorunludur.'));
     expect(titleInput).toBeVisible();
 
     // Türe özgü alanlar etiketleriyle görünür.

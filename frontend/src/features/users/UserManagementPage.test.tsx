@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { waitFor, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UserManagementPage } from './UserManagementPage';
@@ -56,8 +56,8 @@ describe('UserManagementPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kullanıcı oluştur' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Bu kullanıcı adı zaten kullanılıyor.'
-    );
+    ));
   });
 });
