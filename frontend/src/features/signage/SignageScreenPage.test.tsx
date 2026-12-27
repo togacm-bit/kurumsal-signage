@@ -239,9 +239,9 @@ describe('SignageScreenPage', () => {
 
     render(<SignageScreenPage />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Ekran bilgileri alınamadı, yeniden deneniyor.'
-    );
+    ));
   });
 
   it('does not render the weather widget when there is no weather data', async () => {
@@ -645,7 +645,7 @@ describe('SignageScreenPage', () => {
     render(<SignageScreenPage />);
 
     expect(await screen.findByText('Eski payload bilgi metni')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 
   it('clears deleted content on the next poll', async () => {
@@ -739,7 +739,10 @@ describe('SignageScreenPage', () => {
     render(<SignageScreenPage />);
 
     const card = await screen.findByTestId('screen-alert');
-    expect(card).toHaveAttribute('role', 'alert');
+    expect(card).not.toHaveAttribute('role');
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Hattında bakım yapılacak.')
+    );
     expect(card).toHaveAttribute('data-level', 'Warning');
     expect(within(card).getByText('Uyarı')).toBeInTheDocument();
     expect(within(card).getByText('Bakım uyarısı')).toBeInTheDocument();
@@ -779,14 +782,14 @@ describe('SignageScreenPage', () => {
     vi.stubGlobal('fetch', stubScreenFetch({}, 500));
 
     render(<SignageScreenPage />);
-    expect(await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.')).toBeInTheDocument();
+    expect(await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.', { selector: 'p' })).toBeInTheDocument();
 
     emitAlert(screenAlert({ level: 'Critical', title: 'Tahliye', message: 'Binayı terk edin.' }));
 
     const card = await screen.findByTestId('screen-alert');
     expect(within(card).getByText('Tahliye')).toBeInTheDocument();
     expect(within(card).getByText('Acil')).toBeInTheDocument();
-    expect(screen.getByText('Ekran bilgileri alınamadı, yeniden deneniyor.')).toBeInTheDocument();
+    expect(screen.getByText('Ekran bilgileri alınamadı, yeniden deneniyor.', { selector: 'p' })).toBeInTheDocument();
   });
 
   it('pauses content rotation during alert and resumes with remaining time', async () => {
@@ -1431,10 +1434,17 @@ describe('SignageScreenPage', () => {
 
     vi.stubGlobal('fetch', stubScreenFetch({ title: 'Sunucu hatası' }, 500));
     render(<SignageScreenPage />);
-    const error = await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.');
-    expect(error).toHaveAttribute('role', 'alert');
+    const error = await screen.findByText('Ekran bilgileri alınamadı, yeniden deneniyor.', {
+      selector: 'p'
+    });
+    expect(error).not.toHaveAttribute('role');
     expect(error).not.toHaveTextContent('Exception');
     expect(error).not.toHaveTextContent('at ');
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Ekran bilgileri alınamadı, yeniden deneniyor.'
+      )
+    );
   });
 
   it('refreshes weather details on the next poll', async () => {

@@ -8,7 +8,7 @@ import {
   type SignageAlertView
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
-import { Button, FormField, Notice, PageHeader, StatusBadge } from '../../shared/ui';
+import { Button, FormField, LiveMessage, Notice, PageHeader, StatusBadge } from '../../shared/ui';
 
 const levelOptions: { value: SignageAlertLevel; label: string }[] = [
   { value: 'Info', label: texts.alertLevelInfo },
@@ -140,7 +140,7 @@ export function SignageAlertAdminPage() {
           {texts.alertActiveTitle}
         </h2>
         {activeAlert === undefined ? (
-          !loadError && <p role="status">{texts.loading}</p>
+          !loadError && <LiveMessage>{texts.loading}</LiveMessage>
         ) : activeAlert === null ? (
           <p>{texts.alertNoActive}</p>
         ) : (

@@ -188,7 +188,7 @@ describe('TrainingAdminPage', () => {
       stubApi({ current: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
     );
     render(<TrainingAdminPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
   });
 
   it('shows validation error in Turkish and keeps entered values', async () => {
@@ -212,9 +212,9 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
     fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Eğitim konusu en fazla 120 karakter olabilir.'
-    );
+    ));
     expect(screen.getByLabelText('Eğitim konusu')).toHaveValue('Korunacak konu');
     expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveValue('Korunacak açıklama');
     expect(screen.getByRole('checkbox', { name: 'Yangın söndürücü' })).toBeChecked();
@@ -242,8 +242,8 @@ describe('TrainingAdminPage', () => {
     }
 
     fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('En az bir ekipman seçmelisiniz.');
+    const alert = screen.getByRole('alert');
+    await waitFor(() => expect(alert).toHaveTextContent('En az bir ekipman seçmelisiniz.'));
   });
 
   it('starts a training session and shows it live', async () => {
@@ -294,7 +294,7 @@ describe('TrainingAdminPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Aktif eğitim oturumu' })
     ).toBeInTheDocument();
-    expect(screen.getByText('Eğitim başlatıldı.')).toBeInTheDocument();
+    expect(screen.getByText('Eğitim başlatıldı.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Yangın güvenliği' })).toBeInTheDocument();
     expect(screen.getByText(/Yangın söndürücü, Kişisel koruyucu donanım \(KKD\)/)).toBeInTheDocument();
     expect(screen.getByText('Henüz katılımcı yok')).toBeInTheDocument();
@@ -442,7 +442,8 @@ describe('TrainingAdminPage', () => {
     resolveEnd!(jsonResponse(summary()));
 
     expect(await screen.findByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
-    expect(screen.getByText('Eğitim sona erdi.')).toBeInTheDocument();
+    expect(screen.getByText('Eğitim sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Eğitim sona erdi.');
     expect(screen.queryByRole('heading', { name: 'Aktif eğitim oturumu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eğitimi bitir' })).not.toBeInTheDocument();
 
@@ -715,9 +716,9 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Yangın söndürücü' }));
     fireEvent.click(screen.getByRole('button', { name: 'Eğitimi başlat' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Seçilen içeriklerden biri bulunamadı veya aktif değil.'
-    );
+    ));
     expect(screen.getByLabelText('Eğitim konusu')).toHaveValue('Korunacak konu');
     expect(screen.getByLabelText('Açıklama (isteğe bağlı)')).toHaveValue('Korunacak açıklama');
     expect(screen.getByRole('checkbox', { name: 'Yangın söndürücü' })).toBeChecked();
@@ -754,7 +755,8 @@ describe('TrainingAdminPage', () => {
     expect(within(card).getByRole('heading', { name: 'Sunum içeriği' })).toBeInTheDocument();
     const position = within(card).getByTestId('trainer-presentation-position');
     expect(position).toHaveTextContent('1 / 3');
-    expect(position).toHaveAttribute('aria-live', 'polite');
+    expect(position).not.toHaveAttribute('aria-live');
+    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
     expect(
@@ -882,9 +884,16 @@ describe('TrainingAdminPage', () => {
 
     fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
 
-    expect(await within(card).findByRole('alert')).toHaveTextContent(
-      'Sunum konumu başka bir işlemle değişti, lütfen güncel durumu yenileyin.'
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Sunum konumu başka bir işlemle değişti, lütfen güncel durumu yenileyin.'
+      )
     );
+    const visibleError = within(card).getByText(
+      'Sunum konumu başka bir işlemle değişti, lütfen güncel durumu yenileyin.',
+      { selector: 'p.ks-notice--error' }
+    );
+    expect(visibleError).not.toHaveAttribute('role');
     expect(await within(card).findByText('Tazelenen slayt')).toBeInTheDocument();
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('2 / 3');
     expect(currentCalls).toBeGreaterThanOrEqual(2);
@@ -944,9 +953,11 @@ describe('TrainingAdminPage', () => {
     );
     render(<TrainingAdminPage />);
     const errorSelection = await screen.findByTestId('presentation-selection');
-    expect(await within(errorSelection).findByRole('alert')).toHaveTextContent(
-      'İçerikler alınamadı.'
-    );
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('İçerikler alınamadı.'));
+    const visibleContentsError = within(errorSelection).getByText('İçerikler alınamadı.', {
+      selector: 'p.ks-notice--error'
+    });
+    expect(visibleContentsError).not.toHaveAttribute('role');
     expect(
       within(errorSelection).queryByText('Kütüphanede aktif içerik yok.')
     ).not.toBeInTheDocument();

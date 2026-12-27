@@ -161,7 +161,7 @@ describe('TrainingReportDetailPage', () => {
       vi.fn(async () => jsonResponse({ title: 'Eğitim bulunamadı.' }, 404))
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Eğitim bulunamadı.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Eğitim bulunamadı.'));
     cleanup();
 
     vi.stubGlobal(
@@ -169,7 +169,7 @@ describe('TrainingReportDetailPage', () => {
       vi.fn(async () => jsonResponse({ title: 'Sunucu hatası.' }, 500))
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası.'));
     cleanup();
 
     vi.stubGlobal(
@@ -188,9 +188,9 @@ describe('TrainingReportDetailPage', () => {
       })
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
-    );
+    ));
   });
 
   it('exports workbook with server file name, busy and error states', async () => {
@@ -266,7 +266,7 @@ describe('TrainingReportDetailPage', () => {
 
       exportMode = 'error';
       fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent('Rapor oluşturulamadı.');
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Rapor oluşturulamadı.'));
 
       exportMode = 'network';
       fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
@@ -316,6 +316,6 @@ describe('TrainingReportDetailPage', () => {
     ).toEqual(['Ad soyad', 'Katılım zamanı', 'Ayrılma zamanı', 'Katılım süresi']);
     expect(screen.getByText(longTitle)).toBeInTheDocument();
     expect(screen.getByText(longDescription)).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 });

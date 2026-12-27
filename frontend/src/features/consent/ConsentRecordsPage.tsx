@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, fetchConsentRecords, type ConsentRecordRow } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { formatConsentUser, formatIstanbulDateTime } from './consentFormat';
 
 const cellStyle = {
@@ -72,13 +73,13 @@ export function ConsentRecordsPage() {
       <p>{texts.consentRecordsSubtitle}</p>
 
       {error && loadState === 'error' ? (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {error}
-        </p>
+        </LiveMessage>
       ) : loadState === 'loading' ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : rows.length === 0 ? (
-        <p role="status">{texts.consentRecordsEmpty}</p>
+        <LiveMessage>{texts.consentRecordsEmpty}</LiveMessage>
       ) : (
         <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
           <table

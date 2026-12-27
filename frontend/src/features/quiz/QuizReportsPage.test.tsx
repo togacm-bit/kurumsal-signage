@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { waitFor, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QuizReportsPage } from './QuizReportsPage';
@@ -58,9 +58,12 @@ describe('QuizReportsPage', () => {
     renderPage();
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor...');
     pending.resolve?.(jsonResponse({ sessions: [] }));
-    const emptyText = await screen.findByText('Henüz bitmiş sınav yok.');
-    expect(emptyText).toHaveAttribute('role', 'status');
+    const emptyText = await screen.findByText('Henüz bitmiş sınav yok.', { selector: 'p' });
+    expect(emptyText).not.toHaveAttribute('role');
     expect(emptyText.closest('.ks-empty-state')).not.toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Henüz bitmiş sınav yok.')
+    );
     cleanup();
 
     vi.stubGlobal(
@@ -84,7 +87,7 @@ describe('QuizReportsPage', () => {
       vi.fn(async () => jsonResponse({ title: 'Sunucu hatası.' }, 500))
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası.'));
     cleanup();
 
     vi.stubGlobal(
@@ -103,9 +106,9 @@ describe('QuizReportsPage', () => {
       })
     );
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
-    );
+    ));
   });
 
   it('has labeled accessible table and links to detail', async () => {
@@ -166,6 +169,6 @@ describe('QuizReportsPage', () => {
     expect(
       links[0].compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 });

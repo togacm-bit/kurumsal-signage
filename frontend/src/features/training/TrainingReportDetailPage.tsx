@@ -6,7 +6,7 @@ import {
   fetchTrainingReportSession,
   type TrainingReportDetail
 } from '../../shared/api/client';
-import { Button, Notice, PageHeader } from '../../shared/ui';
+import { Button, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 import {
   fallbackExportFileName,
@@ -97,7 +97,7 @@ export function TrainingReportDetailPage() {
       {error ? (
         <Notice variant="error">{error}</Notice>
       ) : detail === null ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           <section className="ks-panel" aria-labelledby="training-report-summary-heading">
@@ -146,7 +146,7 @@ export function TrainingReportDetailPage() {
                 {exporting ? texts.trainingReportExporting : texts.trainingReportExportButton}
               </Button>
             </div>
-            {exporting && <p role="status">{texts.trainingReportExporting}</p>}
+            {exporting && <LiveMessage>{texts.trainingReportExporting}</LiveMessage>}
             {exportError && <Notice variant="error">{exportError}</Notice>}
           </section>
 

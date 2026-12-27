@@ -73,7 +73,7 @@ describe('SafetyCounterAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kaza kaydı ekle' }));
 
     await waitFor(() => expect(screen.getByLabelText('Kaza tarihi')).toHaveValue(''));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     const calls = fetchMock.mock.calls.filter(
       ([input, init]) => String(input).endsWith('/api/signage/accidents') && init?.method === 'POST'
     );

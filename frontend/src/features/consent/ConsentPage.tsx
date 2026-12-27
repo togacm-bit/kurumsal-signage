@@ -8,6 +8,7 @@ import {
   type MyConsentItem
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 
 function messageOf(error: unknown, fallback: string): string {
   // 4xx iş kuralı hatalarında sunucunun Türkçe başlığı korunur; 500/network için Türkçe fallback.
@@ -94,7 +95,7 @@ export function ConsentPage() {
     return (
       <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
         <h1>{texts.consentTitle}</h1>
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       </main>
     );
   }
@@ -103,9 +104,9 @@ export function ConsentPage() {
     return (
       <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '42rem', margin: '3rem auto', padding: '0 1rem' }}>
         <h1>{texts.consentTitle}</h1>
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {error}
-        </p>
+        </LiveMessage>
       </main>
     );
   }
@@ -116,11 +117,11 @@ export function ConsentPage() {
       <p>{texts.consentSubtitle}</p>
 
       {error && (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {error}
-        </p>
+        </LiveMessage>
       )}
-      {statusMessage && <p role="status">{statusMessage}</p>}
+      {statusMessage && <LiveMessage>{statusMessage}</LiveMessage>}
 
       {items.map((item) => (
         <section key={item.type} aria-labelledby={`consent-${item.type}-title`} style={{ overflowWrap: 'anywhere' }}>

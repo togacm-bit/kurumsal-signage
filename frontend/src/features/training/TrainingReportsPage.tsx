@@ -5,7 +5,7 @@ import {
   fetchTrainingReportSessions,
   type TrainingReportSessionListItem
 } from '../../shared/api/client';
-import { Notice, PageHeader } from '../../shared/ui';
+import { LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 import { formatDuration, formatIstanbulDateTime } from './trainingReportFormat';
 
@@ -61,10 +61,10 @@ export function TrainingReportsPage() {
       {error ? (
         <Notice variant="error">{error}</Notice>
       ) : sessions === null ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : sessions.length === 0 ? (
         <div className="ks-empty-state">
-          <p role="status">{texts.trainingReportEmpty}</p>
+          <LiveMessage>{texts.trainingReportEmpty}</LiveMessage>
         </div>
       ) : (
         <section className="ks-panel" aria-labelledby="training-report-list-heading">

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { waitFor, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HealthStatusPage } from './HealthStatusPage';
 
@@ -27,7 +27,7 @@ describe('HealthStatusPage', () => {
 
     render(<HealthStatusPage />);
 
-    expect(await screen.findByText('Sistem Hazır')).toBeInTheDocument();
+    expect(await screen.findByText('Sistem Hazır', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Kurumsal Dijital Signage ve İSG Eğitim Uygulaması'
     );
@@ -68,7 +68,7 @@ describe('HealthStatusPage', () => {
 
       const { unmount } = render(<HealthStatusPage />);
 
-      expect(await screen.findByText('Sistem Hazır')).toBeInTheDocument();
+      expect(await screen.findByText('Sistem Hazır', { selector: 'strong' })).toBeInTheDocument();
       expect(screen.queryByText(/Son kontrol/)).not.toBeInTheDocument();
       unmount();
     }
@@ -84,9 +84,9 @@ describe('HealthStatusPage', () => {
 
     render(<HealthStatusPage />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Sistem geçici olarak kullanılamıyor'
-    );
+    ));
   });
 
   it('renders Turkish error message on network failure', async () => {
@@ -94,8 +94,8 @@ describe('HealthStatusPage', () => {
 
     render(<HealthStatusPage />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Sunucuya bağlanılamıyor'
-    );
+    ));
   });
 });

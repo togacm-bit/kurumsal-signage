@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import type { Role } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { useAuth } from './AuthContext';
 
 export function RequireAuth({ children }: { children: ReactElement }) {
@@ -9,7 +10,7 @@ export function RequireAuth({ children }: { children: ReactElement }) {
   const location = useLocation();
 
   if (state.kind === 'loading') {
-    return <p role="status">{texts.loading}</p>;
+    return <LiveMessage>{texts.loading}</LiveMessage>;
   }
 
   if (state.kind === 'expired') {

@@ -8,7 +8,7 @@ import {
   type AccidentSummary
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
-import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
+import { Button, FormField, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError && error.title ? error.title : texts.requestFailed;
@@ -134,7 +134,7 @@ export function SafetyCounterAdminPage() {
         </form>
 
         {accidents === null ? (
-          <p role="status">{texts.loading}</p>
+          <LiveMessage>{texts.loading}</LiveMessage>
         ) : accidents.length === 0 ? (
           <div className="ks-empty-state">
             <p>{texts.noAccidents}</p>

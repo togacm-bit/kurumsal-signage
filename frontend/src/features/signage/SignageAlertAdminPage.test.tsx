@@ -89,7 +89,7 @@ describe('SignageAlertAdminPage', () => {
       stubApi({ active: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
     );
     render(<SignageAlertAdminPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
   });
 
   it('shows validation error in Turkish and keeps entered values', async () => {
@@ -112,9 +112,9 @@ describe('SignageAlertAdminPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Uyarı gönder' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Uyarı başlığı en fazla 120 karakter olabilir.'
-    );
+    ));
     expect(screen.getByLabelText('Seviye')).toHaveValue('Critical');
     expect(screen.getByLabelText('Başlık')).toHaveValue('Korunacak başlık');
     expect(screen.getByLabelText('Mesaj')).toHaveValue('Korunacak mesaj');
@@ -168,7 +168,7 @@ describe('SignageAlertAdminPage', () => {
       )
     );
 
-    expect(await screen.findByText('Uyarı gönderildi.')).toBeInTheDocument();
+    expect(await screen.findByText('Uyarı gönderildi.', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Yangın tatbikatı')).toBeInTheDocument();
     expect(screen.getByLabelText('Başlık')).toHaveValue('');
     expect(screen.getByLabelText('Mesaj')).toHaveValue('');
@@ -207,7 +207,7 @@ describe('SignageAlertAdminPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Uyarıyı kaldır' }));
 
-    expect(await screen.findByText('Uyarı kaldırıldı.')).toBeInTheDocument();
+    expect(await screen.findByText('Uyarı kaldırıldı.', { selector: 'p' })).toBeInTheDocument();
     expect(deleted).toBe(true);
     expect(screen.getByText('Aktif uyarı yok')).toBeInTheDocument();
     expect(screen.queryByText('Bakım uyarısı')).not.toBeInTheDocument();
@@ -252,9 +252,9 @@ describe('SignageAlertAdminPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Uyarı gönder' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
       'Süre 10 ile 300 saniye arasında bir tam sayı olmalıdır.'
-    );
+    ));
     expect(screen.getByLabelText('Ekranda kalma süresi (saniye)')).toHaveValue(12.5);
     expect(
       fetchMock.mock.calls.some(
@@ -290,7 +290,7 @@ describe('SignageAlertAdminPage', () => {
     expect(submitButton).toBeEnabled();
 
     fireEvent.submit(formElement);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Uyarı başlığı zorunludur.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Uyarı başlığı zorunludur.'));
     expect(screen.getByLabelText('Seviye')).toHaveValue('Info');
   });
 

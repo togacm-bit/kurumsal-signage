@@ -14,6 +14,7 @@ import { createQuizLiveConnection } from '../../shared/api/quizLiveHub';
 import { createTrainingConnection } from '../../shared/api/trainingHub';
 import { PresentationContent } from '../../shared/components/PresentationContent';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { formatIstanbulDateTime, optionLetter } from './signageBroadcastFormat';
 import { WeatherWidget } from './WeatherWidget';
 
@@ -369,8 +370,9 @@ export function SignageScreenPage() {
   function renderAlert(activeAlert: SignageScreenAlert) {
     const style = alertStyles[activeAlert.level];
     return (
-      <div
-        role="alert"
+      <LiveMessage
+        tone="alert"
+        as="div"
         data-testid="screen-alert"
         data-level={activeAlert.level}
         style={{
@@ -406,7 +408,7 @@ export function SignageScreenPage() {
         >
           {activeAlert.message}
         </p>
-      </div>
+      </LiveMessage>
     );
   }
 
@@ -614,7 +616,7 @@ export function SignageScreenPage() {
       >
         <div aria-label="Kazasız gün sayacı">
           {screen === null ? (
-            <p role="status">{texts.loading}</p>
+            <LiveMessage>{texts.loading}</LiveMessage>
           ) : screen.counterConfigured ? (
             <>
               <div style={{ fontSize: '4rem', fontWeight: 700 }} data-testid="days-without-accident">
@@ -636,9 +638,9 @@ export function SignageScreenPage() {
         style={{ display: 'grid', placeItems: 'center', padding: '2rem' }}
       >
         {failed && (
-          <p role="alert" style={{ alignSelf: 'start' }}>
+          <LiveMessage tone="alert" style={{ alignSelf: 'start' }}>
             {texts.signageLoadError}
-          </p>
+          </LiveMessage>
         )}
         {alert ? (
           renderAlert(alert)

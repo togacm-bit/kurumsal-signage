@@ -91,7 +91,7 @@ describe('TrainingParticipantPage', () => {
       stubApi({ current: () => jsonResponse({ title: 'Sunucu hatası oluştu.' }, 500) })
     );
     render(<TrainingParticipantPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
   });
 
   it('shows active session and updates live when session starts', async () => {
@@ -155,7 +155,7 @@ describe('TrainingParticipantPage', () => {
       })
     );
 
-    expect(await screen.findByText('Eğitime katıldınız.')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitime katıldınız.', { selector: 'p' })).toBeInTheDocument();
     const leaveButton = screen.getByRole('button', { name: 'Ayrıl' });
     fireEvent.click(leaveButton);
 
@@ -171,7 +171,7 @@ describe('TrainingParticipantPage', () => {
       })
     );
 
-    expect(await screen.findByText('Eğitimden ayrıldınız.')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitimden ayrıldınız.', { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eğitime katıl' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ayrıl' })).not.toBeInTheDocument();
 
@@ -197,7 +197,7 @@ describe('TrainingParticipantPage', () => {
     );
     render(<TrainingParticipantPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Eğitime katıl' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bu oturuma zaten katıldınız.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Bu oturuma zaten katıldınız.'));
     expect(screen.getByRole('button', { name: 'Eğitime katıl' })).toBeInTheDocument();
   });
 
@@ -215,7 +215,7 @@ describe('TrainingParticipantPage', () => {
     vi.stubGlobal('fetch', stubApi({ current: () => jsonResponse(payload) }));
 
     render(<TrainingParticipantPage />);
-    expect(await screen.findByText('Eğitime katıldınız.')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitime katıldınız.', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ayrıl' })).toBeInTheDocument();
     await waitFor(() => expect(hub.handlers).not.toBeNull());
 
@@ -399,7 +399,7 @@ describe('TrainingParticipantPage', () => {
       lastFinished: null
     };
     render(<TrainingParticipantPage />);
-    expect(await screen.findByText('Eğitimden ayrıldınız.')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitimden ayrıldınız.', { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByTestId('participant-presentation')).not.toBeInTheDocument();
   });
 

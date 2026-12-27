@@ -8,6 +8,7 @@ import {
   type QuizLiveParticipantView
 } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { formatTemplate, letterAt } from '../../shared/quizFormat';
 
 function messageOf(error: unknown): string {
@@ -231,23 +232,23 @@ export function QuizLiveParticipantPage() {
       <p>{texts.quizLiveParticipantSubtitle}</p>
 
       {!loaded ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           {loadError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
               {loadError}
-            </p>
+            </LiveMessage>
           )}
           {actionError && (
-            <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
               {actionError}
-            </p>
+            </LiveMessage>
           )}
           {statusMessage && (
-            <p role="status" style={{ color: '#166534', fontWeight: 600 }}>
+            <LiveMessage style={{ color: '#166534', fontWeight: 600 }}>
               {statusMessage}
-            </p>
+            </LiveMessage>
           )}
 
           {view?.activeSessionId ? (
@@ -265,9 +266,9 @@ export function QuizLiveParticipantPage() {
                   {joining ? texts.quizLiveJoining : texts.quizLiveJoinButton}
                 </button>
               ) : !question ? (
-                <p role="status" style={{ fontWeight: 600 }}>
+                <LiveMessage style={{ fontWeight: 600 }}>
                   {texts.quizLiveWaitingQuestion}
-                </p>
+                </LiveMessage>
               ) : (
                 <>
                   <p>
@@ -289,9 +290,9 @@ export function QuizLiveParticipantPage() {
                   {effectiveOpen && myAnswerIndex === null ? (
                     <form onSubmit={handleAnswer} noValidate>
                       {formError && (
-                        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+                        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
                           {formError}
-                        </p>
+                        </LiveMessage>
                       )}
                       <fieldset
                         style={{
@@ -350,9 +351,9 @@ export function QuizLiveParticipantPage() {
                     </form>
                   ) : effectiveOpen && myAnswerIndex !== null ? (
                     <div>
-                      <p role="status" style={{ fontWeight: 600, color: '#166534' }}>
+                      <LiveMessage style={{ fontWeight: 600, color: '#166534' }}>
                         {texts.quizLiveAnswerReceived}
-                      </p>
+                      </LiveMessage>
                       <p>
                         <strong>{texts.quizLiveYourAnswerLabel}:</strong>{' '}
                         {letterAt(myAnswerIndex)}) {question.options[myAnswerIndex]}
@@ -362,9 +363,9 @@ export function QuizLiveParticipantPage() {
                   ) : (
                     <div>
                       {question.isOpen && remaining === 0 && !question.correctAnswer && (
-                        <p role="status" style={{ fontWeight: 600 }}>
+                        <LiveMessage style={{ fontWeight: 600 }}>
                           {texts.quizLiveTimeUp}
-                        </p>
+                        </LiveMessage>
                       )}
                       <ol style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0' }}>
                         {question.options.map((option, index) => {
@@ -426,10 +427,10 @@ export function QuizLiveParticipantPage() {
               <h2 id="participant-result-heading" style={{ fontSize: '1.25rem' }}>
                 {texts.quizLiveResultHeading}
               </h2>
-              <p role="status" style={{ fontWeight: 600 }}>
+              <LiveMessage style={{ fontWeight: 600 }}>
                 {texts.quizLiveResultLabel}: {view.lastFinished.correctCount} /{' '}
                 {view.lastFinished.totalQuestions}
-              </p>
+              </LiveMessage>
             </section>
           ) : (
             !loadError && <p>{texts.quizLiveNoActive}</p>

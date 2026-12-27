@@ -16,7 +16,7 @@ import {
   type TrainingSessionView
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
-import { Button, FormField, Notice, PageHeader } from '../../shared/ui';
+import { Button, FormField, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
 const MAX_PRESENTATION_CONTENTS = 50;
@@ -282,7 +282,7 @@ export function TrainingAdminPage() {
       <PageHeader title={texts.trainingTitle} description={texts.trainingAdminSubtitle} />
 
       {loading ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : (
         <>
           {loadError && <Notice variant="error">{loadError}</Notice>}
@@ -364,11 +364,11 @@ export function TrainingAdminPage() {
                       })}
                     </ul>
                   )}
-                  <p data-testid="presentation-selection-count" role="status">
+                  <LiveMessage data-testid="presentation-selection-count">
                     {texts.presentationSelectionCount
                       .replace('{count}', String(selectedContentIds.length))
                       .replace('{max}', String(MAX_PRESENTATION_CONTENTS))}
-                  </p>
+                  </LiveMessage>
                   {selectedContentIds.length === 0 ? (
                     <p className="ks-field__hint">{texts.presentationSelectionEmpty}</p>
                   ) : (
@@ -427,13 +427,12 @@ export function TrainingAdminPage() {
                   <h3 id="training-presentation-heading" className="ks-board-section__title">
                     {texts.presentationHeading}
                   </h3>
-                  <p
+                  <LiveMessage
                     data-testid="trainer-presentation-position"
                     className="ks-schedule__title"
-                    aria-live="polite"
                   >
                     {positionText(presentation.position, presentation.total)}
-                  </p>
+                  </LiveMessage>
                   {presentationError && <Notice variant="error">{presentationError}</Notice>}
                   <div className="ks-presentation-frame">
                     <PresentationContent content={presentation} />

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, fetchAuditLogs, type AuditLogPage as AuditLogPageData } from '../../shared/api/client';
 import { texts } from '../../shared/texts';
+import { LiveMessage } from '../../shared/ui';
 import { formatIstanbulDateTime, formatPageRange } from './auditLogFormat';
 
 const actionOptions = [
@@ -185,11 +186,11 @@ export function AuditLogPage() {
       </form>
 
       {error ? (
-        <p role="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
           {error}
-        </p>
+        </LiveMessage>
       ) : loading ? (
-        <p role="status">{texts.loading}</p>
+        <LiveMessage>{texts.loading}</LiveMessage>
       ) : result ? (
         <>
           <p data-testid="audit-page-range">
@@ -213,13 +214,13 @@ export function AuditLogPage() {
           </p>
 
           {result.items.length === 0 ? (
-            <p role="status">
+            <LiveMessage>
               {result.totalCount === 0
                 ? hasActiveFilters
                   ? texts.auditLogFilteredEmpty
                   : texts.auditLogEmpty
                 : texts.auditLogPageEmpty}
-            </p>
+            </LiveMessage>
           ) : (
             <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
               <table

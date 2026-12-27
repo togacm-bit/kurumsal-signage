@@ -126,15 +126,52 @@ describe('shared/ui primitives', () => {
     expect(screen.getByText('İçerik')).toBeInTheDocument();
   });
 
-  it('Notice maps variants to the right live-region role', () => {
+  it('keeps empty persistent live regions available before messages', () => {
+    const statusRegion = screen.getByRole('status');
+    const alertRegion = screen.getByRole('alert');
+    expect(statusRegion).toBeEmptyDOMElement();
+    expect(alertRegion).toBeEmptyDOMElement();
+    expect(statusRegion).toHaveAttribute('aria-live', 'polite');
+    expect(alertRegion).toHaveAttribute('aria-live', 'assertive');
+
+    const view = render(<Notice variant="success">Kaydedildi</Notice>);
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent('Kaydedildi');
+    expect(alertRegion).toBeEmptyDOMElement();
+
+    view.unmount();
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toBeEmptyDOMElement();
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+  });
+
+  it('updates persistent alert region instead of remounting it', () => {
+    const view = render(<Notice variant="error">Hata oluştu</Notice>);
+    const alertRegion = screen.getByRole('alert');
+    const statusRegion = screen.getByRole('status');
+    expect(alertRegion).toHaveTextContent('Hata oluştu');
+
+    view.rerender(<Notice variant="success">Kaydedildi</Notice>);
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+    expect(alertRegion).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent('Kaydedildi');
+  });
+
+  it('Notice keeps visible variant styling and announces through the persistent live regions', () => {
     const view = render(<Notice variant="error">Hata oluştu</Notice>);
     expect(screen.getByRole('alert')).toHaveTextContent('Hata oluştu');
-    expect(screen.getByRole('alert')).toHaveClass('ks-notice--error');
+    const errorNotice = screen.getByText('Hata oluştu', { selector: 'p.ks-notice--error' });
+    expect(errorNotice).toHaveClass('ks-notice', 'ks-notice--error');
+    expect(errorNotice).not.toHaveAttribute('role');
+    expect(errorNotice).not.toHaveAttribute('aria-live');
 
     view.unmount();
     render(<Notice variant="success">Kaydedildi</Notice>);
     expect(screen.getByRole('status')).toHaveTextContent('Kaydedildi');
-    expect(screen.getByRole('status')).toHaveClass('ks-notice--success');
+    const successNotice = screen.getByText('Kaydedildi', { selector: 'p.ks-notice--success' });
+    expect(successNotice).toHaveClass('ks-notice', 'ks-notice--success');
+    expect(successNotice).not.toHaveAttribute('role');
   });
 
   it('PageHeader renders the page title, description and actions', () => {

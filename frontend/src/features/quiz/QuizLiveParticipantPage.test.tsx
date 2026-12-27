@@ -142,7 +142,7 @@ describe('QuizLiveParticipantPage', () => {
       })
     );
     const errorView = render(<QuizLiveParticipantPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Sunucu hatası oluştu.'));
     errorView.unmount();
 
     vi.stubGlobal(
@@ -178,13 +178,13 @@ describe('QuizLiveParticipantPage', () => {
 
     render(<QuizLiveParticipantPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sınava katıl' }));
-    expect(await screen.findByText('Sınava katıldınız.')).toBeInTheDocument();
+    expect(await screen.findByText('Sınava katıldınız.', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Katılımcı sorusu')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Seçenekler' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent('Kalan süre: 20 sn');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cevapla' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bir seçenek seçmelisiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Bir seçenek seçmelisiniz.'));
     expect(answerBody).toBeNull();
 
     fireEvent.click(screen.getByRole('radio', { name: /İkinci/ }));
@@ -194,7 +194,7 @@ describe('QuizLiveParticipantPage', () => {
     expect(answerBody).toEqual({ questionId: 'lq1', selectedOptionIndex: 1 });
 
     resolveAnswer!(jsonResponse(answeredView));
-    expect(await screen.findByText('Cevabınız alındı')).toBeInTheDocument();
+    expect(await screen.findByText('Cevabınız alındı', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Diğer katılımcılar bekleniyor...')).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     const answerCall = fetchMock.mock.calls.find(
@@ -233,7 +233,7 @@ describe('QuizLiveParticipantPage', () => {
       })
     );
     const waitingView = render(<QuizLiveParticipantPage />);
-    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...', { selector: 'p' })).toBeInTheDocument();
     waitingView.unmount();
 
     vi.stubGlobal(
@@ -249,7 +249,7 @@ describe('QuizLiveParticipantPage', () => {
       })
     );
     const timeUpView = render(<QuizLiveParticipantPage />);
-    expect(await screen.findByText('Süre doldu')).toBeInTheDocument();
+    expect(await screen.findByText('Süre doldu', { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cevapla' })).not.toBeInTheDocument();
     timeUpView.unmount();
 
@@ -283,7 +283,7 @@ describe('QuizLiveParticipantPage', () => {
       })
     );
     const resyncView = render(<QuizLiveParticipantPage />);
-    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...', { selector: 'p' })).toBeInTheDocument();
     await waitFor(() => expect(hub.handlers).not.toBeNull());
 
     current = activeView({
@@ -299,7 +299,7 @@ describe('QuizLiveParticipantPage', () => {
     act(() => {
       hub.handlers!.onPublicStateChanged?.(null);
     });
-    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...')).toBeInTheDocument();
+    expect(await screen.findByText('Eğitmenin soru açması bekleniyor...', { selector: 'p' })).toBeInTheDocument();
 
     resyncView.unmount();
     expect(hub.stops).toBeGreaterThan(0);
@@ -343,11 +343,13 @@ describe('QuizLiveParticipantPage', () => {
     expect(optionText.closest('span')).toHaveStyle({ overflowWrap: 'anywhere' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Cevapla' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Bir seçenek seçmelisiniz.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Bir seçenek seçmelisiniz.'));
 
     fireEvent.click(radios[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Cevapla' }));
-    expect(await screen.findByText('Cevabınız alındı')).toBeInTheDocument();
-    expect(screen.getByText('Cevabınız alındı')).toHaveAttribute('role', 'status');
+    const answerReceived = await screen.findByText('Cevabınız alındı', { selector: 'p' });
+    expect(answerReceived).toBeInTheDocument();
+    expect(answerReceived).not.toHaveAttribute('role');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Cevabınız alındı'));
   });
 });

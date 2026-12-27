@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { waitFor, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthContext';
@@ -54,7 +54,7 @@ describe('ChangePasswordPage', () => {
     fireEvent.change(screen.getByLabelText('Yeni parola'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Parola en az 8 karakter olmalıdır.');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Parola en az 8 karakter olmalıdır.'));
   });
 
   it('returns to the role home after a successful change', async () => {
