@@ -126,6 +126,38 @@ describe('shared/ui primitives', () => {
     expect(screen.getByText('İçerik')).toBeInTheDocument();
   });
 
+  it('keeps empty persistent live regions available before messages', () => {
+    const statusRegion = screen.getByRole('status');
+    const alertRegion = screen.getByRole('alert');
+    expect(statusRegion).toBeEmptyDOMElement();
+    expect(alertRegion).toBeEmptyDOMElement();
+    expect(statusRegion).toHaveAttribute('aria-live', 'polite');
+    expect(alertRegion).toHaveAttribute('aria-live', 'assertive');
+
+    const view = render(<Notice variant="success">Kaydedildi</Notice>);
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent('Kaydedildi');
+    expect(alertRegion).toBeEmptyDOMElement();
+
+    view.unmount();
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toBeEmptyDOMElement();
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+  });
+
+  it('updates persistent alert region instead of remounting it', () => {
+    const view = render(<Notice variant="error">Hata oluştu</Notice>);
+    const alertRegion = screen.getByRole('alert');
+    const statusRegion = screen.getByRole('status');
+    expect(alertRegion).toHaveTextContent('Hata oluştu');
+
+    view.rerender(<Notice variant="success">Kaydedildi</Notice>);
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+    expect(alertRegion).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent('Kaydedildi');
+  });
+
   it('Notice maps variants to the right live-region role', () => {
     const view = render(<Notice variant="error">Hata oluştu</Notice>);
     expect(screen.getByRole('alert')).toHaveTextContent('Hata oluştu');

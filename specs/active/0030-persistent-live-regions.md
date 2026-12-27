@@ -1,6 +1,6 @@
 # Spec 0030 — Kalıcı canlı bölgeler (persistent live regions) (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0030-plan.md`
 - Self-critique: done

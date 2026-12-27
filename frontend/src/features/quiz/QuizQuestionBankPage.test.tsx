@@ -497,6 +497,64 @@ describe('QuizQuestionBankPage', () => {
     expect(fileInput.value).toBe('');
   });
 
+  it('updates persistent live regions without replacing them', async () => {
+    let current: QuizQuestion[] = [];
+    const createdQuestion = question({
+      id: 'q-persistent',
+      text: 'Kalıcı bölge sorusu',
+      options: ['Bir', 'İki'],
+      correctAnswer: 'A',
+      durationSeconds: 20
+    });
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        list: () => jsonResponse(current),
+        create: () => {
+          current = [createdQuestion, ...current];
+          return jsonResponse(createdQuestion, 201);
+        }
+      })
+    );
+
+    render(<QuizQuestionBankPage />);
+    await screen.findByText('Henüz soru yok');
+
+    const statusRegion = screen.getByRole('status');
+    const alertRegion = screen.getByRole('alert');
+    expect(statusRegion).toBeEmptyDOMElement();
+    expect(alertRegion).toBeEmptyDOMElement();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
+    fireEvent.change(screen.getByLabelText('Seçenek A'), { target: { value: 'Bir' } });
+    fireEvent.change(screen.getByLabelText('Seçenek B'), { target: { value: 'İki' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    await waitFor(() => expect(alertRegion).toHaveTextContent('Soru metni zorunludur.'));
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+    expect(statusRegion).toBeEmptyDOMElement();
+    const visibleError = screen.getByText('Soru metni zorunludur.', {
+      selector: 'p.ks-notice--error'
+    });
+    expect(visibleError).not.toHaveAttribute('role');
+    expect(visibleError).not.toHaveAttribute('aria-live');
+
+    fireEvent.change(screen.getByLabelText('Soru metni'), {
+      target: { value: 'Kalıcı bölge sorusu' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    await waitFor(() => expect(statusRegion).toHaveTextContent('Soru kaydedildi.'));
+    expect(screen.getByRole('status')).toBe(statusRegion);
+    expect(screen.getByRole('alert')).toBe(alertRegion);
+    expect(alertRegion).toBeEmptyDOMElement();
+    const visibleStatus = screen.getByText('Soru kaydedildi.', {
+      selector: 'p.ks-notice--success'
+    });
+    expect(visibleStatus).not.toHaveAttribute('role');
+  });
+
   it('keeps a logical keyboard order through the editor and Excel form', async () => {
     vi.stubGlobal('fetch', stubApi({ list: () => jsonResponse([]) }));
 
