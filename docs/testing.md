@@ -66,7 +66,8 @@ human's visual sign-off.
    the spec's User experience:
    - with a scripted, headless browser (the tool is the project's choice);
    - with the app in its deterministic mode (Determinism) and its data stubbed;
-   - with the script and the images outside the repo and outside check, in a temporary directory
+   - with the capture script from the repo (`scripts/visual/capture.js`, see Visual gallery
+     harness below) and the images outside the repo and outside check, in a temporary directory
      that is deleted after the SHIP gate. They are never stored in the repo (Evidence policy).
 2. **Look.** The SHIP gate shows them as one gallery (state → image). The ship approval covers
    looking at them; it is not a separate decision. The evidence table records `S-1…S-n
@@ -78,6 +79,23 @@ human's visual sign-off.
 
 A screenshot proves a criterion only against the spec's "User experience": every state it lists
 (empty, loading, error, success, no permission), compared with the linked design if there is one.
+
+## Visual gallery harness
+`scripts/visual/` holds the reusable, deterministic capture harness for the education and signage
+screens: a local mock server (`mock-server.js`) that serves `frontend/dist` and stubs every API per
+scenario state, a scenario catalog (`scenarios.js`, S-1…S-21) covering the states in the spec's User
+experience, and the headless Edge/CDP capture CLI (`capture.js`).
+
+- `node --test scripts/visual/harness.test.js` runs in `./scripts/check` (`visual-harness`, fast)
+  and needs no browser.
+- `node scripts/visual/capture.js [--only name1,name2] [--out <dir outside the repo>] [--edge <path>]`
+  builds on `frontend/dist`, starts the mock server on an ephemeral `127.0.0.1` port, launches Edge
+  headless, and writes one PNG per scenario to a temporary directory (default under the OS temp
+  directory, deleted after the SHIP gate). It prints `TEXT <name> | …` (fails when a scenario's
+  expected marker text is missing) and `MEASURE <name> {…}` overflow metrics for the measured
+  mobile scenarios. It never writes inside the repository and refuses an `--out` inside it.
+- Requires Node 22+ (global WebSocket) and a local Microsoft Edge (`--edge` or `EDGE_PATH` override
+  the default lookup).
 
 ## Evidence policy
 1. **Evidence is referenced, not stored.** Each acceptance criterion's evidence is a pointer: the
