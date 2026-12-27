@@ -1,6 +1,6 @@
 # Spec 0032 — Görsel galeri harness'ının repoya alınması (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0032-plan.md`
 - Self-critique: done
