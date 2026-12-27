@@ -150,7 +150,17 @@ test('mock server serves deterministic stub states per scenario', async () => {
     assert.match(await webpage.text(), /<html/i);
 
     await setState('participant-loading');
+    const reachedServer = new Promise((resolve) => {
+      const onRequest = (request) => {
+        if (request.url && request.url.startsWith('/api/training/participation/current')) {
+          instance.server.off('request', onRequest);
+          resolve();
+        }
+      };
+      instance.server.on('request', onRequest);
+    });
     const pending = fetch(`${url}/api/training/participation/current`).catch(() => null);
+    await reachedServer;
     const closeStart = Date.now();
     await instance.close();
     assert.ok(Date.now() - closeStart < 2000, 'close() bekleyen gecikmeli isteği beklemeden dönmeli');

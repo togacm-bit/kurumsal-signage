@@ -235,6 +235,30 @@ const scenarios = [
   }
 ];
 
-const REQUIRED_SCENARIO_NAMES = Object.freeze(scenarios.map((scenario) => scenario.name));
+// Independent of the catalog entries: renaming or dropping a required scenario must fail the
+// catalog test in harness.test.js instead of silently following scenarios.map(...).
+const REQUIRED_SCENARIO_NAMES = Object.freeze([
+  'S-1-trainer-presentation',
+  'S-2-trainer-start-form',
+  'S-3-participant-mobile-390',
+  'S-4-signage-training-broadcast',
+  'S-5-participant-overflow-stress-390',
+  'S-6-participant-nojoin',
+  'S-7-signage-no-presentation',
+  'S-8-trainer-server-error',
+  'S-9-trainer-first-content',
+  'S-10-trainer-last-content',
+  'S-11-trainer-advance-error',
+  'S-12-trainer-ended-summary',
+  'S-13-participant-loading',
+  'S-14-participant-left',
+  'S-15-participant-ended',
+  'S-16-participant-no-presentation',
+  'S-17-signage-text-content',
+  'S-18-signage-image-content',
+  'S-19-signage-webpage-content',
+  'S-20-signage-quiz-priority',
+  'S-21-signage-alert-priority'
+]);
 
 module.exports = { scenarios, REQUIRED_SCENARIO_NAMES, STATE_KEYS };
