@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -45,7 +46,14 @@ public sealed class HealthEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("healthy", payload.GetProperty("status").GetString());
-        Assert.True(payload.TryGetProperty("timestampUtc", out _));
+        Assert.True(payload.TryGetProperty("timestampUtc", out var timestampProperty));
+        var timestampText = timestampProperty.GetString();
+        Assert.NotNull(timestampText);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|\+00:00)$", timestampText);
+        Assert.True(
+            DateTimeOffset.TryParse(timestampText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp),
+            $"timestampUtc is not a valid ISO-8601 timestamp: {timestampText}");
+        Assert.Equal(TimeSpan.Zero, timestamp.Offset);
     }
 
     [Fact]
