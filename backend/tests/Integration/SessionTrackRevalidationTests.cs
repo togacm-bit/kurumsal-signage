@@ -256,15 +256,6 @@ public sealed class SessionTrackRevalidationTests : IdentityTestBase
         return Task.FromResult((client, handler));
     }
 
-    private async Task<(HttpClient Client, CookieContainerHandler Handler)> LoginExistingCookieClientAsync(
-        string username)
-    {
-        var (client, handler) = await CreateCookieClientAsync();
-        using var login = await SignageApiFactory.LoginAsync(client, username, ActivePassword);
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        return (client, handler);
-    }
-
     private async Task<(HttpClient Client, CookieContainerHandler Handler, Guid UserId)> CreateActiveCookieUserAsync(
         HttpClient admin,
         string username,
