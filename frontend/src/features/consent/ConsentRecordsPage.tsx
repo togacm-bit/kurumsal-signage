@@ -7,7 +7,7 @@ import { formatConsentUser, formatIstanbulDateTime } from './consentFormat';
 const cellStyle = {
   textAlign: 'left' as const,
   padding: '0.5rem',
-  borderBottom: '1px solid #e5e7eb',
+  borderBottom: '1px solid var(--ks-color-border-hairline)',
   verticalAlign: 'top' as const,
   overflowWrap: 'anywhere' as const
 };
@@ -60,7 +60,7 @@ export function ConsentRecordsPage() {
 
   if (forbidden) {
     return (
-      <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '72rem', margin: '3rem auto', padding: '0 1rem' }}>
+      <main style={{ fontFamily: 'var(--ks-font-family)', maxWidth: '72rem', margin: '3rem auto', padding: '0 1rem' }}>
         <h1>{texts.noPermissionTitle}</h1>
         <p>{texts.noPermissionMessage}</p>
       </main>
@@ -68,12 +68,12 @@ export function ConsentRecordsPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '72rem', margin: '3rem auto', padding: '0 1rem' }}>
+    <main style={{ fontFamily: 'var(--ks-font-family)', maxWidth: '72rem', margin: '3rem auto', padding: '0 1rem' }}>
       <h1>{texts.consentRecordsTitle}</h1>
       <p>{texts.consentRecordsSubtitle}</p>
 
       {error && loadState === 'error' ? (
-        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
           {error}
         </LiveMessage>
       ) : loadState === 'loading' ? (

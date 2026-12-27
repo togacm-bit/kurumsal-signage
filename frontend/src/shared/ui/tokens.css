@@ -7,6 +7,9 @@
   --ks-font-size-lg: 1.25rem;
   --ks-font-size-xl: 1.5rem;
   --ks-font-size-2xl: 2rem;
+  --ks-font-weight-regular: 400;
+  --ks-font-weight-semibold: 600;
+  --ks-font-weight-bold: 700;
 
   --ks-color-background: #f4f6f9;
   --ks-color-surface: #ffffff;
@@ -32,6 +35,22 @@
   --ks-color-board-rule: #7b8f8a;
   --ks-color-accent: #c48600;
   --ks-color-accent-ink: #14202e;
+  --ks-color-feedback-error: #991b1b;
+  --ks-color-feedback-success: #166534;
+  --ks-color-feedback-success-border: #15803d;
+  --ks-color-text-strong: #111827;
+  --ks-color-border-hairline: #e5e7eb;
+  --ks-color-border-control: #d1d5db;
+  --ks-color-surface-subtle: #f3f4f6;
+  --ks-color-alert-info-background: #dbeafe;
+  --ks-color-alert-info-foreground: #1e3a8a;
+  --ks-color-alert-info-border: #1d4ed8;
+  --ks-color-alert-warning-background: #fef3c7;
+  --ks-color-alert-warning-foreground: #78350f;
+  --ks-color-alert-warning-border: #b45309;
+  --ks-color-alert-critical-background: #fee2e2;
+  --ks-color-alert-critical-foreground: #7f1d1d;
+  --ks-color-alert-critical-border: #b91c1c;
 
   --ks-space-1: 4px;
   --ks-space-2: 8px;

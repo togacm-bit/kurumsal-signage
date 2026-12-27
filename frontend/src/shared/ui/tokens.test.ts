@@ -100,6 +100,87 @@ describe('design tokens', () => {
     }
   });
 
+  it('defines the feedback, screen and font weight tokens with the legacy values', () => {
+    const expectedColors: Record<string, string> = {
+      'feedback-error': '#991b1b',
+      'feedback-success': '#166534',
+      'feedback-success-border': '#15803d',
+      'text-strong': '#111827',
+      'border-hairline': '#e5e7eb',
+      'border-control': '#d1d5db',
+      'surface-subtle': '#f3f4f6',
+      'alert-info-background': '#dbeafe',
+      'alert-info-foreground': '#1e3a8a',
+      'alert-info-border': '#1d4ed8',
+      'alert-warning-background': '#fef3c7',
+      'alert-warning-foreground': '#78350f',
+      'alert-warning-border': '#b45309',
+      'alert-critical-background': '#fee2e2',
+      'alert-critical-foreground': '#7f1d1d',
+      'alert-critical-border': '#b91c1c'
+    };
+    for (const [name, value] of Object.entries(expectedColors)) {
+      expect(token(name), name).toBe(value);
+    }
+    expect(css).toContain('--ks-font-weight-regular: 400;');
+    expect(css).toContain('--ks-font-weight-semibold: 600;');
+    expect(css).toContain('--ks-font-weight-bold: 700;');
+  });
+
+  it('keeps new feedback and screen text colors at WCAG AA contrast', () => {
+    const pairs: [string, string, number][] = [
+      ['feedback-error', 'surface', 4.5],
+      ['feedback-error', 'background', 4.5],
+      ['feedback-success', 'surface', 4.5],
+      ['feedback-success', 'background', 4.5],
+      ['text-strong', 'surface', 4.5],
+      ['text-strong', 'background', 4.5],
+      ['text-strong', 'surface-subtle', 4.5],
+      ['alert-info-foreground', 'alert-info-background', 4.5],
+      ['alert-warning-foreground', 'alert-warning-background', 4.5],
+      ['alert-critical-foreground', 'alert-critical-background', 4.5]
+    ];
+
+    for (const [foreground, background, minimum] of pairs) {
+      expect(
+        contrast(token(foreground), token(background)),
+        `${foreground} on ${background}`
+      ).toBeGreaterThanOrEqual(minimum);
+    }
+  });
+
+  it('keeps feature pages free of literal color, weight, font-family and srOnly style constants', () => {
+    const featureSources = import.meta.glob<string>('../../features/**/*.tsx', {
+      query: '?raw',
+      import: 'default',
+      eager: true
+    });
+    const files = Object.keys(featureSources).filter((file) => !file.endsWith('.test.tsx'));
+    expect(files.length).toBeGreaterThan(0);
+
+    for (const file of files) {
+      const source = featureSources[file];
+      expect(source, `${file}: hex renk`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(source, `${file}: rgb/hsl renk`).not.toMatch(/\b(?:rgba?|hsla?)\s*\(/);
+
+      for (const match of source.matchAll(/fontWeight\s*:\s*([^,}\n]+)/g)) {
+        const rest = match[1].replace(/['"]?var\(--ks-font-weight-[a-z-]+\)['"]?/g, '');
+        expect(rest, `${file}: sayısal fontWeight (${match[1].trim()})`).not.toMatch(/\d/);
+      }
+
+      for (const match of source.matchAll(/fontFamily\s*:\s*([^,}\n]+)/g)) {
+        const value = match[1].replace(/['"]/g, '').trim();
+        expect(value, `${file}: sabit fontFamily`).toBe('var(--ks-font-family)');
+      }
+
+      expect(source, `${file}: srOnlyStyle`).not.toContain('srOnlyStyle');
+    }
+
+    const signageSource = featureSources['../../features/signage/SignageScreenPage.tsx'];
+    expect(signageSource).toBeDefined();
+    expect(signageSource).toContain('className="ks-visually-hidden"');
+  });
+
   it('defines a display typeface with local fallbacks only', () => {
     const match = css.match(/--ks-font-display:\s*([^;]+);/);
     expect(match).not.toBeNull();

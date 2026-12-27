@@ -192,13 +192,13 @@ export function QuizLiveParticipantPage() {
     return (
       <main
         style={{
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: 'var(--ks-font-family)',
           maxWidth: '32rem',
           width: '100%',
           margin: '0 auto',
           padding: '1rem',
           boxSizing: 'border-box',
-          color: '#111827'
+          color: 'var(--ks-color-text-strong)'
         }}
       >
         <h1>{texts.noPermissionTitle}</h1>
@@ -218,13 +218,13 @@ export function QuizLiveParticipantPage() {
   return (
     <main
       style={{
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'var(--ks-font-family)',
         maxWidth: '32rem',
         width: '100%',
         margin: '0 auto',
         padding: '1rem',
         boxSizing: 'border-box',
-        color: '#111827',
+        color: 'var(--ks-color-text-strong)',
         overflowWrap: 'anywhere'
       }}
     >
@@ -236,17 +236,17 @@ export function QuizLiveParticipantPage() {
       ) : (
         <>
           {loadError && (
-            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
               {loadError}
             </LiveMessage>
           )}
           {actionError && (
-            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
               {actionError}
             </LiveMessage>
           )}
           {statusMessage && (
-            <LiveMessage style={{ color: '#166534', fontWeight: 600 }}>
+            <LiveMessage style={{ color: 'var(--ks-color-feedback-success)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
               {statusMessage}
             </LiveMessage>
           )}
@@ -266,7 +266,7 @@ export function QuizLiveParticipantPage() {
                   {joining ? texts.quizLiveJoining : texts.quizLiveJoinButton}
                 </button>
               ) : !question ? (
-                <LiveMessage style={{ fontWeight: 600 }}>
+                <LiveMessage style={{ fontWeight: 'var(--ks-font-weight-semibold)' }}>
                   {texts.quizLiveWaitingQuestion}
                 </LiveMessage>
               ) : (
@@ -290,13 +290,13 @@ export function QuizLiveParticipantPage() {
                   {effectiveOpen && myAnswerIndex === null ? (
                     <form onSubmit={handleAnswer} noValidate>
                       {formError && (
-                        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+                        <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
                           {formError}
                         </LiveMessage>
                       )}
                       <fieldset
                         style={{
-                          border: '1px solid #d1d5db',
+                          border: '1px solid var(--ks-color-border-control)',
                           borderRadius: '0.5rem',
                           padding: '0.75rem',
                           minWidth: 0
@@ -351,7 +351,7 @@ export function QuizLiveParticipantPage() {
                     </form>
                   ) : effectiveOpen && myAnswerIndex !== null ? (
                     <div>
-                      <LiveMessage style={{ fontWeight: 600, color: '#166534' }}>
+                      <LiveMessage style={{ fontWeight: 'var(--ks-font-weight-semibold)', color: 'var(--ks-color-feedback-success)' }}>
                         {texts.quizLiveAnswerReceived}
                       </LiveMessage>
                       <p>
@@ -363,7 +363,7 @@ export function QuizLiveParticipantPage() {
                   ) : (
                     <div>
                       {question.isOpen && remaining === 0 && !question.correctAnswer && (
-                        <LiveMessage style={{ fontWeight: 600 }}>
+                        <LiveMessage style={{ fontWeight: 'var(--ks-font-weight-semibold)' }}>
                           {texts.quizLiveTimeUp}
                         </LiveMessage>
                       )}
@@ -377,14 +377,14 @@ export function QuizLiveParticipantPage() {
                               style={{
                                 marginBottom: '0.5rem',
                                 padding: '0.5rem',
-                                border: isCorrect ? '2px solid #166534' : '1px solid #d1d5db',
+                                border: isCorrect ? '2px solid var(--ks-color-feedback-success)' : '1px solid var(--ks-color-border-control)',
                                 borderRadius: '0.5rem',
                                 overflowWrap: 'anywhere'
                               }}
                             >
                               <strong>{letter})</strong> {option}
                               {isCorrect && (
-                                <strong style={{ color: '#166534' }}>
+                                <strong style={{ color: 'var(--ks-color-feedback-success)' }}>
                                   {' '}
                                   ({texts.quizLiveCorrectAnswerLabel})
                                 </strong>
@@ -408,7 +408,9 @@ export function QuizLiveParticipantPage() {
                           <strong
                             style={{
                               marginLeft: '0.5rem',
-                              color: view.myAnswerCorrect ? '#166534' : '#991b1b'
+                              color: view.myAnswerCorrect
+                                ? 'var(--ks-color-feedback-success)'
+                                : 'var(--ks-color-feedback-error)'
                             }}
                           >
                             ({view.myAnswerCorrect
@@ -427,7 +429,7 @@ export function QuizLiveParticipantPage() {
               <h2 id="participant-result-heading" style={{ fontSize: '1.25rem' }}>
                 {texts.quizLiveResultHeading}
               </h2>
-              <LiveMessage style={{ fontWeight: 600 }}>
+              <LiveMessage style={{ fontWeight: 'var(--ks-font-weight-semibold)' }}>
                 {texts.quizLiveResultLabel}: {view.lastFinished.correctCount} /{' '}
                 {view.lastFinished.totalQuestions}
               </LiveMessage>

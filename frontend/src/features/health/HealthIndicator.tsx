@@ -72,7 +72,7 @@ export function HealthIndicator() {
       )}
 
       {state.kind === 'error' && (
-        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
           {state.message}
         </LiveMessage>
       )}
