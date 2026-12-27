@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 function readTokensCss(): string {
@@ -7,23 +7,6 @@ function readTokensCss(): string {
   } catch {
     return readFileSync('frontend/src/shared/ui/tokens.css', 'utf8');
   }
-}
-
-function featureRoot(): string {
-  return existsSync('src/features') ? 'src/features' : 'frontend/src/features';
-}
-
-function featureTsxFiles(dir: string): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = `${dir}/${entry}`;
-    if (statSync(full).isDirectory()) {
-      files.push(...featureTsxFiles(full));
-    } else if (entry.endsWith('.tsx') && !entry.endsWith('.test.tsx')) {
-      files.push(full);
-    }
-  }
-  return files;
 }
 
 const css = readTokensCss();
@@ -167,11 +150,16 @@ describe('design tokens', () => {
   });
 
   it('keeps feature pages free of literal color, weight, font-family and srOnly style constants', () => {
-    const files = featureTsxFiles(featureRoot());
+    const featureSources = import.meta.glob<string>('../../features/**/*.tsx', {
+      query: '?raw',
+      import: 'default',
+      eager: true
+    });
+    const files = Object.keys(featureSources).filter((file) => !file.endsWith('.test.tsx'));
     expect(files.length).toBeGreaterThan(0);
 
     for (const file of files) {
-      const source = readFileSync(file, 'utf8');
+      const source = featureSources[file];
       expect(source, `${file}: hex renk`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(source, `${file}: rgb/hsl renk`).not.toMatch(/\b(?:rgba?|hsla?)\s*\(/);
 
@@ -188,7 +176,8 @@ describe('design tokens', () => {
       expect(source, `${file}: srOnlyStyle`).not.toContain('srOnlyStyle');
     }
 
-    const signageSource = readFileSync(`${featureRoot()}/signage/SignageScreenPage.tsx`, 'utf8');
+    const signageSource = featureSources['../../features/signage/SignageScreenPage.tsx'];
+    expect(signageSource).toBeDefined();
     expect(signageSource).toContain('className="ks-visually-hidden"');
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createSignageAlertConnection } from '../../shared/api/alertHub';
 import {
   fetchSignageScreen,
@@ -22,21 +22,6 @@ import { WeatherWidget } from './WeatherWidget';
 const SCREEN_REFRESH_INTERVAL_MS = 60_000;
 const CLOCK_TICK_MS = 1_000;
 
-// Etiketler generic (<p>) öğede aria-label ile verilemez (aria-prohibited-attr); görsel olarak
-// gizli metin olarak eklenir (spec 0014 fix-1, L-1).
-const srOnlyStyle: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0
-};
-
 const alertLevelLabels: Record<SignageAlertLevel, string> = {
   Info: texts.alertLevelInfo,
   Warning: texts.alertLevelWarning,
@@ -44,9 +29,21 @@ const alertLevelLabels: Record<SignageAlertLevel, string> = {
 };
 
 const alertStyles: Record<SignageAlertLevel, { backgroundColor: string; color: string; border: string }> = {
-  Info: { backgroundColor: '#dbeafe', color: '#1e3a8a', border: '#1d4ed8' },
-  Warning: { backgroundColor: '#fef3c7', color: '#78350f', border: '#b45309' },
-  Critical: { backgroundColor: '#fee2e2', color: '#7f1d1d', border: '#b91c1c' }
+  Info: {
+    backgroundColor: 'var(--ks-color-alert-info-background)',
+    color: 'var(--ks-color-alert-info-foreground)',
+    border: 'var(--ks-color-alert-info-border)'
+  },
+  Warning: {
+    backgroundColor: 'var(--ks-color-alert-warning-background)',
+    color: 'var(--ks-color-alert-warning-foreground)',
+    border: 'var(--ks-color-alert-warning-border)'
+  },
+  Critical: {
+    backgroundColor: 'var(--ks-color-alert-critical-background)',
+    color: 'var(--ks-color-alert-critical-foreground)',
+    border: 'var(--ks-color-alert-critical-border)'
+  }
 };
 
 function useOrientation(): 'landscape' | 'portrait' {
@@ -385,7 +382,7 @@ export function SignageScreenPage() {
           textAlign: 'center'
         }}
       >
-        <p style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
+        <p style={{ fontSize: '1.25rem', fontWeight: 'var(--ks-font-weight-bold)', margin: 0 }}>
           {alertLevelLabels[activeAlert.level]}
         </p>
         <h2
@@ -439,7 +436,7 @@ export function SignageScreenPage() {
           data-testid="live-quiz-text"
           style={{
             fontSize: '2rem',
-            fontWeight: 700,
+            fontWeight: 'var(--ks-font-weight-bold)',
             margin: '0 0 1rem',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere'
@@ -450,9 +447,9 @@ export function SignageScreenPage() {
         {question.isOpen && (
           <p
             data-testid="live-quiz-remaining"
-            style={{ fontSize: '1.75rem', fontWeight: 700, margin: '0 0 1rem' }}
+            style={{ fontSize: '1.75rem', fontWeight: 'var(--ks-font-weight-bold)', margin: '0 0 1rem' }}
           >
-            <span style={srOnlyStyle}>{texts.signageRemainingLabel}: </span>
+            <span className="ks-visually-hidden">{texts.signageRemainingLabel}: </span>
             {remainingSeconds} {texts.signageRemainingSecondsSuffix}
           </p>
         )}
@@ -480,8 +477,12 @@ export function SignageScreenPage() {
                   fontSize: '1.5rem',
                   padding: '0.75rem 1rem',
                   borderRadius: '0.5rem',
-                  border: isCorrect ? '4px solid #15803d' : '2px solid #d1d5db',
-                  fontWeight: isCorrect ? 700 : 400,
+                  border: isCorrect
+                    ? '4px solid var(--ks-color-feedback-success-border)'
+                    : '2px solid var(--ks-color-border-control)',
+                  fontWeight: isCorrect
+                    ? 'var(--ks-font-weight-bold)'
+                    : 'var(--ks-font-weight-regular)',
                   overflowWrap: 'anywhere',
                   whiteSpace: 'pre-wrap'
                 }}
@@ -519,7 +520,7 @@ export function SignageScreenPage() {
             data-testid="live-training-title"
             style={{
               fontSize: '1.75rem',
-              fontWeight: 700,
+              fontWeight: 'var(--ks-font-weight-bold)',
               margin: '0 0 0.5rem',
               whiteSpace: 'pre-wrap',
               overflowWrap: 'anywhere'
@@ -531,7 +532,7 @@ export function SignageScreenPage() {
             data-testid="live-training-presentation-position"
             style={{ fontSize: '1.5rem', margin: '0 0 1rem' }}
           >
-            <span style={srOnlyStyle}>{texts.presentationHeading}: </span>
+            <span className="ks-visually-hidden">{texts.presentationHeading}: </span>
             {positionText}
           </p>
           <div data-testid="live-training-presentation">
@@ -553,7 +554,7 @@ export function SignageScreenPage() {
           data-testid="live-training-title"
           style={{
             fontSize: '2.25rem',
-            fontWeight: 700,
+            fontWeight: 'var(--ks-font-weight-bold)',
             margin: '0 0 1rem',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere'
@@ -579,12 +580,12 @@ export function SignageScreenPage() {
             data-testid="live-training-equipment"
             style={{ fontSize: '1.5rem', margin: '0 0 0.75rem', overflowWrap: 'anywhere' }}
           >
-            <span style={srOnlyStyle}>{texts.signageEquipmentLabel}: </span>
+            <span className="ks-visually-hidden">{texts.signageEquipmentLabel}: </span>
             {training.equipmentNames.join(', ')}
           </p>
         )}
         <p data-testid="live-training-started-at" style={{ fontSize: '1.5rem', margin: 0 }}>
-          <span style={srOnlyStyle}>{texts.signageStartedAtLabel}: </span>
+          <span className="ks-visually-hidden">{texts.signageStartedAtLabel}: </span>
           {formatIstanbulDateTime(training.startedAtUtc)}
         </p>
       </div>
@@ -600,8 +601,8 @@ export function SignageScreenPage() {
         gridTemplateRows: orientation === 'portrait' ? 'auto 1fr' : '1fr',
         minHeight: '100vh',
         margin: 0,
-        color: '#111827',
-        fontFamily: 'system-ui, sans-serif'
+        color: 'var(--ks-color-text-strong)',
+        fontFamily: 'var(--ks-font-family)'
       }}
     >
       <aside
@@ -611,7 +612,7 @@ export function SignageScreenPage() {
           flexDirection: 'column',
           gap: '2rem',
           padding: '2rem',
-          backgroundColor: '#f3f4f6'
+          backgroundColor: 'var(--ks-color-surface-subtle)'
         }}
       >
         <div aria-label="Kazasız gün sayacı">
@@ -619,7 +620,7 @@ export function SignageScreenPage() {
             <LiveMessage>{texts.loading}</LiveMessage>
           ) : screen.counterConfigured ? (
             <>
-              <div style={{ fontSize: '4rem', fontWeight: 700 }} data-testid="days-without-accident">
+              <div style={{ fontSize: '4rem', fontWeight: 'var(--ks-font-weight-bold)' }} data-testid="days-without-accident">
                 {screen.daysWithoutAccident}
               </div>
               <div>{texts.signageDaysWithoutAccident}</div>

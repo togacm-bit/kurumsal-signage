@@ -91,12 +91,12 @@ export function UserManagementPage() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: '64rem', margin: '3rem auto', padding: '0 1rem' }}>
+    <main style={{ fontFamily: 'var(--ks-font-family)', maxWidth: '64rem', margin: '3rem auto', padding: '0 1rem' }}>
       <h1>{texts.usersTitle}</h1>
       <p>{texts.usersSubtitle}</p>
 
       {error && (
-        <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+        <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
           {error}
         </LiveMessage>
       )}

@@ -139,13 +139,13 @@ export function TrainingParticipantPage() {
   return (
     <main
       style={{
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'var(--ks-font-family)',
         maxWidth: '32rem',
         width: '100%',
         margin: '0 auto',
         padding: '1rem',
         boxSizing: 'border-box',
-        color: '#111827'
+        color: 'var(--ks-color-text-strong)'
       }}
     >
       <h1 style={{ fontSize: '1.5rem' }}>{texts.trainingTitle}</h1>
@@ -156,12 +156,12 @@ export function TrainingParticipantPage() {
       ) : (
         <>
           {loadError && (
-            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
               {loadError}
             </LiveMessage>
           )}
           {actionError && (
-            <LiveMessage tone="alert" style={{ color: '#991b1b', fontWeight: 600 }}>
+            <LiveMessage tone="alert" style={{ color: 'var(--ks-color-feedback-error)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
               {actionError}
             </LiveMessage>
           )}
@@ -192,7 +192,7 @@ export function TrainingParticipantPage() {
                 </button>
               ) : myParticipation.isOpen ? (
                 <div>
-                  <LiveMessage style={{ color: '#166534', fontWeight: 600 }}>
+                  <LiveMessage style={{ color: 'var(--ks-color-feedback-success)', fontWeight: 'var(--ks-font-weight-semibold)' }}>
                     {texts.trainingJoinedStatus}
                   </LiveMessage>
                   {activeSession.presentation && (
@@ -200,7 +200,7 @@ export function TrainingParticipantPage() {
                       aria-labelledby="participant-presentation-heading"
                       data-testid="participant-presentation"
                       style={{
-                        border: '1px solid #d1d5db',
+                        border: '1px solid var(--ks-color-border-control)',
                         borderRadius: '0.5rem',
                         padding: '0.75rem',
                         margin: '0.75rem 0',
@@ -213,7 +213,7 @@ export function TrainingParticipantPage() {
                       </h4>
                       <LiveMessage
                         data-testid="participant-presentation-position"
-                        style={{ fontWeight: 700 }}
+                        style={{ fontWeight: 'var(--ks-font-weight-bold)' }}
                       >
                         {texts.presentationPosition
                           .replace('{position}', String(activeSession.presentation.position))
@@ -245,7 +245,7 @@ export function TrainingParticipantPage() {
                   </button>
                 </div>
               ) : (
-                <LiveMessage style={{ fontWeight: 600 }}>
+                <LiveMessage style={{ fontWeight: 'var(--ks-font-weight-semibold)' }}>
                   {texts.trainingLeftStatus}
                 </LiveMessage>
               )}
@@ -255,7 +255,7 @@ export function TrainingParticipantPage() {
               <h2 id="participant-ended-heading" style={{ fontSize: '1.25rem' }}>
                 {texts.trainingEndedHeading}
               </h2>
-              <p style={{ overflowWrap: 'anywhere', fontWeight: 600 }}>{lastFinished.title}</p>
+              <p style={{ overflowWrap: 'anywhere', fontWeight: 'var(--ks-font-weight-semibold)' }}>{lastFinished.title}</p>
               <p>
                 {texts.trainingOwnDurationLabel}:{' '}
                 <strong>{lastFinished.durationSeconds} saniye</strong>
