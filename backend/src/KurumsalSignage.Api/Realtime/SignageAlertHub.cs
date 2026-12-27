@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using AppAuthenticationService = KurumsalSignage.Application.Identity.AuthenticationService;
 
 namespace KurumsalSignage.Api.Realtime;
 
@@ -9,6 +10,7 @@ namespace KurumsalSignage.Api.Realtime;
 /// Bağlantı tüm kimlikli rollere açıktır.
 /// </summary>
 [Authorize]
-public sealed class SignageAlertHub(IHubConnectionRegistry connections) : SessionTrackedHub(connections)
+public sealed class SignageAlertHub(IHubConnectionRegistry connections, AppAuthenticationService authentication)
+    : SessionTrackedHub(connections, authentication)
 {
 }
