@@ -1,6 +1,6 @@
 'use strict';
 
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
@@ -170,15 +170,37 @@ function getFreePort() {
 
 function removeDirWithRetry(dir) {
   return (async () => {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 15; attempt++) {
       try {
         fs.rmSync(dir, { recursive: true, force: true });
-        return;
+        if (!fs.existsSync(dir)) {
+          return;
+        }
       } catch {
-        await sleep(300);
+        // Windows profili kısa süre kilitli kalabilir; tekrar denenir.
       }
+      await sleep(300);
     }
   })().catch(() => {});
+}
+
+function terminateEdge(edge) {
+  if (!edge || !edge.pid) {
+    return;
+  }
+  if (process.platform === 'win32') {
+    // Windows'ta edge.kill() yalnız ana süreci sonlandırır; GPU/renderer çocukları yaşamaya
+    // devam edip profili kilitler. /T tüm süreç ağacını kapatır.
+    const result = spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
+    if (result.status === 0 || result.status === 128) {
+      return;
+    }
+  }
+  try {
+    edge.kill('SIGKILL');
+  } catch {
+    // yok say
+  }
 }
 
 async function waitForDebugger(port, attempts = 40) {
@@ -220,6 +242,7 @@ async function run(options) {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-gpu',
+      '--edge-skip-compat-layer-relaunch',
       'about:blank'
     ],
     { stdio: 'ignore' }
@@ -335,11 +358,7 @@ async function run(options) {
     } catch {
       // yok say
     }
-    try {
-      edge.kill();
-    } catch {
-      // yok say
-    }
+    terminateEdge(edge);
     await serverInstance.close().catch(() => {});
     await removeDirWithRetry(profileDir);
   }
