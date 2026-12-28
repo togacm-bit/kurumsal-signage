@@ -214,6 +214,7 @@ export function WeatherSettingsPage() {
                   {texts.weatherLocationClear}
                 </Button>
               </div>
+              {searching && <LiveMessage className="ks-field__hint">{texts.weatherLocationSearching}</LiveMessage>}
             </div>
             {searchError && <Notice variant="error">{searchError}</Notice>}
             {searchResults !== null && (

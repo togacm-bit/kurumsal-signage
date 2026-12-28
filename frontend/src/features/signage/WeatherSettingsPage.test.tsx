@@ -245,7 +245,7 @@ describe('WeatherSettingsPage', () => {
   });
 
   it('shows search validation, empty and error states without losing selection', async () => {
-    let searchResponder: (query: string) => Response = () => jsonResponse({ results: [] });
+    let searchResponder: (query: string) => Response | Promise<Response> = () => jsonResponse({ results: [] });
     vi.stubGlobal(
       'fetch',
       stubApi({
@@ -266,8 +266,17 @@ describe('WeatherSettingsPage', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('En az 2 karakter girin.')
     );
 
+    let releaseSearch: ((response: Response) => void) | null = null;
+    searchResponder = () =>
+      new Promise<Response>((resolve) => {
+        releaseSearch = resolve;
+      });
     fireEvent.change(screen.getByLabelText('Şehir ara'), { target: { value: 'zzzz' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Aranıyor...')
+    );
+    releaseSearch!(jsonResponse({ results: [] }));
     expect(await screen.findByText('Sonuç bulunamadı.')).toBeInTheDocument();
 
     searchResponder = () =>
