@@ -12,4 +12,6 @@ public interface ITrainingNotifier
     Task PublishParticipantsChangedAsync(
         IReadOnlyList<TrainingParticipantView> participants,
         CancellationToken cancellationToken);
+
+    Task PublishMediaChangedAsync(CancellationToken cancellationToken);
 }

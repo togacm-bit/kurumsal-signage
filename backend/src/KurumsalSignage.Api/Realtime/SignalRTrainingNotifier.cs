@@ -11,6 +11,8 @@ public sealed class SignalRTrainingNotifier : ITrainingNotifier
 
     public const string ParticipantsChangedEvent = "ParticipantsChanged";
 
+    public const string MediaChangedEvent = "MediaChanged";
+
     private readonly IHubContext<TrainingHub> _hubContext;
 
     public SignalRTrainingNotifier(IHubContext<TrainingHub> hubContext) => _hubContext = hubContext;
@@ -24,4 +26,7 @@ public sealed class SignalRTrainingNotifier : ITrainingNotifier
         _hubContext.Clients
             .Group(TrainingHub.TrainerGroup)
             .SendAsync(ParticipantsChangedEvent, participants, cancellationToken);
+
+    public Task PublishMediaChangedAsync(CancellationToken cancellationToken) =>
+        _hubContext.Clients.All.SendAsync(MediaChangedEvent, cancellationToken);
 }

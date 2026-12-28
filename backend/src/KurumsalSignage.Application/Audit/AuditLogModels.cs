@@ -50,7 +50,12 @@ public static class AuditLogLabels
             [AuditLogEntry.QuizReportView] = "Sınav raporu görüntüleme",
             [AuditLogEntry.QuizReportExport] = "Sınav raporu dışa aktarma",
             [AuditLogEntry.TrainingReportView] = "Eğitim raporu görüntüleme",
-            [AuditLogEntry.TrainingReportExport] = "Eğitim raporu dışa aktarma"
+            [AuditLogEntry.TrainingReportExport] = "Eğitim raporu dışa aktarma",
+            [AuditLogEntry.TrainingMediaChannelOpen] = "Eğitim medya kanalı açma",
+            [AuditLogEntry.TrainingMediaChannelClose] = "Eğitim medya kanalı kapatma",
+            [AuditLogEntry.TrainingFloorGrant] = "Katılımcıya söz verme",
+            [AuditLogEntry.TrainingFloorRevoke] = "Katılımcının sözünü kesme",
+            [AuditLogEntry.TrainingMediaConsentBlocked] = "Rıza dışı medya denemesi"
         };
 
     private static readonly IReadOnlyDictionary<string, string> EntityTypes =

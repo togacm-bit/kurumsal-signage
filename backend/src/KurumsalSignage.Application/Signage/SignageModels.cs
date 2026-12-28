@@ -52,7 +52,18 @@ public sealed record SignageBroadcastTraining(
     string? Description,
     IReadOnlyList<string> EquipmentNames,
     DateTimeOffset StartedAtUtc,
-    SignageBroadcastPresentation? Presentation = null);
+    SignageBroadcastPresentation? Presentation = null,
+    SignageBroadcastMedia? Media = null);
+
+/// <summary>
+/// Signage ekranının eğitmen medyasını izlemesi için kısa ömürlü, yalnız-abone LiveKit jetonu
+/// (spec 0035 R-5). Yalnız eğitmen ana odasına bağlanır; katılımcı medyası veya adı içermez.
+/// </summary>
+public sealed record SignageBroadcastMedia(
+    string Url,
+    string Room,
+    string Token,
+    DateTimeOffset ExpiresAtUtc);
 
 /// <summary>Signage ekranında gösterilen o anki eğitim sunumu (spec 0018 R-5); salt-okunurdur.</summary>
 public sealed record SignageBroadcastPresentation(

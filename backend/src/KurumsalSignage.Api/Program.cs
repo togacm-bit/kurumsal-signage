@@ -25,6 +25,7 @@ using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Infrastructure.Excel;
 using KurumsalSignage.Infrastructure.Health;
 using KurumsalSignage.Infrastructure.Identity;
+using KurumsalSignage.Infrastructure.Media;
 using KurumsalSignage.Infrastructure.Persistence;
 using KurumsalSignage.Infrastructure.Storage;
 using KurumsalSignage.Infrastructure.Weather;
@@ -103,6 +104,21 @@ builder.Services.AddScoped<SignageAlertService>();
 builder.Services.AddSingleton<ISignageAlertNotifier, SignalRSignageAlertNotifier>();
 builder.Services.AddSingleton<ISignageScreenNotifier, SignalRSignageScreenNotifier>();
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
+builder.Services.AddSingleton(sp => LiveKitMediaOptions.FromConfiguration(sp.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton<LiveKitTokenSigner>();
+builder.Services.AddHttpClient("livekit-admin", client => client.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddSingleton(sp => new LiveKitAdminClient(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("livekit-admin"),
+    sp.GetRequiredService<LiveKitMediaOptions>(),
+    sp.GetRequiredService<LiveKitTokenSigner>(),
+    sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<ITrainingMediaServer, LiveKitMediaServer>();
+builder.Services.AddScoped<IConsentStatusReader, ConsentStatusReader>();
+builder.Services.AddScoped<TrainingMediaCleanupProcessor>();
+builder.Services.AddScoped<TrainingMediaService>();
+builder.Services.AddScoped<ITrainingMediaLifecycle>(sp => sp.GetRequiredService<TrainingMediaService>());
+builder.Services.AddScoped<IConsentChangeObserver>(sp => sp.GetRequiredService<TrainingMediaService>());
+builder.Services.AddHostedService<TrainingMediaCleanupWorker>();
 builder.Services.AddScoped<TrainingService>();
 builder.Services.AddSingleton<ITrainingNotifier, SignalRTrainingNotifier>();
 builder.Services.AddScoped<IQuizQuestionRepository, QuizQuestionRepository>();
@@ -226,6 +242,7 @@ app.MapSafetyCounterEndpoints();
 app.MapSignageContentEndpoints();
 app.MapSignageAlertEndpoints();
 app.MapTrainingEndpoints();
+app.MapTrainingMediaEndpoints();
 app.MapQuizQuestionEndpoints();
 app.MapQuizLiveEndpoints();
 app.MapQuizReportEndpoints();
