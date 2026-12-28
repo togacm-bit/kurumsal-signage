@@ -579,8 +579,10 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
             }
 
             room = TrainingMediaRooms.Floor(active.Id, targetUserId, floor.GrantId.Value);
-            identity = TrainingMediaRooms.Identity(targetUserId);
-            displayName = floor.DisplayName;
+            // Aynı odada katılımcı user-{targetUserId} ile yayın yapar; eğitmen kendi kimliğiyle
+            // bağlanmalıdır, aksi halde LiveKit DUPLICATE_IDENTITY ile katılımcıyı atar.
+            identity = TrainingMediaRooms.Identity(actor.UserId);
+            displayName = actor.DisplayName;
             canPublish = false;
             canSubscribe = true;
         }

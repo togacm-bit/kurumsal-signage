@@ -21,6 +21,7 @@ const LIVEKIT_IMAGE = 'livekit/livekit-server:v1.9.11';
 const API_KEY = 'devkey';
 const API_SECRET = 'secret';
 const ROOM = 'training-smoke-room';
+const FLOOR_ROOM = 'training-smoke-room-floor';
 const LIVEKIT_WS = 'ws://127.0.0.1:7880';
 const LIVEKIT_HTTP = 'http://127.0.0.1:7880';
 const CLIENT_MODULE = path.resolve(
@@ -38,26 +39,20 @@ function base64Url(input) {
   return Buffer.from(input).toString('base64url');
 }
 
-function signToken(role) {
+function signToken(role, room = ROOM) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: 'HS256', typ: 'JWT' };
-  const video =
-    role === 'trainer'
-      ? {
-          room: ROOM,
-          roomJoin: true,
-          canPublish: true,
-          canSubscribe: false,
-          canPublishData: false,
-          canPublishSources: ['camera', 'microphone']
-        }
-      : {
-          room: ROOM,
-          roomJoin: true,
-          canPublish: false,
-          canSubscribe: true,
-          canPublishData: false
-        };
+  const isFloor = room === FLOOR_ROOM;
+  const canPublish = isFloor ? role === 'viewer' : role === 'trainer';
+  const canSubscribe = !canPublish;
+  const video = {
+    room,
+    roomJoin: true,
+    canPublish,
+    canSubscribe,
+    canPublishData: false,
+    ...(canPublish ? { canPublishSources: ['camera', 'microphone'] } : {})
+  };
   const payload = {
     iss: API_KEY,
     sub: role === 'trainer' ? 'user-trainer-smoke' : 'user-viewer-smoke',
@@ -90,7 +85,7 @@ const room = new Room { };
 }
 
 // Yukarıdaki şablonun `new Room()` çağrısı gerçek API ile aynı olmalı; ayrı yazılır.
-function buildPageHtml(role, token) {
+function buildPageHtml(role, token, floorToken) {
   return `<!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><title>LiveKit smoke ${role}</title></head>
 <body><p id="status">starting ${role}</p>
@@ -98,6 +93,7 @@ function buildPageHtml(role, token) {
 import { Room, RoomEvent, Track } from '/livekit-client.esm.mjs';
 const role = ${JSON.stringify(role)};
 const token = ${JSON.stringify(token)};
+const floorToken = ${JSON.stringify(floorToken)};
 const report = (status, data = {}) =>
   fetch('/result', {
     method: 'POST',
@@ -112,7 +108,16 @@ room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
     report('subscribed', { remote, identity: participant?.identity || '' });
   }
 });
+const floorRoom = new Room({ adaptiveStream: false, dynacast: false });
+const floorRemote = { video: 0, audio: 0 };
+floorRoom.on(RoomEvent.TrackSubscribed, (track) => {
+  if (role === 'trainer') {
+    floorRemote[track.kind] = (floorRemote[track.kind] || 0) + 1;
+    report('floorSubscribed', { floorRemote });
+  }
+});
 room.on(RoomEvent.Disconnected, (reason) => report('disconnected', { reason: String(reason || '') }));
+floorRoom.on(RoomEvent.Disconnected, (reason) => report('floorDisconnected', { reason: String(reason || '') }));
 try {
   await room.connect(${JSON.stringify(LIVEKIT_WS)}, token);
   if (role === 'trainer') {
@@ -120,9 +125,15 @@ try {
     await room.localParticipant.setMicrophoneEnabled(true);
     const camera = Boolean(room.localParticipant.getTrackPublication(Track.Source.Camera));
     const microphone = Boolean(room.localParticipant.getTrackPublication(Track.Source.Microphone));
+    await floorRoom.connect(${JSON.stringify(LIVEKIT_WS)}, floorToken);
     report('published', { camera, microphone });
   } else {
-    report('connected', {});
+    await floorRoom.connect(${JSON.stringify(LIVEKIT_WS)}, floorToken);
+    await floorRoom.localParticipant.setCameraEnabled(true);
+    await floorRoom.localParticipant.setMicrophoneEnabled(true);
+    const camera = Boolean(floorRoom.localParticipant.getTrackPublication(Track.Source.Camera));
+    const microphone = Boolean(floorRoom.localParticipant.getTrackPublication(Track.Source.Microphone));
+    report('connected', { floorPublished: { camera, microphone } });
   }
 } catch (error) {
   report('error', { message: String(error?.message || error), name: String(error?.name || '') });
@@ -207,7 +218,7 @@ async function main() {
     if (url.pathname === '/page') {
       const role = url.searchParams.get('role') === 'trainer' ? 'trainer' : 'viewer';
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(buildPageHtml(role, signToken(role)));
+      res.end(buildPageHtml(role, signToken(role), signToken(role, FLOOR_ROOM)));
       return;
     }
     if (url.pathname === '/result' && req.method === 'POST') {
@@ -221,15 +232,18 @@ async function main() {
         const trainer = results.get('trainer');
         const viewer = results.get('viewer');
         if (
-          trainer?.status === 'published' &&
-          trainer.camera === true &&
+          trainer?.camera === true &&
           trainer.microphone === true &&
           viewer?.remote?.video >= 1 &&
-          viewer?.remote?.audio >= 1
+          viewer?.remote?.audio >= 1 &&
+          viewer?.floorPublished?.camera === true &&
+          viewer?.floorPublished?.microphone === true &&
+          trainer?.floorRemote?.video >= 1 &&
+          trainer?.floorRemote?.audio >= 1
         ) {
           resolveDone(true);
         }
-        if (data.status === 'error' || data.status === 'disconnected') {
+        if (data.status === 'error' || data.status === 'disconnected' || data.status === 'floorDisconnected') {
           resolveDone(false);
         }
       } catch {
@@ -247,30 +261,36 @@ async function main() {
   const port = server.address().port;
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-livekit-smoke-'));
   const edges = [];
+  let reusedPlaceholder = false;
 
   try {
-    run('docker', ['rm', '-f', CONTAINER]);
-    const started = run('docker', [
-      'run',
-      '--rm',
-      '-d',
-      '--name',
-      CONTAINER,
-      '-p',
-      '127.0.0.1:7880:7880',
-      '-p',
-      '127.0.0.1:7881:7881',
-      '-p',
-      '127.0.0.1:7882:7882/udp',
-      LIVEKIT_IMAGE,
-      '--dev',
-      '--bind',
-      '0.0.0.0',
-      '--node-ip',
-      '127.0.0.1'
-    ]);
-    if (started.status !== 0) {
-      throw new Error(`LiveKit konteyneri başlatılamadı: ${started.stderr.trim()}`);
+    const existing = run('docker', ['ps', '--filter', 'name=^/ks-livekit$', '--format', '{{.Names}}']);
+    const reused = existing.stdout.trim() === 'ks-livekit';
+    reusedPlaceholder = reused;
+    if (!reused) {
+      run('docker', ['rm', '-f', CONTAINER]);
+      const started = run('docker', [
+        'run',
+        '--rm',
+        '-d',
+        '--name',
+        CONTAINER,
+        '-p',
+        '127.0.0.1:7880:7880',
+        '-p',
+        '127.0.0.1:7881:7881',
+        '-p',
+        '127.0.0.1:7882:7882/udp',
+        LIVEKIT_IMAGE,
+        '--dev',
+        '--bind',
+        '0.0.0.0',
+        '--node-ip',
+        '127.0.0.1'
+      ]);
+      if (started.status !== 0) {
+        throw new Error(`LiveKit konteyneri başlatılamadı: ${started.stderr.trim()}`);
+      }
     }
     await waitForHealth();
 
@@ -311,13 +331,15 @@ async function main() {
     const trainer = results.get('trainer');
     const viewer = results.get('viewer');
     console.log(
-      `LIVEKIT SMOKE OK image=${LIVEKIT_IMAGE} trainer.camera=${trainer.camera} trainer.microphone=${trainer.microphone} viewer.video=${viewer.remote.video} viewer.audio=${viewer.remote.audio}`
+      `LIVEKIT SMOKE OK image=${LIVEKIT_IMAGE} trainer.camera=${trainer.camera} trainer.microphone=${trainer.microphone} viewer.video=${viewer.remote.video} viewer.audio=${viewer.remote.audio} floor.viewer.camera=${viewer.floorPublished.camera} floor.viewer.microphone=${viewer.floorPublished.microphone} floor.trainer.video=${trainer.floorRemote.video} floor.trainer.audio=${trainer.floorRemote.audio}`
     );
   } finally {
     for (const edge of edges) {
       terminateProcess(edge);
     }
-    run('docker', ['rm', '-f', CONTAINER]);
+    if (!reusedPlaceholder) {
+      run('docker', ['rm', '-f', CONTAINER]);
+    }
     await new Promise((resolve) => server.close(resolve));
     try {
       await sleep(500);

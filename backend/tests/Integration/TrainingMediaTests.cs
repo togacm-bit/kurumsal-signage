@@ -364,8 +364,11 @@ public sealed class TrainingMediaTests : IdentityTestBase
             Assert.Equal(HttpStatusCode.OK, trainerFloor.StatusCode);
             var grant = _media.Grants.Last();
             Assert.StartsWith($"training-{sessionId}-floor-{participantId}-", grant.Room);
+            Assert.Equal($"user-{await UserIdAsync(admin)}", grant.Identity);
+            Assert.NotEqual($"user-{participantId}", grant.Identity);
             Assert.False(grant.CanPublish);
             Assert.True(grant.CanSubscribe);
+            Assert.Empty(grant.CanPublishSources);
         }
 
         using (var missingTarget = await PostTokenAsync(admin, "floor"))
