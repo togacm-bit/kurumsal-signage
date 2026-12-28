@@ -1,6 +1,6 @@
 # Spec 0035 — Canlı eğitimde çift yönlü toplantı medya kanalı
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0035-plan.md`
 - Self-critique: done

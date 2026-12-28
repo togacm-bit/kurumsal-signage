@@ -20,6 +20,81 @@ vi.mock('../../shared/api/trainingHub', () => ({
   })
 }));
 
+const adapterMock = vi.hoisted(() => {
+  interface AdapterOptions {
+    onLocalTrack?: (event: unknown) => void;
+    onRemoteTrack?: (event: unknown) => void;
+    onRemoteTrackRemoved?: (event: unknown) => void;
+    onState?: (event: unknown) => void;
+    onError?: (error: unknown) => void;
+  }
+  class FakeAdapter {
+    options: AdapterOptions;
+    openKeys = new Set<string>();
+    openCalls: Array<{ key: string; spec: Record<string, unknown> }> = [];
+    setSourcesCalls: Array<{ key: string; sources: string[] }> = [];
+    closeCalls: string[] = [];
+    refreshAllCalls = 0;
+    closeAllCalls = 0;
+
+    constructor(options: AdapterOptions) {
+      this.options = options;
+      state.instances.push(this);
+    }
+
+    isOpen(key: string) {
+      return this.openKeys.has(key);
+    }
+
+    keys() {
+      return [...this.openKeys];
+    }
+
+    async open(key: string, spec: Record<string, unknown>) {
+      this.openCalls.push({ key, spec });
+      this.openKeys.add(key);
+      this.options.onState?.({ key, status: 'connected' });
+    }
+
+    async setSources(key: string, sources: string[]) {
+      this.setSourcesCalls.push({ key, sources });
+    }
+
+    async refreshAll() {
+      this.refreshAllCalls += 1;
+    }
+
+    async close(key: string) {
+      this.closeCalls.push(key);
+      this.openKeys.delete(key);
+    }
+
+    async closeAll() {
+      this.closeAllCalls += 1;
+      this.openKeys.clear();
+      this.options.onState?.({ key: 'main', status: 'disconnected' });
+    }
+
+    emitError(error: unknown) {
+      this.options.onError?.(error);
+    }
+
+    emitLocalTrack(event: unknown) {
+      this.options.onLocalTrack?.(event);
+    }
+
+    emitRemoteTrack(event: unknown) {
+      this.options.onRemoteTrack?.(event);
+    }
+  }
+  const state = { instances: [] as FakeAdapter[] };
+  return { FakeAdapter, state };
+});
+
+vi.mock('../../shared/media/liveKitAdapter', () => ({
+  LiveKitMediaAdapter: adapterMock.FakeAdapter
+}));
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -45,7 +120,23 @@ interface ApiHandlers {
   current: () => Response | Promise<Response>;
   join?: () => Response | Promise<Response>;
   leave?: () => Response | Promise<Response>;
+  mediaCurrent?: () => Response | Promise<Response>;
+  requestFloor?: () => Response | Promise<Response>;
+  withdrawFloor?: () => Response | Promise<Response>;
+  consentCheck?: (mediaType: string) => Response | Promise<Response>;
 }
+
+const closedMedia = {
+  sessionId: null,
+  channelOpen: false,
+  mediaAvailable: true,
+  canManageChannel: false,
+  isJoined: false,
+  floorStatus: 'none',
+  pendingRequests: [],
+  grantedParticipants: [],
+  consents: { audio: false, video: false }
+};
 
 function stubApi(handlers: ApiHandlers) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -61,6 +152,19 @@ function stubApi(handlers: ApiHandlers) {
     if (url.endsWith('/api/training/participation/leave') && method === 'POST') {
       return handlers.leave?.() ?? jsonResponse({}, 500);
     }
+    if (url.endsWith('/api/training/media/current') && method === 'GET') {
+      return handlers.mediaCurrent?.() ?? jsonResponse(closedMedia);
+    }
+    if (url.endsWith('/api/training/media/floor/request') && method === 'POST') {
+      return handlers.requestFloor?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/floor/withdraw') && method === 'POST') {
+      return handlers.withdrawFloor?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/consent/check') && method === 'POST') {
+      const body = JSON.parse(String(init?.body)) as { mediaType: string };
+      return handlers.consentCheck?.(body.mediaType) ?? jsonResponse({}, 500);
+    }
     return jsonResponse({}, 404);
   });
 }
@@ -69,6 +173,7 @@ describe('TrainingParticipantPage', () => {
   afterEach(() => {
     hub.handlers = null;
     hub.stops = 0;
+    adapterMock.state.instances = [];
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -549,5 +654,163 @@ describe('TrainingParticipantPage', () => {
 
     expect(await within(card).findByRole('heading', { name: 'İkinci slayt' })).toBeInTheDocument();
     expect(within(card).getByTestId('participant-presentation-position')).toHaveTextContent('2 / 2');
+  });
+
+  it('shows trainer media, raises hand and publishes floor with consent gate', async () => {
+    const joinedMedia = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      mediaAvailable: true,
+      isJoined: true,
+      canManageChannel: false,
+      floorStatus: 'none',
+      consents: { audio: false, video: true }
+    };
+    let media: Record<string, unknown> = joinedMedia;
+    let requestCount = 0;
+    const fetchMock = stubApi({
+      current: () =>
+        jsonResponse({
+          activeSession,
+          myParticipation: {
+            sessionId: 'session-1',
+            joinedAtUtc: '2026-12-18T10:00:00Z',
+            leftAtUtc: null,
+            isOpen: true
+          },
+          lastFinished: null
+        }),
+      mediaCurrent: () => jsonResponse(media),
+      requestFloor: () => {
+        requestCount += 1;
+        media = { ...media, floorStatus: requestCount === 1 ? 'pending' : 'granted' };
+        return jsonResponse(media);
+      },
+      withdrawFloor: () => {
+        media = { ...media, floorStatus: 'none' };
+        return jsonResponse(media);
+      },
+      consentCheck: (mediaType) => {
+        if (mediaType === 'video') {
+          return jsonResponse({ ...media, consents: { audio: false, video: true } });
+        }
+        return jsonResponse(
+          {
+            title: 'Bu medya türü için açık rıza gerekli. Açık Rıza ekranından izin verin.',
+            code: 'media_consent_required'
+          },
+          409
+        );
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+
+    render(<TrainingParticipantPage />);
+    expect(await screen.findByTestId('participant-media-channel-status')).toHaveTextContent(
+      'Medya kanalı açık'
+    );
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+    expect(adapter.openCalls.find((call) => call.key === 'main')?.spec).toMatchObject({ room: 'main' });
+
+    const trainerTrack = { id: 'trainer-video' } as unknown as MediaStreamTrack;
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'main',
+        identity: 'user-trainer',
+        kind: 'video',
+        track: trainerTrack
+      });
+    });
+    expect(await screen.findByTestId('participant-trainer-video')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Söz iste' }));
+    expect(await screen.findByText('Söz isteğiniz bekliyor.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Söz isteğini geri çek' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Söz iste' })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Söz iste' }));
+    expect(await screen.findByText(/Söz verildi/)).toBeInTheDocument();
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(true));
+    expect(adapter.openCalls.find((call) => call.key === 'floor')?.spec).toMatchObject({
+      room: 'floor',
+      publishSources: []
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('participant-camera-status')).toHaveTextContent('Kamera açık')
+    );
+    expect(adapter.setSourcesCalls.at(-1)).toEqual({ key: 'floor', sources: ['camera'] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mikrofonu aç' }));
+    expect(await screen.findByText(/Ses açık rızası gerekli/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Açık Rıza ekranına git' })).toHaveAttribute(
+      'href',
+      '/consent'
+    );
+    expect(adapter.setSourcesCalls.at(-1)?.sources).not.toContain('microphone');
+    expect(playSpy).toBeDefined();
+  });
+
+  it('shows device permission, connection and media error states', async () => {
+    const joinedMedia = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      mediaAvailable: true,
+      isJoined: true,
+      floorStatus: 'granted'
+    };
+    let media: Record<string, unknown> = joinedMedia;
+    const fetchMock = stubApi({
+      current: () =>
+        jsonResponse({
+          activeSession,
+          myParticipation: {
+            sessionId: 'session-1',
+            joinedAtUtc: '2026-12-18T10:00:00Z',
+            leftAtUtc: null,
+            isOpen: true
+          },
+          lastFinished: null
+        }),
+      mediaCurrent: () => jsonResponse(media)
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-controls');
+    const adapter = adapterMock.state.instances[0];
+
+    act(() => {
+      adapter.emitError({ key: 'main', code: 'connection_failed' });
+    });
+    expect(await screen.findByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitError({ key: 'floor', code: 'permission_denied', source: 'camera' });
+    });
+    expect(await screen.findByText(/Kamera\/mikrofon izni reddedildi/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitError({ key: 'floor', code: 'device_not_found', source: 'microphone' });
+    });
+    expect(await screen.findByText('Kamera veya mikrofon bulunamadı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
+
+    await waitFor(() => expect(hub.handlers).not.toBeNull());
+    media = { ...media, mediaAvailable: false };
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    expect(
+      await screen.findByText('Medya hizmeti şu an kullanılamıyor. Eğitim sunumla devam ediyor.', {
+        selector: 'p.ks-notice'
+      })
+    ).toBeInTheDocument();
   });
 });

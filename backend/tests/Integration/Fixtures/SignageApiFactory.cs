@@ -47,6 +47,12 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
     /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte geocoding sağlayıcısı.</summary>
     public TestGeocodingProvider? GeocodingProvider { get; set; }
 
+    /// <summary>İlk istemci oluşturulmadan önce ayarlanan <c>Training:Media:*</c> yapılandırması.</summary>
+    public Dictionary<string, string?>? MediaSettings { get; set; }
+
+    /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte medya sunucusu.</summary>
+    public FakeTrainingMediaServer? TrainingMediaServer { get; set; }
+
     /// <summary>Testlerin kendi servis değiştirmelerini (dekoratör vb.) kaydetmesi için kanca.</summary>
     public Action<IServiceCollection>? TestServices { get; init; }
 
@@ -175,6 +181,14 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
                 }
             }
 
+            if (MediaSettings is not null)
+            {
+                foreach (var (key, value) in MediaSettings)
+                {
+                    values[key] = value;
+                }
+            }
+
             configuration.AddInMemoryCollection(values);
         });
 
@@ -193,6 +207,12 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
             {
                 services.RemoveAll<IGeocodingProvider>();
                 services.AddSingleton<IGeocodingProvider>(GeocodingProvider);
+            }
+
+            if (TrainingMediaServer is not null)
+            {
+                services.RemoveAll<KurumsalSignage.Application.Training.Abstractions.ITrainingMediaServer>();
+                services.AddSingleton<KurumsalSignage.Application.Training.Abstractions.ITrainingMediaServer>(TrainingMediaServer);
             }
 
             TestServices?.Invoke(services);

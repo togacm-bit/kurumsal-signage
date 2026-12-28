@@ -288,6 +288,23 @@ public sealed class SignageBroadcastServiceTests
 
         public void AddParticipation(TrainingParticipation participation) => WriteCalls += 1;
 
+        public Task<IReadOnlyList<TrainingFloorParticipant>> ListFloorAsync(Guid sessionId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TrainingFloorParticipant>>([]);
+
+        public Task<TrainingFloorParticipant?> FindFloorAsync(Guid sessionId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<TrainingFloorParticipant?>(null);
+
+        public void AddFloor(TrainingFloorParticipant floor) => WriteCalls += 1;
+
+        public void RemoveFloor(TrainingFloorParticipant floor) => WriteCalls += 1;
+
+        public Task<IReadOnlyList<TrainingMediaCleanupJob>> ListCleanupJobsAsync(int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TrainingMediaCleanupJob>>([]);
+
+        public void AddCleanupJob(TrainingMediaCleanupJob job) => WriteCalls += 1;
+
+        public void RemoveCleanupJob(TrainingMediaCleanupJob job) => WriteCalls += 1;
+
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {
             WriteCalls += 1;

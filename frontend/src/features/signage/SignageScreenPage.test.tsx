@@ -37,7 +37,8 @@ interface QuizHubHandlers {
 
 interface TrainingHubHandlers {
   onSessionChanged?: (session: unknown) => void;
-  onParticipantsChanged?: (participants: unknown) => void;
+  onParticipantsChanged?: (participants: unknown[]) => void;
+  onMediaChanged?: () => void;
   onReconnected?: () => void;
 }
 
@@ -65,6 +66,63 @@ vi.mock('../../shared/api/trainingHub', () => ({
     trainingHubMock.handlers = handlers;
     return { start: trainingHubMock.start, stop: trainingHubMock.stop };
   })
+}));
+
+const adapterMock = vi.hoisted(() => {
+  interface AdapterOptions {
+    onRemoteTrack?: (event: unknown) => void;
+    onRemoteTrackRemoved?: (event: unknown) => void;
+    onState?: (event: unknown) => void;
+    onError?: (error: unknown) => void;
+  }
+  class FakeAdapter {
+    options: AdapterOptions;
+    openKeys = new Set<string>();
+    openCalls: Array<{ key: string; spec: Record<string, unknown> }> = [];
+    closeAllCalls = 0;
+
+    constructor(options: AdapterOptions) {
+      this.options = options;
+      state.instances.push(this);
+    }
+
+    isOpen(key: string) {
+      return this.openKeys.has(key);
+    }
+
+    keys() {
+      return [...this.openKeys];
+    }
+
+    async open(key: string, spec: Record<string, unknown>) {
+      this.openCalls.push({ key, spec });
+      this.openKeys.add(key);
+      this.options.onState?.({ key, status: 'connected' });
+    }
+
+    async setSources() {}
+
+    async refreshAll() {}
+
+    async close(key: string) {
+      this.openKeys.delete(key);
+    }
+
+    async closeAll() {
+      this.closeAllCalls += 1;
+      this.openKeys.clear();
+    }
+
+    emitRemoteTrack(event: unknown) {
+      this.options.onRemoteTrack?.(event);
+    }
+  }
+  const state = { instances: [] as FakeAdapter[] };
+  return { FakeAdapter, state };
+});
+
+vi.mock('../../shared/media/liveKitAdapter', () => ({
+  LiveKitMediaAdapter: adapterMock.FakeAdapter
 }));
 
 function emitAlert(alert: ScreenAlertPayload | null) {
@@ -194,6 +252,7 @@ describe('SignageScreenPage', () => {
     trainingHubMock.handlers = null;
     trainingHubMock.start.mockClear();
     trainingHubMock.stop.mockClear();
+    adapterMock.state.instances = [];
   });
 
   afterEach(() => {
@@ -1768,5 +1827,73 @@ describe('SignageScreenPage', () => {
     });
     expect(screen.queryByText('Eski gövde')).not.toBeInTheDocument();
     expect(screen.getByText('Son gövde')).toBeInTheDocument();
+  });
+
+  it('renders trainer media with audio gesture fallback and never participant media', async () => {
+    const media = {
+      url: 'wss://livekit.factory.local',
+      room: 'training-t1',
+      token: 'signage-token',
+      expiresAtUtc: '2026-12-20T10:02:00Z'
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubScreenFetch(
+        screenPayload({
+          broadcast: liveBroadcast({
+            training: {
+              ...liveTraining(),
+              media,
+              participants: [{ displayName: 'Ayşe Yılmaz' }]
+            }
+          })
+        })
+      )
+    );
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'))
+      .mockResolvedValue(undefined);
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    await waitFor(() => expect(adapterMock.state.instances.length).toBeGreaterThan(0));
+    const adapter = adapterMock.state.instances[0];
+    expect(adapter.openCalls).toEqual([{ key: 'signage', spec: { room: 'main', publishSources: [] } }]);
+
+    const videoTrack = { id: 'trainer-video' } as unknown as MediaStreamTrack;
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'signage',
+        identity: 'user-trainer',
+        kind: 'video',
+        track: videoTrack
+      });
+    });
+    expect(await screen.findByTestId('signage-trainer-video')).toBeInTheDocument();
+
+    const audioTrack = { id: 'trainer-audio' } as unknown as MediaStreamTrack;
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'signage',
+        identity: 'user-trainer',
+        kind: 'audio',
+        track: audioTrack
+      });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Sesi aç' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Sesi aç' })).not.toBeInTheDocument()
+    );
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Ayşe Yılmaz')).not.toBeInTheDocument();
+    expect(
+      adapter.openCalls.every(
+        (call) =>
+          call.spec.room === 'main' &&
+          Array.isArray(call.spec.publishSources) &&
+          (call.spec.publishSources as string[]).length === 0
+      )
+    ).toBe(true);
   });
 });
