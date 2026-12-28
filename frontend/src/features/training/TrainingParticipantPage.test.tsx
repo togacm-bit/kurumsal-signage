@@ -729,12 +729,12 @@ describe('TrainingParticipantPage', () => {
     expect(await screen.findByTestId('participant-trainer-video')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Söz iste' }));
-    expect(await screen.findByText('Söz isteğiniz bekliyor.')).toBeInTheDocument();
+    expect(await screen.findByText('Söz isteğiniz bekliyor.', { selector: 'p' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Söz isteğini geri çek' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Söz iste' })).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: 'Söz iste' }));
-    expect(await screen.findByText(/Söz verildi/)).toBeInTheDocument();
+    expect(await screen.findByText(/Söz verildi/, { selector: 'p' })).toBeInTheDocument();
     await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(true));
     expect(adapter.openCalls.find((call) => call.key === 'floor')?.spec).toMatchObject({
       room: 'floor',
@@ -748,7 +748,7 @@ describe('TrainingParticipantPage', () => {
     expect(adapter.setSourcesCalls.at(-1)).toEqual({ key: 'floor', sources: ['camera'] });
 
     fireEvent.click(screen.getByRole('button', { name: 'Mikrofonu aç' }));
-    expect(await screen.findByText(/Ses açık rızası gerekli/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Ses açık rızası gerekli/));
     expect(screen.getByRole('link', { name: 'Açık Rıza ekranına git' })).toHaveAttribute(
       'href',
       '/consent'

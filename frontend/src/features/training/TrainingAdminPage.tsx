@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { createTrainingConnection } from '../../shared/api/trainingHub';
 import {
   advanceTrainingPresentation,
@@ -241,14 +242,16 @@ export function TrainingAdminPage() {
         direction === 'next'
           ? await advanceTrainingPresentation()
           : await retreatTrainingPresentation();
-      setActive(updated);
-      if (updated.presentation) {
-        setStatusMessage(
-          texts.presentationUpdatedStatus
-            .replace('{position}', String(updated.presentation.position))
-            .replace('{total}', String(updated.presentation.total))
-        );
-      }
+      flushSync(() => {
+        setActive(updated);
+        if (updated.presentation) {
+          setStatusMessage(
+            texts.presentationUpdatedStatus
+              .replace('{position}', String(updated.presentation.position))
+              .replace('{total}', String(updated.presentation.total))
+          );
+        }
+      });
     } catch (caught) {
       setPresentationError(messageOf(caught));
       if (caught instanceof ApiError && caught.status === 409) {

@@ -1228,7 +1228,7 @@ describe('TrainingAdminPage', () => {
     expect(adapter.setSourcesCalls.at(-1)?.sources).toContain('camera');
 
     fireEvent.click(screen.getByRole('button', { name: 'Mikrofonu aç' }));
-    expect(await screen.findByText(/Ses açık rızası gerekli/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Ses açık rızası gerekli/));
     expect(screen.getByRole('link', { name: 'Açık Rıza ekranına git' })).toHaveAttribute(
       'href',
       '/consent'
