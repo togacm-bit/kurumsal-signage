@@ -356,11 +356,6 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
       if (adapter?.isOpen('main')) {
         await adapter.setSources('main', [...desiredRef.current]);
       }
-      setPublished((previous) => {
-        const next = new Set(previous);
-        next.delete(source);
-        return next;
-      });
       return;
     }
 
@@ -382,11 +377,6 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
           });
         }
       }
-      setPublished((previous) => {
-        const next = new Set(previous);
-        next.add(source);
-        return next;
-      });
     } catch (caught) {
       if (caught instanceof ApiError && (caught.code === 'media_consent_required' || caught.status === 409)) {
         setConsentError(source);

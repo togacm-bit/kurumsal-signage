@@ -56,8 +56,31 @@ const adapterMock = vi.hoisted(() => {
       this.options.onState?.({ key, status: 'connected' });
     }
 
+    nextSetSourcesError: unknown = null;
+    sourcesByKey = new Map<string, string[]>();
+
     async setSources(key: string, sources: string[]) {
       this.setSourcesCalls.push({ key, sources });
+      if (this.nextSetSourcesError) {
+        const error = this.nextSetSourcesError;
+        this.nextSetSourcesError = null;
+        this.options.onError?.(error);
+        return;
+      }
+      const previous = this.sourcesByKey.get(key) ?? [];
+      for (const source of ['camera', 'microphone']) {
+        const kind = source === 'camera' ? 'video' : 'audio';
+        if (sources.includes(source) && !previous.includes(source)) {
+          this.options.onLocalTrack?.({
+            key,
+            kind,
+            track: { id: `${source}-track` } as unknown as MediaStreamTrack
+          });
+        } else if (!sources.includes(source) && previous.includes(source)) {
+          this.options.onLocalTrack?.({ key, kind, track: null });
+        }
+      }
+      this.sourcesByKey.set(key, [...sources]);
     }
 
     async refreshAll() {

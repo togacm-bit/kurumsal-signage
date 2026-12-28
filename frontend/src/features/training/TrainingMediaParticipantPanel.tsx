@@ -371,11 +371,6 @@ export function TrainingMediaParticipantPanel({
       if (adapter?.isOpen('floor')) {
         await adapter.setSources('floor', [...desiredRef.current]);
       }
-      setPublished((previous) => {
-        const next = new Set(previous);
-        next.delete(source);
-        return next;
-      });
       return;
     }
 
@@ -397,11 +392,6 @@ export function TrainingMediaParticipantPanel({
           });
         }
       }
-      setPublished((previous) => {
-        const next = new Set(previous);
-        next.add(source);
-        return next;
-      });
     } catch (caught) {
       if (caught instanceof ApiError && (caught.code === 'media_consent_required' || caught.status === 409)) {
         setConsentError(source);

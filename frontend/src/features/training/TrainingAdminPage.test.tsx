@@ -59,8 +59,31 @@ const adapterMock = vi.hoisted(() => {
       this.options.onState?.({ key, status: 'connected' });
     }
 
+    nextSetSourcesError: unknown = null;
+    sourcesByKey = new Map<string, string[]>();
+
     async setSources(key: string, sources: string[]) {
       this.setSourcesCalls.push({ key, sources });
+      if (this.nextSetSourcesError) {
+        const error = this.nextSetSourcesError;
+        this.nextSetSourcesError = null;
+        this.options.onError?.(error);
+        return;
+      }
+      const previous = this.sourcesByKey.get(key) ?? [];
+      for (const source of ['camera', 'microphone']) {
+        const kind = source === 'camera' ? 'video' : 'audio';
+        if (sources.includes(source) && !previous.includes(source)) {
+          this.options.onLocalTrack?.({
+            key,
+            kind,
+            track: { id: `${source}-track` } as unknown as MediaStreamTrack
+          });
+        } else if (!sources.includes(source) && previous.includes(source)) {
+          this.options.onLocalTrack?.({ key, kind, track: null });
+        }
+      }
+      this.sourcesByKey.set(key, [...sources]);
     }
 
     async refreshAll() {
@@ -1308,7 +1331,15 @@ describe('TrainingAdminPage', () => {
         jsonResponse({
           ...closedMedia,
           sessionId: 'session-1',
-          channelOpen: true
+          channelOpen: true,
+          consents: { audio: true, video: true }
+        }),
+      consentCheck: () =>
+        jsonResponse({
+          ...closedMedia,
+          sessionId: 'session-1',
+          channelOpen: true,
+          consents: { audio: true, video: true }
         })
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -1317,10 +1348,11 @@ describe('TrainingAdminPage', () => {
     await screen.findByTestId('trainer-media-controls');
     const adapter = adapterMock.state.instances[0];
 
-    act(() => {
-      adapter.emitError({ key: 'main', code: 'permission_denied', source: 'camera' });
-    });
+    adapter.nextSetSourcesError = { key: 'main', code: 'permission_denied', source: 'camera' };
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
     expect(await screen.findByText(/Kamera\/mikrofon izni reddedildi/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+    expect(screen.getByTestId('trainer-camera-status')).toHaveTextContent('Kamera kapalı');
+    expect(screen.getByRole('button', { name: 'Kamerayı aç' })).toBeInTheDocument();
 
     act(() => {
       adapter.emitError({ key: 'main', code: 'device_busy', source: 'microphone' });
