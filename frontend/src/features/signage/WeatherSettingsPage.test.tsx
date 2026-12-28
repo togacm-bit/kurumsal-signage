@@ -13,18 +13,23 @@ const detailLabels = ['Hissedilen sıcaklık', 'Nem', 'Rüzgâr hızı', 'Rüzg�
 
 function stubApi(handlers: {
   get?: () => Response | Promise<Response>;
-  put?: (body: { details: string[] }) => Response | Promise<Response>;
+  put?: (body: { details: string[]; location?: unknown }) => Response | Promise<Response>;
+  search?: (query: string) => Response | Promise<Response>;
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     if (url.endsWith('/api/auth/antiforgery')) return jsonResponse({ token: 'token' });
+    if (url.includes('/api/signage/weather/locations') && method === 'GET') {
+      const query = new URL(url, 'http://localhost').searchParams.get('query') ?? '';
+      return (handlers.search ?? (() => jsonResponse({ results: [] })))(query);
+    }
     if (url.endsWith('/api/signage/weather/settings') && method === 'GET') {
-      return (handlers.get ?? (() => jsonResponse({ details: [] })))();
+      return (handlers.get ?? (() => jsonResponse({ details: [], location: null })))();
     }
     if (url.endsWith('/api/signage/weather/settings') && method === 'PUT') {
-      const body = JSON.parse(String(init?.body ?? '{}')) as { details: string[] };
-      return (handlers.put ?? ((received) => jsonResponse({ details: received.details })))(body);
+      const body = JSON.parse(String(init?.body ?? '{}')) as { details: string[]; location?: unknown };
+      return (handlers.put ?? ((received) => jsonResponse({ details: received.details, location: received.location ?? null })))(body);
     }
     return jsonResponse({}, 404);
   });
@@ -182,5 +187,99 @@ describe('WeatherSettingsPage', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(
       'Hava durumu ayarları kaydedildi.'
     ));
+  });
+  it('searches city, selects location, saves and clears it', async () => {
+    const fetchMock = stubApi({
+      get: () =>
+        jsonResponse({
+          details: ['humidity'],
+          location: { name: 'İstanbul', latitude: 41.0083, longitude: 28.9784 }
+        }),
+      search: () =>
+        jsonResponse({
+          results: [
+            {
+              name: 'Ankara',
+              region: null,
+              country: 'Türkiye',
+              latitude: 39.9334,
+              longitude: 32.8597
+            }
+          ]
+        }),
+      put: (body) => jsonResponse({ details: body.details, location: body.location ?? null })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<WeatherSettingsPage />);
+    expect(await screen.findByText('Seçili konum: İstanbul')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Şehir ara'), { target: { value: 'Ankara' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+
+    const result = await screen.findByRole('radio', { name: 'Ankara, Türkiye' });
+    fireEvent.click(result);
+    expect(screen.getByText('Seçili konum: Ankara')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Hava durumu ayarları kaydedildi.')
+    );
+    let calls = putCalls(fetchMock);
+    expect(JSON.parse(String(calls[calls.length - 1][1]?.body))).toEqual({
+      details: ['humidity'],
+      location: { name: 'Ankara', latitude: 39.9334, longitude: 32.8597 }
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Konumu temizle' }));
+    expect(screen.getByText('Konum seçilmedi')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => {
+      calls = putCalls(fetchMock);
+      expect(JSON.parse(String(calls[calls.length - 1][1]?.body))).toEqual({
+        details: ['humidity'],
+        location: null
+      });
+    });
+  });
+
+  it('shows search validation, empty and error states without losing selection', async () => {
+    let searchResponder: (query: string) => Response = () => jsonResponse({ results: [] });
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        get: () =>
+          jsonResponse({
+            details: ['humidity'],
+            location: { name: 'İstanbul', latitude: 41.0083, longitude: 28.9784 }
+          }),
+        search: (query) => searchResponder(query)
+      })
+    );
+
+    render(<WeatherSettingsPage />);
+    expect(await screen.findByText('Seçili konum: İstanbul')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('En az 2 karakter girin.')
+    );
+
+    fireEvent.change(screen.getByLabelText('Şehir ara'), { target: { value: 'zzzz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+    expect(await screen.findByText('Sonuç bulunamadı.')).toBeInTheDocument();
+
+    searchResponder = () =>
+      jsonResponse({ title: 'Konum araması şu an yapılamadı. Lütfen daha sonra tekrar deneyin.' }, 503);
+    fireEvent.change(screen.getByLabelText('Şehir ara'), { target: { value: 'hata' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Konum araması şu an yapılamadı. Lütfen daha sonra tekrar deneyin.'
+      )
+    );
+    expect(screen.getByText('Seçili konum: İstanbul')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nem')).toBeChecked();
   });
 });
