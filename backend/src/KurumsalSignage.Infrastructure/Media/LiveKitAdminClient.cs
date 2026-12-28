@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 
 namespace KurumsalSignage.Infrastructure.Media;
 
@@ -14,17 +15,20 @@ public sealed class LiveKitAdminClient
     private readonly LiveKitMediaOptions _options;
     private readonly LiveKitTokenSigner _signer;
     private readonly TimeProvider _clock;
+    private readonly ILogger<LiveKitAdminClient>? _logger;
 
     public LiveKitAdminClient(
         HttpClient http,
         LiveKitMediaOptions options,
         LiveKitTokenSigner signer,
-        TimeProvider clock)
+        TimeProvider clock,
+        ILogger<LiveKitAdminClient>? logger = null)
     {
         _http = http;
         _options = options;
         _signer = signer;
         _clock = clock;
+        _logger = logger;
     }
 
     public Task<bool> UpdateParticipantAsync(
@@ -86,14 +90,48 @@ public sealed class LiveKitAdminClient
         try
         {
             using var response = await _http.SendAsync(request, cancellationToken);
-            return response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound;
+            if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return true;
+            }
+
+            var status = (int)response.StatusCode;
+            if (status is >= 400 and < 500)
+            {
+                _logger?.LogDebug(
+                    "LiveKit {Method} isteği {Status} ile reddedildi; temizlik yeniden denenecek.",
+                    method,
+                    status);
+            }
+            else
+            {
+                _logger?.LogWarning(
+                    "LiveKit {Method} isteği {Status} ile başarısız oldu; temizlik yeniden denenecek.",
+                    method,
+                    status);
+            }
+
+            return false;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            _logger?.LogWarning("LiveKit {Method} isteği zaman aşımına uğradı; temizlik yeniden denenecek.", method);
             return false;
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException exception)
         {
+            _logger?.LogWarning(
+                exception,
+                "LiveKit {Method} isteğine ulaşılamadı; temizlik yeniden denenecek.",
+                method);
+            return false;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger?.LogWarning(
+                exception,
+                "LiveKit {Method} isteği beklenmeyen bir hatayla sonuçlandı; temizlik yeniden denenecek.",
+                method);
             return false;
         }
     }

@@ -111,7 +111,8 @@ builder.Services.AddSingleton(sp => new LiveKitAdminClient(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("livekit-admin"),
     sp.GetRequiredService<LiveKitMediaOptions>(),
     sp.GetRequiredService<LiveKitTokenSigner>(),
-    sp.GetRequiredService<TimeProvider>()));
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<ILogger<LiveKitAdminClient>>()));
 builder.Services.AddSingleton<ITrainingMediaServer, LiveKitMediaServer>();
 builder.Services.AddScoped<IConsentStatusReader, ConsentStatusReader>();
 builder.Services.AddSingleton<TrainingMediaCleanupTrigger>();
