@@ -68,6 +68,39 @@ public sealed class TrainingSessionRepository : ITrainingSessionRepository
     public void AddParticipation(TrainingParticipation participation) =>
         _db.TrainingParticipations.Add(participation);
 
+    public async Task<IReadOnlyList<TrainingFloorParticipant>> ListFloorAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken) =>
+        await _db.TrainingFloorParticipants
+            .Where(entry => entry.SessionId == sessionId)
+            .OrderBy(entry => entry.RequestedAtUtc)
+            .ThenBy(entry => entry.UserId)
+            .ToListAsync(cancellationToken);
+
+    public Task<TrainingFloorParticipant?> FindFloorAsync(
+        Guid sessionId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        _db.TrainingFloorParticipants
+            .FirstOrDefaultAsync(entry => entry.SessionId == sessionId && entry.UserId == userId, cancellationToken);
+
+    public void AddFloor(TrainingFloorParticipant floor) => _db.TrainingFloorParticipants.Add(floor);
+
+    public void RemoveFloor(TrainingFloorParticipant floor) => _db.TrainingFloorParticipants.Remove(floor);
+
+    public async Task<IReadOnlyList<TrainingMediaCleanupJob>> ListCleanupJobsAsync(
+        int limit,
+        CancellationToken cancellationToken) =>
+        await _db.TrainingMediaCleanupJobs
+            .OrderBy(job => job.CreatedAtUtc)
+            .ThenBy(job => job.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    public void AddCleanupJob(TrainingMediaCleanupJob job) => _db.TrainingMediaCleanupJobs.Add(job);
+
+    public void RemoveCleanupJob(TrainingMediaCleanupJob job) => _db.TrainingMediaCleanupJobs.Remove(job);
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         try

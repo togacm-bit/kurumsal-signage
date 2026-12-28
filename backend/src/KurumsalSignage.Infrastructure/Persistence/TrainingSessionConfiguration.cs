@@ -22,6 +22,10 @@ public sealed class TrainingSessionConfiguration : IEntityTypeConfiguration<Trai
         builder.Property(session => session.EndedAtUtc).HasColumnName("ended_at_utc");
         builder.Property(session => session.CurrentPresentationPosition)
             .HasColumnName("current_presentation_position");
+        builder.Property(session => session.MediaChannelOpen)
+            .HasColumnName("media_channel_open")
+            .HasDefaultValue(false)
+            .IsRequired();
 
         // İyimser eşzamanlılık (spec 0018 R-3): PostgreSQL sistem kolonu xmin satır sürümüdür.
         builder.Property<uint>("xmin").IsRowVersion();

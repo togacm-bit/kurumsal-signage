@@ -542,6 +542,101 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingFloorParticipant", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("display_name");
+
+                    b.Property<Guid?>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<DateTimeOffset?>("GrantedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at_utc");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.HasKey("SessionId", "UserId")
+                        .HasName("pk_training_floor_participants");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("training_floor_participants", (string)null);
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingMediaCleanupJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<string>("Identity")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("identity");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("RoomName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("room_name");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_training_media_cleanup_jobs");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_training_media_cleanup_jobs_created_at_utc");
+
+                    b.ToTable("training_media_cleanup_jobs", (string)null);
+                });
+
             modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingParticipation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -602,6 +697,12 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EndedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at_utc");
+
+                    b.Property<bool>("MediaChannelOpen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("media_channel_open");
 
                     b.Property<DateTimeOffset>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -808,6 +909,23 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingFloorParticipant", b =>
+                {
+                    b.HasOne("KurumsalSignage.Domain.Training.TrainingSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_training_floor_participants_sessions");
+
+                    b.HasOne("KurumsalSignage.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_training_floor_participants_users");
                 });
 
             modelBuilder.Entity("KurumsalSignage.Domain.Training.TrainingParticipation", b =>

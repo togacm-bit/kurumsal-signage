@@ -30,6 +30,10 @@ public sealed class SignageDbContext : DbContext
 
     public DbSet<TrainingParticipation> TrainingParticipations => Set<TrainingParticipation>();
 
+    public DbSet<TrainingFloorParticipant> TrainingFloorParticipants => Set<TrainingFloorParticipant>();
+
+    public DbSet<TrainingMediaCleanupJob> TrainingMediaCleanupJobs => Set<TrainingMediaCleanupJob>();
+
     public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
 
     public DbSet<QuizLiveSession> QuizLiveSessions => Set<QuizLiveSession>();
@@ -52,6 +56,8 @@ public sealed class SignageDbContext : DbContext
         modelBuilder.ApplyConfiguration(new SignageAlertConfiguration());
         modelBuilder.ApplyConfiguration(new TrainingSessionConfiguration());
         modelBuilder.ApplyConfiguration(new TrainingParticipationConfiguration());
+        modelBuilder.ApplyConfiguration(new TrainingFloorParticipantConfiguration());
+        modelBuilder.ApplyConfiguration(new TrainingMediaCleanupJobConfiguration());
         modelBuilder.ApplyConfiguration(new QuizQuestionConfiguration());
         modelBuilder.ApplyConfiguration(new QuizLiveSessionConfiguration());
         modelBuilder.ApplyConfiguration(new QuizLiveParticipationConfiguration());
