@@ -588,6 +588,31 @@ function createVisualServer(options = {}) {
       return;
     }
 
+    if (pathname === '/api/training/media/current') {
+      sendJson(res, 200, {
+        sessionId: 'tr-1',
+        channelOpen: false,
+        mediaAvailable: false,
+        canManageChannel: true,
+        isJoined: false,
+        floorStatus: 'none',
+        pendingRequests: [],
+        grantedParticipants: [],
+        consents: { audio: false, video: false }
+      });
+      return;
+    }
+
+    if (pathname.startsWith('/api/training/media/') && req.method !== 'GET') {
+      await readJsonBody(req);
+      sendJson(res, 503, {
+        title: 'Medya hizmeti şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
+        status: 503,
+        code: 'media_unavailable'
+      });
+      return;
+    }
+
     if (pathname === '/api/signage/screen') {
       sendJson(res, 200, buildSignageScreen(state.scenario, state));
       return;
