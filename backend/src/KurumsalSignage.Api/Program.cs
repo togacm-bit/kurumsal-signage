@@ -54,12 +54,19 @@ builder.Services.AddSingleton(provider =>
     BootstrapAdminOptions.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton(sp =>
     WeatherOptions.FromConfiguration(sp.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton(sp =>
+    WeatherGeocodingOptions.FromConfiguration(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<WeatherCache>();
 builder.Services.AddSingleton<IWeatherReader>(sp => sp.GetRequiredService<WeatherCache>());
 builder.Services.AddHttpClient(OpenMeteoWeatherProvider.ClientName, client =>
     client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient(OpenMeteoGeocodingProvider.ClientName, client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IWeatherProvider, OpenMeteoWeatherProvider>();
+builder.Services.AddSingleton<IGeocodingProvider, OpenMeteoGeocodingProvider>();
+builder.Services.AddSingleton<IWeatherLocationResolver, WeatherLocationResolver>();
 builder.Services.AddSingleton<WeatherRefresher>();
+builder.Services.AddSingleton<IWeatherRefreshTrigger>(sp => sp.GetRequiredService<WeatherRefresher>());
 builder.Services.AddSingleton<WeatherRefreshLoop>();
 builder.Services.AddHostedService<WeatherRefreshService>();
 

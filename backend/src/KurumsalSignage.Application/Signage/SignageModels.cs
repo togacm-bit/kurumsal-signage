@@ -152,8 +152,25 @@ public sealed record SignageWeather(
 /// <summary>Ekranda gösterilen seçili hava durumu detayı satırı (spec 0015 R-4).</summary>
 public sealed record SignageWeatherDetail(string Key, string Label, string Value);
 
-/// <summary>Hava durumu detay ayarı ekranının durumu (spec 0015 R-2, R-7); kanonik sıralı anahtarlar.</summary>
-public sealed record WeatherSettingsState(IReadOnlyList<string> Details);
+/// <summary>Hava durumu çekiminde kullanılan enlem/boylam (spec 0004; 0034 konum seçimi).</summary>
+public sealed record WeatherCoordinates(double Latitude, double Longitude);
+
+/// <summary>Yönetim ekranından kaydedilen hava durumu konumu (spec 0034).</summary>
+public sealed record WeatherLocation(string Name, double Latitude, double Longitude);
+
+/// <summary>Dış geocoding servisinden dönen konum adayı (spec 0034).</summary>
+public sealed record WeatherGeocodingResult(
+    string Name,
+    string? Region,
+    string Country,
+    double Latitude,
+    double Longitude);
+
+/// <summary>Konum arama yanıtı (spec 0034).</summary>
+public sealed record WeatherLocationSearchResponse(IReadOnlyList<WeatherGeocodingResult> Results);
+
+/// <summary>Hava durumu detay ayarı ekranının durumu (spec 0015 R-2, R-7; 0034 konum); kanonik sıralı anahtarlar.</summary>
+public sealed record WeatherSettingsState(IReadOnlyList<string> Details, WeatherLocation? Location);
 
 public sealed record AccidentSummary(
     Guid Id,
@@ -184,6 +201,15 @@ public static class SignageErrors
 
     public static ServiceError InvalidWeatherDetail() =>
         new("weather_invalid_detail", "Geçersiz hava durumu detayı.");
+
+    public static ServiceError InvalidWeatherLocation() =>
+        new("weather_invalid_location", "Geçersiz hava durumu konumu.");
+
+    public static ServiceError InvalidWeatherQuery() =>
+        new("weather_invalid_query", "Arama metni en az 2, en fazla 80 karakter olmalıdır.");
+
+    public static ServiceError WeatherGeocodingUnavailable() =>
+        new("weather_geocoding_unavailable", "Konum araması şu an yapılamadı. Lütfen daha sonra tekrar deneyin.");
 
     public static ServiceError InvalidContentType() =>
         new("invalid_content_type", "Geçersiz içerik türü.");

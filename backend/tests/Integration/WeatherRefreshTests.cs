@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using KurumsalSignage.Api.Startup;
+using KurumsalSignage.Application.Health;
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Domain.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Infrastructure.Weather;
@@ -14,14 +16,21 @@ namespace KurumsalSignage.IntegrationTests;
 [Trait("Category", "Integration")]
 public sealed class WeatherRefreshTests
 {
+    private static readonly WeatherCoordinates DefaultCoordinates = new(41.0083, 28.9784);
+
     private static WeatherOptions EnabledOptions(int intervalMinutes = 30) => new()
     {
         IsEnabled = true,
         BaseAddress = new Uri("https://weather.test/v1/forecast"),
-        Latitude = 41.0083,
-        Longitude = 28.9784,
         RefreshIntervalMinutes = intervalMinutes
     };
+
+    private static DatabaseInitializationState ReadyState()
+    {
+        var state = new DatabaseInitializationState();
+        state.MarkReady();
+        return state;
+    }
 
     private static MutableTimeProvider FixedClock()
     {
@@ -39,6 +48,7 @@ public sealed class WeatherRefreshTests
         var cache = new WeatherCache(clock);
         var refresher = new WeatherRefresher(
             provider,
+            new FixedLocationResolver(),
             cache,
             new RecordingScreenNotifier(),
             clock,
@@ -46,6 +56,7 @@ public sealed class WeatherRefreshTests
         var loop = new WeatherRefreshLoop(
             EnabledOptions(30),
             refresher,
+            ReadyState(),
             NullLogger<WeatherRefreshLoop>.Instance);
 
         var delays = new List<TimeSpan>();
@@ -77,6 +88,7 @@ public sealed class WeatherRefreshTests
         var cache = new WeatherCache(clock);
         var refresher = new WeatherRefresher(
             provider,
+            new FixedLocationResolver(),
             cache,
             new RecordingScreenNotifier(),
             clock,
@@ -84,6 +96,7 @@ public sealed class WeatherRefreshTests
         var loop = new WeatherRefreshLoop(
             EnabledOptions(),
             refresher,
+            ReadyState(),
             NullLogger<WeatherRefreshLoop>.Instance);
 
         using var cts = new CancellationTokenSource();
@@ -109,12 +122,13 @@ public sealed class WeatherRefreshTests
         var cache = new WeatherCache(clock);
         var refresher = new WeatherRefresher(
             provider,
+            new FixedLocationResolver(),
             cache,
             new RecordingScreenNotifier(),
             clock,
             NullLogger<WeatherRefresher>.Instance);
         var logger = new CapturingLogger<WeatherRefreshLoop>();
-        var loop = new WeatherRefreshLoop(options, refresher, logger);
+        var loop = new WeatherRefreshLoop(options, refresher, ReadyState(), logger);
 
         var delays = 0;
         await loop.RunAsync((_, _) =>
@@ -193,6 +207,7 @@ public sealed class WeatherRefreshTests
         var screenNotifier = new RecordingScreenNotifier();
         var refresher = new WeatherRefresher(
             provider,
+            new FixedLocationResolver(),
             cache,
             screenNotifier,
             clock,
@@ -200,6 +215,7 @@ public sealed class WeatherRefreshTests
         var loop = new WeatherRefreshLoop(
             EnabledOptions(),
             refresher,
+            ReadyState(),
             NullLogger<WeatherRefreshLoop>.Instance);
 
         var seenAfterEachRefresh = new List<string?>();
@@ -224,6 +240,130 @@ public sealed class WeatherRefreshTests
         Assert.Equal(2, screenNotifier.Calls);
     }
 
+    private sealed class FixedLocationResolver : IWeatherLocationResolver
+    {
+        public WeatherCoordinates? Location { get; set; } = DefaultCoordinates;
+
+        public Task<WeatherCoordinates?> GetCurrentAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(Location);
+    }
+
+    [Fact]
+    public async Task RefreshLoop_SkipsFetchWithoutLocation_AndStaysAliveForNextPeriod()
+    {
+        var provider = new TestWeatherProvider();
+        provider.SetDefault(_ => Task.FromResult<WeatherReading?>(new WeatherReading("Açık", 20)));
+        var clock = FixedClock();
+        var cache = new WeatherCache(clock);
+        var resolver = new FixedLocationResolver { Location = null };
+        var refresher = new WeatherRefresher(
+            provider,
+            resolver,
+            cache,
+            new RecordingScreenNotifier(),
+            clock,
+            NullLogger<WeatherRefresher>.Instance);
+        var loop = new WeatherRefreshLoop(
+            EnabledOptions(),
+            refresher,
+            ReadyState(),
+            NullLogger<WeatherRefreshLoop>.Instance);
+
+        var delays = new List<TimeSpan>();
+        using var cts = new CancellationTokenSource();
+        await loop.RunAsync((delay, cancellationToken) =>
+        {
+            delays.Add(delay);
+            if (delays.Count == 1)
+            {
+                resolver.Location = DefaultCoordinates;
+                return Task.CompletedTask;
+            }
+
+            cts.Cancel();
+            return Task.FromCanceled(cancellationToken);
+        }, cts.Token);
+
+        Assert.Equal(2, delays.Count);
+        Assert.Equal(TimeSpan.FromMinutes(30), delays[1]);
+        Assert.Equal(1, provider.CallCount);
+        Assert.Equal(DefaultCoordinates, Assert.Single(provider.Requests));
+        Assert.Equal("Açık", cache.GetCurrent()!.Description);
+    }
+
+    [Fact]
+    public async Task RefreshLoop_WaitsForDatabaseReadinessBeforeFetching()
+    {
+        var provider = new TestWeatherProvider();
+        provider.SetDefault(_ => Task.FromResult<WeatherReading?>(new WeatherReading("Açık", 20)));
+        var clock = FixedClock();
+        var cache = new WeatherCache(clock);
+        var refresher = new WeatherRefresher(
+            provider,
+            new FixedLocationResolver(),
+            cache,
+            new RecordingScreenNotifier(),
+            clock,
+            NullLogger<WeatherRefresher>.Instance);
+        var state = new DatabaseInitializationState();
+        var loop = new WeatherRefreshLoop(
+            EnabledOptions(),
+            refresher,
+            state,
+            NullLogger<WeatherRefreshLoop>.Instance);
+
+        var delays = new List<TimeSpan>();
+        using var cts = new CancellationTokenSource();
+        await loop.RunAsync((delay, cancellationToken) =>
+        {
+            delays.Add(delay);
+            if (delays.Count == 1)
+            {
+                Assert.Equal(0, provider.CallCount);
+                state.MarkReady();
+                return Task.CompletedTask;
+            }
+
+            cts.Cancel();
+            return Task.FromCanceled(cancellationToken);
+        }, cts.Token);
+
+        Assert.Equal(WeatherRefreshLoop.ReadyPollDelay, delays[0]);
+        Assert.Equal(1, provider.CallCount);
+    }
+
+    [Fact]
+    public async Task Refresh_DiscardsInFlightOldLocationReading()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<WeatherReading?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var provider = new TestWeatherProvider();
+        provider.Enqueue(_ =>
+        {
+            started.TrySetResult();
+            return release.Task;
+        });
+        var clock = FixedClock();
+        var cache = new WeatherCache(clock);
+        var notifier = new RecordingScreenNotifier();
+        var refresher = new WeatherRefresher(
+            provider,
+            new FixedLocationResolver(),
+            cache,
+            notifier,
+            clock,
+            NullLogger<WeatherRefresher>.Instance);
+
+        var refresh = refresher.RefreshOnceAsync(CancellationToken.None);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        refresher.ClearCache();
+        release.SetResult(new WeatherReading("Eski konum", 10));
+        await refresh.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Null(cache.GetCurrent());
+        Assert.Equal(0, notifier.Calls);
+    }
+
     private sealed class RecordingScreenNotifier : ISignageScreenNotifier
     {
         public int Calls { get; private set; }
@@ -244,7 +384,7 @@ public sealed class WeatherRefreshTests
             new StubHttpClientFactory(handler),
             EnabledOptions());
 
-        var reading = await provider.FetchCurrentAsync(CancellationToken.None);
+        var reading = await provider.FetchCurrentAsync(DefaultCoordinates, CancellationToken.None);
 
         Assert.NotNull(reading);
         Assert.Equal("Parçalı bulutlu", reading!.Description);
@@ -269,7 +409,7 @@ public sealed class WeatherRefreshTests
                 new StubHttpClientFactory(handler),
                 EnabledOptions());
 
-            var reading = await provider.FetchCurrentAsync(CancellationToken.None);
+            var reading = await provider.FetchCurrentAsync(DefaultCoordinates, CancellationToken.None);
 
             Assert.NotNull(reading);
             Assert.Equal("Hava durumu", reading!.Description);
@@ -289,21 +429,21 @@ public sealed class WeatherRefreshTests
         var timeoutProvider = new OpenMeteoWeatherProvider(
             new StubHttpClientFactory(timeoutHandler),
             EnabledOptions());
-        Assert.Null(await timeoutProvider.FetchCurrentAsync(CancellationToken.None));
+        Assert.Null(await timeoutProvider.FetchCurrentAsync(DefaultCoordinates, CancellationToken.None));
 
         var invalidHandler = new StubHttpMessageHandler(
             (_, _) => Task.FromResult(JsonResponse("""{"current":{"temperature_2m":"hot","weather_code":2}}""")));
         var invalidProvider = new OpenMeteoWeatherProvider(
             new StubHttpClientFactory(invalidHandler),
             EnabledOptions());
-        Assert.Null(await invalidProvider.FetchCurrentAsync(CancellationToken.None));
+        Assert.Null(await invalidProvider.FetchCurrentAsync(DefaultCoordinates, CancellationToken.None));
 
         var httpErrorHandler = new StubHttpMessageHandler(
             (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));
         var httpErrorProvider = new OpenMeteoWeatherProvider(
             new StubHttpClientFactory(httpErrorHandler),
             EnabledOptions());
-        Assert.Null(await httpErrorProvider.FetchCurrentAsync(CancellationToken.None));
+        Assert.Null(await httpErrorProvider.FetchCurrentAsync(DefaultCoordinates, CancellationToken.None));
 
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
@@ -313,7 +453,7 @@ public sealed class WeatherRefreshTests
             new StubHttpClientFactory(callerCancelledHandler),
             EnabledOptions());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => callerCancelledProvider.FetchCurrentAsync(cancelled.Token));
+            () => callerCancelledProvider.FetchCurrentAsync(DefaultCoordinates, cancelled.Token));
     }
 
     private static HttpResponseMessage JsonResponse(string body) => new(HttpStatusCode.OK)

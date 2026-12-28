@@ -39,20 +39,6 @@ public sealed class WeatherOptionsTests
         Case(("Weather:BaseAddress", "   "), ("Weather:Latitude", "41"), ("Weather:Longitude", "29")),
         Case(("Weather:BaseAddress", "http://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "29")),
         Case(("Weather:BaseAddress", "/v1/forecast"), ("Weather:Latitude", "41"), ("Weather:Longitude", "29")),
-        // Latitude eksik, boş, whitespace, sınır dışı, sayısal değil
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", ""), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "   "), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "90.1"), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "-90.1"), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "abc"), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "NaN"), ("Weather:Longitude", "29")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "Infinity"), ("Weather:Longitude", "29")),
-        // Longitude eksik, boş, sınır dışı
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "180.1")),
-        Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "-180.1")),
         // RefreshIntervalMinutes boş, geçersiz, sınır dışı
         Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "29"), ("Weather:RefreshIntervalMinutes", "")),
         Case(("Weather:BaseAddress", "https://weather.test/v1"), ("Weather:Latitude", "41"), ("Weather:Longitude", "29"), ("Weather:RefreshIntervalMinutes", "0")),
@@ -81,8 +67,9 @@ public sealed class WeatherOptionsTests
 
         Assert.True(options.IsEnabled);
         Assert.Equal("https://weather.test/v1/forecast", options.BaseAddress!.AbsoluteUri);
-        Assert.Equal(41.0083, options.Latitude);
-        Assert.Equal(28.9784, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(41.0083, options.Location!.Latitude);
+        Assert.Equal(28.9784, options.Location!.Longitude);
         Assert.Equal(30, options.RefreshIntervalMinutes);
     }
 
@@ -99,9 +86,47 @@ public sealed class WeatherOptionsTests
             ("Weather:RefreshIntervalMinutes", interval.ToString(CultureInfo.InvariantCulture))));
 
         Assert.True(options.IsEnabled);
-        Assert.Equal(latitude, options.Latitude);
-        Assert.Equal(longitude, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(latitude, options.Location!.Latitude);
+        Assert.Equal(longitude, options.Location!.Longitude);
         Assert.Equal(interval, options.RefreshIntervalMinutes);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("41", null)]
+    [InlineData(null, "29")]
+    [InlineData("90.1", "29")]
+    [InlineData("abc", "29")]
+    public void MissingOrInvalidEnvironmentCoordinates_KeepWeatherEnabledWithoutEnvironmentLocation(
+        string? latitude,
+        string? longitude)
+    {
+        var entries = Case(("Weather:BaseAddress", "https://weather.test/v1/forecast"));
+        if (latitude is not null)
+        {
+            entries["Weather:Latitude"] = latitude;
+        }
+
+        if (longitude is not null)
+        {
+            entries["Weather:Longitude"] = longitude;
+        }
+
+        var options = Parse(entries);
+
+        Assert.True(options.IsEnabled);
+        Assert.Null(options.Location);
+    }
+
+    [Fact]
+    public void MissingEnvironmentCoordinates_HasNoLocationOrError()
+    {
+        var options = Parse(Case(("Weather:BaseAddress", "https://weather.test/v1/forecast")));
+
+        Assert.True(options.IsEnabled);
+        Assert.Null(options.Location);
+        Assert.Null(options.ValidationError);
     }
 
     [Fact]
@@ -117,8 +142,9 @@ public sealed class WeatherOptionsTests
             ("Weather:RefreshIntervalMinutes", "45")), turkish);
 
         Assert.True(options.IsEnabled);
-        Assert.Equal(41.0083, options.Latitude);
-        Assert.Equal(28.9784, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(41.0083, options.Location!.Latitude);
+        Assert.Equal(28.9784, options.Location!.Longitude);
         Assert.Equal(45, options.RefreshIntervalMinutes);
     }
 }

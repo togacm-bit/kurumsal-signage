@@ -44,6 +44,9 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
     /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte hava durumu sağlayıcısı.</summary>
     public TestWeatherProvider? WeatherProvider { get; set; }
 
+    /// <summary>İlk istemci oluşturulmadan önce enjekte edilen sahte geocoding sağlayıcısı.</summary>
+    public TestGeocodingProvider? GeocodingProvider { get; set; }
+
     /// <summary>Testlerin kendi servis değiştirmelerini (dekoratör vb.) kaydetmesi için kanca.</summary>
     public Action<IServiceCollection>? TestServices { get; init; }
 
@@ -184,6 +187,12 @@ public sealed class SignageApiFactory : WebApplicationFactory<Program>
             {
                 services.RemoveAll<IWeatherProvider>();
                 services.AddSingleton<IWeatherProvider>(WeatherProvider);
+            }
+
+            if (GeocodingProvider is not null)
+            {
+                services.RemoveAll<IGeocodingProvider>();
+                services.AddSingleton<IGeocodingProvider>(GeocodingProvider);
             }
 
             TestServices?.Invoke(services);

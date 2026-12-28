@@ -101,13 +101,25 @@ public static class SafetyCounterEndpoints
             })
             .AddEndpointFilter<AntiforgeryEndpointFilter>();
 
-        // Hava durumu detay seçimi (spec 0015 R-2, R-6, R-7): GET filtresiz, PUT CSRF korumalı.
+        // Hava durumu ayarları (spec 0015 R-2; 0034 konum seçimi): GET filtresiz, PUT CSRF korumalı.
         signage.MapGet("/weather/settings", async (
                 HttpContext httpContext,
                 SafetyCounterService safetyCounter) =>
             {
                 var result = await safetyCounter.GetWeatherSettingsAsync(
                     Actor(httpContext), httpContext.RequestAborted);
+
+                return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
+            });
+
+        // Konum arama (spec 0034): CSRF'siz okuma; yetki/doğrulama/503 servis katmanında.
+        signage.MapGet("/weather/locations", async (
+                HttpContext httpContext,
+                SafetyCounterService safetyCounter) =>
+            {
+                var query = httpContext.Request.Query["query"].ToString();
+                var result = await safetyCounter.SearchWeatherLocationsAsync(
+                    Actor(httpContext), query, httpContext.RequestAborted);
 
                 return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
             });
@@ -119,6 +131,8 @@ public static class SafetyCounterEndpoints
                 // Gövde elle okunur: minimal API gövde bağlama hatası çerçevenin İngilizce 400'üne
                 // düşmesin; bozuk/eksik/yanlış tipli gövde Türkçe 400 döner (plan 0015 A-2).
                 List<string> details;
+                var locationProvided = false;
+                WeatherLocation? location = null;
                 try
                 {
                     using var document = await JsonDocument.ParseAsync(
@@ -146,6 +160,38 @@ public static class SafetyCounterEndpoints
 
                         details.Add(item.GetString()!);
                     }
+
+                    if (root.TryGetProperty("location", out var locationElement))
+                    {
+                        locationProvided = true;
+                        if (locationElement.ValueKind == JsonValueKind.Null)
+                        {
+                            location = null;
+                        }
+                        else if (locationElement.ValueKind == JsonValueKind.Object
+                            && locationElement.TryGetProperty("name", out var nameElement)
+                            && nameElement.ValueKind == JsonValueKind.String
+                            && locationElement.TryGetProperty("latitude", out var latitudeElement)
+                            && latitudeElement.ValueKind == JsonValueKind.Number
+                            && latitudeElement.TryGetDouble(out var latitude)
+                            && double.IsFinite(latitude)
+                            && locationElement.TryGetProperty("longitude", out var longitudeElement)
+                            && longitudeElement.ValueKind == JsonValueKind.Number
+                            && longitudeElement.TryGetDouble(out var longitude)
+                            && double.IsFinite(longitude))
+                        {
+                            location = new WeatherLocation(
+                                nameElement.GetString()!,
+                                latitude,
+                                longitude);
+                        }
+                        else
+                        {
+                            return Results.Problem(
+                                statusCode: StatusCodes.Status400BadRequest,
+                                title: "Geçersiz hava durumu konumu.");
+                        }
+                    }
                 }
                 catch (JsonException)
                 {
@@ -155,7 +201,11 @@ public static class SafetyCounterEndpoints
                 }
 
                 var result = await safetyCounter.UpdateWeatherSettingsAsync(
-                    Actor(httpContext), details, httpContext.RequestAborted);
+                    Actor(httpContext),
+                    details,
+                    location,
+                    locationProvided,
+                    httpContext.RequestAborted);
 
                 return result.Succeeded ? Results.Ok(result.Value) : MapError(result.Error!);
             })
@@ -180,6 +230,9 @@ public static class SafetyCounterEndpoints
     private static IResult MapError(ServiceError error) => error.Code switch
     {
         "forbidden" => Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: error.Message),
+        "weather_geocoding_unavailable" => Results.Problem(
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: error.Message),
         _ => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Message)
     };
 }

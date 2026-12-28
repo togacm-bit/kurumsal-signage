@@ -515,6 +515,19 @@ namespace KurumsalSignage.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("weather_details");
 
+                    b.Property<double?>("WeatherLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("weather_latitude");
+
+                    b.Property<string>("WeatherLocationName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("weather_location_name");
+
+                    b.Property<double?>("WeatherLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("weather_longitude");
+
                     b.HasKey("Id")
                         .HasName("pk_signage_settings");
 

@@ -8,6 +8,7 @@ public sealed class SignageSettings
 {
     public const int InfoTextMaxLength = 4000;
     public const int WeatherDetailsMaxLength = 128;
+    public const int WeatherLocationMaxLength = 200;
     public static readonly Guid SingletonId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private SignageSettings()
@@ -31,6 +32,54 @@ public sealed class SignageSettings
 
     /// <summary>Seçili hava durumu detaylarının virgülle ayrılmış kanonik anahtarları (spec 0015 R-2, R-3).</summary>
     public string WeatherDetails { get; private set; } = string.Empty;
+
+    /// <summary>Yönetim ekranından seçilen konumun görünen adı (spec 0034); null = seçilmedi.</summary>
+    public string? WeatherLocationName { get; private set; }
+
+    /// <summary>Yönetim ekranından seçilen konumun enlemi (spec 0034).</summary>
+    public double? WeatherLatitude { get; private set; }
+
+    /// <summary>Yönetim ekranından seçilen konumun boylamı (spec 0034).</summary>
+    public double? WeatherLongitude { get; private set; }
+
+    /// <summary>Seçilen hava durumu konumunu doğrulanmış ad/enlem/boylam ile kaydeder (spec 0034).</summary>
+    public void UpdateWeatherLocation(string name, double latitude, double longitude)
+    {
+        if (name is null)
+        {
+            throw new ArgumentNullException(nameof(name));
+        }
+
+        var trimmed = name.Trim();
+        if (trimmed.Length == 0 || trimmed.Length > WeatherLocationMaxLength)
+        {
+            throw new ArgumentException(
+                $"Konum adı 1 ile {WeatherLocationMaxLength} karakter arasında olmalıdır.",
+                nameof(name));
+        }
+
+        if (!double.IsFinite(latitude) || latitude < -90 || latitude > 90)
+        {
+            throw new ArgumentOutOfRangeException(nameof(latitude));
+        }
+
+        if (!double.IsFinite(longitude) || longitude < -180 || longitude > 180)
+        {
+            throw new ArgumentOutOfRangeException(nameof(longitude));
+        }
+
+        WeatherLocationName = trimmed;
+        WeatherLatitude = latitude;
+        WeatherLongitude = longitude;
+    }
+
+    /// <summary>Yönetim ekranından seçilen konumu temizler; ortam yedeği varsa o kullanılır (spec 0034).</summary>
+    public void ClearWeatherLocation()
+    {
+        WeatherLocationName = null;
+        WeatherLatitude = null;
+        WeatherLongitude = null;
+    }
 
     /// <summary>Seçili hava durumu detaylarını (doğrulanmış, sabit sıralı) kaydeder.</summary>
     public void UpdateWeatherDetails(IReadOnlyList<string> normalizedDetails)

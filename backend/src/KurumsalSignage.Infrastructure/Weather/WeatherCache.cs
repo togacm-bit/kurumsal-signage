@@ -24,6 +24,11 @@ public sealed class WeatherCache : IWeatherReader
         _snapshot = new Snapshot(reading, fetchedAtUtc);
     }
 
+    public void Clear()
+    {
+        _snapshot = null;
+    }
+
     public WeatherReading? GetCurrent()
     {
         var snapshot = _snapshot;
