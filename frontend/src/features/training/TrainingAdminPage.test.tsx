@@ -1422,4 +1422,31 @@ describe('TrainingAdminPage', () => {
     await waitFor(() => expect(adapter.refreshAllCalls).toBeGreaterThan(0));
     expect(mediaCalls).toBeGreaterThan(callsBefore);
   });
+
+  it('shows non-consent media conflicts with the server message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          }),
+        consentCheck: () =>
+          jsonResponse(
+            { title: 'Medya kanalı kapalı.', code: 'media_channel_closed' },
+            409
+          )
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    expect(await screen.findByText('Medya kanalı kapalı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Açık Rıza ekranına git' })).not.toBeInTheDocument();
+  });
 });

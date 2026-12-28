@@ -414,7 +414,7 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
         }
       }
     } catch (caught) {
-      if (caught instanceof ApiError && (caught.code === 'media_consent_required' || caught.status === 409)) {
+      if (caught instanceof ApiError && caught.code === 'media_consent_required') {
         setConsentError(source);
       } else {
         setActionError(messageOf(caught));
