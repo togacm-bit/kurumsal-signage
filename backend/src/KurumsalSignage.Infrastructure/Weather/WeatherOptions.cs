@@ -1,11 +1,15 @@
 using System.Globalization;
+using KurumsalSignage.Application.Signage;
 using Microsoft.Extensions.Configuration;
 
 namespace KurumsalSignage.Infrastructure.Weather;
 
 /// <summary>
-/// Sunucu taraflı hava durumu yapılandırması (spec 0004 R-4). Eksik/geçersiz yapılandırma
-/// uygulamayı durdurmaz; hava durumu devre dışı kalır ve neden <see cref="ValidationError"/> olur.
+/// Sunucu taraflı hava durumu yapılandırması (spec 0004 R-4; 0034 konum seçimi). Eksik/geçersiz
+/// servis adresi veya periyot uygulamayı durdurmaz; hava durumu devre dışı kalır ve neden
+/// <see cref="ValidationError"/> olur. Enlem/boylam ortam değişkenleri artık yalnız yedek
+/// konumdur: ikisi de geçerliyse <see cref="Location"/> dolar; yoksa veya geçersizse yönetici
+/// seçimi beklenir ve kayıtlı konum yine kullanılabilir.
 /// </summary>
 public sealed record WeatherOptions
 {
@@ -20,9 +24,8 @@ public sealed record WeatherOptions
 
     public Uri? BaseAddress { get; init; }
 
-    public double Latitude { get; init; }
-
-    public double Longitude { get; init; }
+    /// <summary>Ortam değişkeniyle verilen yedek konum; yoksa veya geçersizse null.</summary>
+    public WeatherCoordinates? Location { get; init; }
 
     public int RefreshIntervalMinutes { get; init; } = DefaultRefreshIntervalMinutes;
 
@@ -30,8 +33,6 @@ public sealed record WeatherOptions
     {
         var section = configuration.GetSection(SectionName);
         var baseAddressRaw = section["BaseAddress"];
-        var latitudeRaw = section["Latitude"];
-        var longitudeRaw = section["Longitude"];
         var intervalRaw = section["RefreshIntervalMinutes"];
 
         if (string.IsNullOrWhiteSpace(baseAddressRaw))
@@ -43,16 +44,6 @@ public sealed record WeatherOptions
             || baseAddress.Scheme != Uri.UriSchemeHttps)
         {
             return Disabled("Weather:BaseAddress mutlak bir https adresi olmalıdır.");
-        }
-
-        if (!TryParseFiniteDouble(latitudeRaw, out var latitude) || latitude < -90 || latitude > 90)
-        {
-            return Disabled("Weather:Latitude -90 ile 90 arasında olmalıdır.");
-        }
-
-        if (!TryParseFiniteDouble(longitudeRaw, out var longitude) || longitude < -180 || longitude > 180)
-        {
-            return Disabled("Weather:Longitude -180 ile 180 arasında olmalıdır.");
         }
 
         var interval = DefaultRefreshIntervalMinutes;
@@ -67,12 +58,30 @@ public sealed record WeatherOptions
             }
         }
 
+        var latitudeRaw = section["Latitude"];
+        var longitudeRaw = section["Longitude"];
+        WeatherCoordinates? location = null;
+        string? locationNote = null;
+        if (string.IsNullOrWhiteSpace(latitudeRaw) && string.IsNullOrWhiteSpace(longitudeRaw))
+        {
+            locationNote = null;
+        }
+        else if (!TryParseFiniteDouble(latitudeRaw, out var latitude) || latitude < -90 || latitude > 90
+            || !TryParseFiniteDouble(longitudeRaw, out var longitude) || longitude < -180 || longitude > 180)
+        {
+            locationNote = "Weather:Latitude/Weather:Longitude geçersiz veya eksik; ortam yedeği kullanılmıyor.";
+        }
+        else
+        {
+            location = new WeatherCoordinates(latitude, longitude);
+        }
+
         return new WeatherOptions
         {
             IsEnabled = true,
+            ValidationError = locationNote,
             BaseAddress = baseAddress,
-            Latitude = latitude,
-            Longitude = longitude,
+            Location = location,
             RefreshIntervalMinutes = interval
         };
     }

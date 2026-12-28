@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Domain.Identity;
 using KurumsalSignage.IntegrationTests.Fixtures;
 
@@ -32,7 +33,25 @@ public sealed class WeatherGeocodingTests : IdentityTestBase
     [Fact]
     public async Task Search_ReturnsResults_AndValidatesQueryAndPermissions()
     {
-        var admin = await CreateAdminAtNowAsync();
+        Clock.Set(Now);
+        Factory.WeatherSettings = new Dictionary<string, string?>
+        {
+            ["Weather:BaseAddress"] = "https://weather.test/v1/forecast",
+            ["Weather:GeocodingBaseAddress"] = "https://geocoding.test/v1/search",
+            ["Weather:RefreshIntervalMinutes"] = "30"
+        };
+        Factory.WeatherProvider = new TestWeatherProvider();
+        var geocoding = new TestGeocodingProvider();
+        geocoding.SetHandler(query =>
+            query == "İstanbul"
+                ? new[]
+                {
+                    new WeatherGeocodingResult("İstanbul", "İstanbul", "Türkiye", 41.0083, 28.9784),
+                    new WeatherGeocodingResult("İstanbul", "İstanbul", "Türkiye", 41.01, 28.95)
+                }
+                : []);
+        Factory.GeocodingProvider = geocoding;
+        var admin = await CreateAdminClientAsync();
         var (viewer, _) = await CreateActiveUserAsync(admin, "viewer-geocode", UserRole.Viewer);
         var (participant, _) = await CreateActiveUserAsync(admin, "participant-geocode", UserRole.Participant);
 
@@ -76,6 +95,7 @@ public sealed class WeatherGeocodingTests : IdentityTestBase
         Assert.Equal("Türkiye", first.GetProperty("country").GetString());
         Assert.Equal(41.0083, first.GetProperty("latitude").GetDouble(), 4);
         Assert.Equal(28.9784, first.GetProperty("longitude").GetDouble(), 4);
+        Assert.Equal(["İstanbul"], geocoding.Queries);
     }
 
     [Fact]

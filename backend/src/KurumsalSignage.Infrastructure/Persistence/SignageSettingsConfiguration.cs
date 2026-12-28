@@ -20,6 +20,10 @@ public sealed class SignageSettingsConfiguration : IEntityTypeConfiguration<Sign
             .HasMaxLength(SignageSettings.WeatherDetailsMaxLength)
             .IsRequired()
             .HasDefaultValue(string.Empty);
+        builder.Property(settings => settings.WeatherLocationName).HasColumnName("weather_location_name")
+            .HasMaxLength(SignageSettings.WeatherLocationMaxLength);
+        builder.Property(settings => settings.WeatherLatitude).HasColumnName("weather_latitude");
+        builder.Property(settings => settings.WeatherLongitude).HasColumnName("weather_longitude");
 
         builder.HasData(new
         {

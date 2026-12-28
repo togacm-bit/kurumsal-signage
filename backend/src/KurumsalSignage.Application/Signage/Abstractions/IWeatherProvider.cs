@@ -9,5 +9,5 @@ namespace KurumsalSignage.Application.Signage.Abstractions;
 /// </summary>
 public interface IWeatherProvider
 {
-    Task<WeatherReading?> FetchCurrentAsync(CancellationToken cancellationToken);
+    Task<WeatherReading?> FetchCurrentAsync(WeatherCoordinates coordinates, CancellationToken cancellationToken);
 }

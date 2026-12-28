@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Application.Signage.Abstractions;
 using KurumsalSignage.Domain.Signage;
 
@@ -23,7 +24,9 @@ public sealed class OpenMeteoWeatherProvider : IWeatherProvider
         _options = options;
     }
 
-    public async Task<WeatherReading?> FetchCurrentAsync(CancellationToken cancellationToken)
+    public async Task<WeatherReading?> FetchCurrentAsync(
+        WeatherCoordinates coordinates,
+        CancellationToken cancellationToken)
     {
         if (!_options.IsEnabled || _options.BaseAddress is null)
         {
@@ -36,7 +39,7 @@ public sealed class OpenMeteoWeatherProvider : IWeatherProvider
             var baseUri = _options.BaseAddress.AbsoluteUri;
             var separator = _options.BaseAddress.Query.Length == 0 ? '?' : '&';
             var url = FormattableString.Invariant(
-                $"{baseUri}{separator}latitude={_options.Latitude}&longitude={_options.Longitude}&current=temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m,wind_direction_10m");
+                $"{baseUri}{separator}latitude={coordinates.Latitude}&longitude={coordinates.Longitude}&current=temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m,wind_direction_10m");
 
             using var response = await client.GetAsync(
                 url,

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using KurumsalSignage.Application.Signage;
 using KurumsalSignage.Infrastructure.Weather;
 
 namespace KurumsalSignage.IntegrationTests;
@@ -7,12 +8,12 @@ namespace KurumsalSignage.IntegrationTests;
 [Trait("Category", "Integration")]
 public sealed class OpenMeteoWeatherProviderTests
 {
+    private static readonly WeatherCoordinates Coordinates = new(41.0083, 28.9784);
+
     private static WeatherOptions Options() => new()
     {
         IsEnabled = true,
-        BaseAddress = new Uri("https://weather.test/v1/forecast"),
-        Latitude = 41.0083,
-        Longitude = 28.9784
+        BaseAddress = new Uri("https://weather.test/v1/forecast")
     };
 
     private static OpenMeteoWeatherProvider Provider(string responseJson, out Func<string?> capturedUrl)
@@ -48,7 +49,7 @@ public sealed class OpenMeteoWeatherProviderTests
             """;
         var provider = Provider(json, out var capturedUrl);
 
-        var reading = await provider.FetchCurrentAsync(CancellationToken.None);
+        var reading = await provider.FetchCurrentAsync(Coordinates, CancellationToken.None);
 
         Assert.NotNull(reading);
         Assert.Equal("Parçalı bulutlu", reading!.Description);
@@ -88,7 +89,7 @@ public sealed class OpenMeteoWeatherProviderTests
             """;
         var provider = Provider(json, out _);
 
-        var reading = await provider.FetchCurrentAsync(CancellationToken.None);
+        var reading = await provider.FetchCurrentAsync(Coordinates, CancellationToken.None);
 
         Assert.NotNull(reading);
         Assert.Equal("Açık", reading!.Description);
@@ -107,8 +108,8 @@ public sealed class OpenMeteoWeatherProviderTests
         var withoutTemperature = Provider("""{ "current": { "weather_code": 0 } }""", out _);
         var withoutCode = Provider("""{ "current": { "temperature_2m": 20, "precipitation": 0.5 } }""", out _);
 
-        Assert.Null(await withoutTemperature.FetchCurrentAsync(CancellationToken.None));
-        Assert.Null(await withoutCode.FetchCurrentAsync(CancellationToken.None));
+        Assert.Null(await withoutTemperature.FetchCurrentAsync(Coordinates, CancellationToken.None));
+        Assert.Null(await withoutCode.FetchCurrentAsync(Coordinates, CancellationToken.None));
     }
 
     private sealed class FakeHttpClientFactory(Func<HttpRequestMessage, HttpResponseMessage> responder)

@@ -67,8 +67,9 @@ public sealed class WeatherOptionsTests
 
         Assert.True(options.IsEnabled);
         Assert.Equal("https://weather.test/v1/forecast", options.BaseAddress!.AbsoluteUri);
-        Assert.Equal(41.0083, options.Latitude);
-        Assert.Equal(28.9784, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(41.0083, options.Location!.Latitude);
+        Assert.Equal(28.9784, options.Location!.Longitude);
         Assert.Equal(30, options.RefreshIntervalMinutes);
     }
 
@@ -85,8 +86,9 @@ public sealed class WeatherOptionsTests
             ("Weather:RefreshIntervalMinutes", interval.ToString(CultureInfo.InvariantCulture))));
 
         Assert.True(options.IsEnabled);
-        Assert.Equal(latitude, options.Latitude);
-        Assert.Equal(longitude, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(latitude, options.Location!.Latitude);
+        Assert.Equal(longitude, options.Location!.Longitude);
         Assert.Equal(interval, options.RefreshIntervalMinutes);
     }
 
@@ -114,6 +116,17 @@ public sealed class WeatherOptionsTests
         var options = Parse(entries);
 
         Assert.True(options.IsEnabled);
+        Assert.Null(options.Location);
+    }
+
+    [Fact]
+    public void MissingEnvironmentCoordinates_HasNoLocationOrError()
+    {
+        var options = Parse(Case(("Weather:BaseAddress", "https://weather.test/v1/forecast")));
+
+        Assert.True(options.IsEnabled);
+        Assert.Null(options.Location);
+        Assert.Null(options.ValidationError);
     }
 
     [Fact]
@@ -129,8 +142,9 @@ public sealed class WeatherOptionsTests
             ("Weather:RefreshIntervalMinutes", "45")), turkish);
 
         Assert.True(options.IsEnabled);
-        Assert.Equal(41.0083, options.Latitude);
-        Assert.Equal(28.9784, options.Longitude);
+        Assert.NotNull(options.Location);
+        Assert.Equal(41.0083, options.Location!.Latitude);
+        Assert.Equal(28.9784, options.Location!.Longitude);
         Assert.Equal(45, options.RefreshIntervalMinutes);
     }
 }

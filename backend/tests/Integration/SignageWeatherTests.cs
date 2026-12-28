@@ -79,6 +79,16 @@ public sealed class SignageWeatherTests : IdentityTestBase
     }
 
     [Fact]
+    public void GeocodingHttpClient_HasTenSecondTimeout()
+    {
+        var httpClientFactory = Factory.Services.GetRequiredService<IHttpClientFactory>();
+
+        using var client = httpClientFactory.CreateClient(OpenMeteoGeocodingProvider.ClientName);
+
+        Assert.Equal(TimeSpan.FromSeconds(10), client.Timeout);
+    }
+
+    [Fact]
     public async Task ScreenEndpoint_DoesNotWaitForUpstreamFetch()
     {
         Clock.Set(Now);

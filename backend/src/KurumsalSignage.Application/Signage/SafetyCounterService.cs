@@ -18,7 +18,12 @@ public sealed class SafetyCounterService
     private readonly SignageAlertService _alertService;
     private readonly SignageBroadcastService _broadcastService;
     private readonly ISignageScreenNotifier _screenNotifier;
+    private readonly IGeocodingProvider _geocodingProvider;
+    private readonly IWeatherRefreshTrigger _weatherRefreshTrigger;
     private readonly TimeProvider _clock;
+
+    public const int WeatherSearchQueryMinLength = 2;
+    public const int WeatherSearchQueryMaxLength = 80;
 
     public SafetyCounterService(
         ISafetyCounterRepository repository,
@@ -27,6 +32,8 @@ public sealed class SafetyCounterService
         SignageAlertService alertService,
         SignageBroadcastService broadcastService,
         ISignageScreenNotifier screenNotifier,
+        IGeocodingProvider geocodingProvider,
+        IWeatherRefreshTrigger weatherRefreshTrigger,
         TimeProvider clock)
     {
         _repository = repository;
@@ -35,6 +42,8 @@ public sealed class SafetyCounterService
         _alertService = alertService;
         _broadcastService = broadcastService;
         _screenNotifier = screenNotifier;
+        _geocodingProvider = geocodingProvider;
+        _weatherRefreshTrigger = weatherRefreshTrigger;
         _clock = clock;
     }
 
@@ -204,12 +213,14 @@ public sealed class SafetyCounterService
         var settings = await _repository.FindSettingsAsync(cancellationToken);
         var stored = WeatherDisplayDetails.Deserialize(settings?.WeatherDetails);
         var details = WeatherDisplayDetails.TryNormalize(stored, out var normalized) ? normalized : [];
-        return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(details));
+        return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(details, LocationOf(settings)));
     }
 
     public async Task<ServiceResult<WeatherSettingsState>> UpdateWeatherSettingsAsync(
         UserRole actorRole,
         IReadOnlyList<string>? details,
+        WeatherLocation? location,
+        bool locationProvided,
         CancellationToken cancellationToken)
     {
         if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
@@ -222,6 +233,15 @@ public sealed class SafetyCounterService
             return ServiceResult<WeatherSettingsState>.Failure(SignageErrors.InvalidWeatherDetail());
         }
 
+        WeatherLocation? normalizedLocation = null;
+        if (locationProvided && location is not null)
+        {
+            if (!TryNormalizeLocation(location, out normalizedLocation))
+            {
+                return ServiceResult<WeatherSettingsState>.Failure(SignageErrors.InvalidWeatherLocation());
+            }
+        }
+
         var settings = await _repository.FindSettingsAsync(cancellationToken);
         if (settings is null)
         {
@@ -229,10 +249,121 @@ public sealed class SafetyCounterService
             _repository.AddSettings(settings);
         }
 
-        settings.UpdateWeatherDetails(normalized);
-        await _repository.SaveChangesAsync(cancellationToken);
-        await _screenNotifier.PublishChangedAsync(cancellationToken);
+        var previousLocation = LocationOf(settings);
+        var locationChanged = locationProvided && !SameLocation(previousLocation, normalizedLocation);
 
-        return ServiceResult<WeatherSettingsState>.Success(new WeatherSettingsState(normalized));
+        settings.UpdateWeatherDetails(normalized);
+        if (locationProvided)
+        {
+            if (normalizedLocation is null)
+            {
+                settings.ClearWeatherLocation();
+            }
+            else
+            {
+                settings.UpdateWeatherLocation(
+                    normalizedLocation.Name,
+                    normalizedLocation.Latitude,
+                    normalizedLocation.Longitude);
+            }
+        }
+
+        await _repository.SaveChangesAsync(cancellationToken);
+        if (locationChanged)
+        {
+            _weatherRefreshTrigger.ClearCache();
+        }
+
+        await _screenNotifier.PublishChangedAsync(cancellationToken);
+        if (locationChanged)
+        {
+            _weatherRefreshTrigger.StartLocationChangeRefresh();
+        }
+
+        return ServiceResult<WeatherSettingsState>.Success(
+            new WeatherSettingsState(normalized, LocationOf(settings)));
+    }
+
+    public async Task<ServiceResult<WeatherLocationSearchResponse>> SearchWeatherLocationsAsync(
+        UserRole actorRole,
+        string? query,
+        CancellationToken cancellationToken)
+    {
+        if (!RolePermissions.Has(actorRole, Permission.ManageSafetyCounter))
+        {
+            return ServiceResult<WeatherLocationSearchResponse>.Failure(SignageErrors.Forbidden());
+        }
+
+        var trimmed = query?.Trim();
+        if (trimmed is null
+            || trimmed.Length < WeatherSearchQueryMinLength
+            || trimmed.Length > WeatherSearchQueryMaxLength)
+        {
+            return ServiceResult<WeatherLocationSearchResponse>.Failure(SignageErrors.InvalidWeatherQuery());
+        }
+
+        var results = await _geocodingProvider.SearchAsync(trimmed, cancellationToken);
+        if (results is null)
+        {
+            return ServiceResult<WeatherLocationSearchResponse>.Failure(SignageErrors.WeatherGeocodingUnavailable());
+        }
+
+        return ServiceResult<WeatherLocationSearchResponse>.Success(
+            new WeatherLocationSearchResponse(results.Take(5).ToList()));
+    }
+
+    private static WeatherLocation? LocationOf(SignageSettings? settings)
+    {
+        if (settings?.WeatherLocationName is null
+            || settings.WeatherLatitude is null
+            || settings.WeatherLongitude is null)
+        {
+            return null;
+        }
+
+        return new WeatherLocation(
+            settings.WeatherLocationName,
+            settings.WeatherLatitude.Value,
+            settings.WeatherLongitude.Value);
+    }
+
+    private static bool TryNormalizeLocation(WeatherLocation location, out WeatherLocation? normalized)
+    {
+        normalized = null;
+        if (location.Name is null)
+        {
+            return false;
+        }
+
+        var trimmed = location.Name.Trim();
+        if (trimmed.Length == 0 || trimmed.Length > SignageSettings.WeatherLocationMaxLength)
+        {
+            return false;
+        }
+
+        if (!double.IsFinite(location.Latitude) || location.Latitude < -90 || location.Latitude > 90)
+        {
+            return false;
+        }
+
+        if (!double.IsFinite(location.Longitude) || location.Longitude < -180 || location.Longitude > 180)
+        {
+            return false;
+        }
+
+        normalized = new WeatherLocation(trimmed, location.Latitude, location.Longitude);
+        return true;
+    }
+
+    private static bool SameLocation(WeatherLocation? first, WeatherLocation? second)
+    {
+        if (first is null || second is null)
+        {
+            return first is null && second is null;
+        }
+
+        return string.Equals(first.Name, second.Name, StringComparison.Ordinal)
+            && first.Latitude.Equals(second.Latitude)
+            && first.Longitude.Equals(second.Longitude);
     }
 }
