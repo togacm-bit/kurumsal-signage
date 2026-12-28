@@ -249,8 +249,16 @@ export function TrainingMediaParticipantPanel({
       }
       setCurrent(result);
       setLoadError(null);
-      if (refreshMedia && result.channelOpen && result.mediaAvailable && isJoined) {
-        await adapterRef.current?.refreshAll();
+      const adapter = adapterRef.current;
+      if (refreshMedia && result.channelOpen && result.mediaAvailable && isJoined && adapter) {
+        if (result.floorStatus !== 'granted' && adapter.isOpen('floor')) {
+          await adapter.close('floor');
+          desiredRef.current.clear();
+          setPublished(new Set());
+          setLocalVideo(null);
+          setFloorStatus('disconnected');
+        }
+        await adapter.refreshAll();
       }
     } catch (caught) {
       if (mountedRef.current) {

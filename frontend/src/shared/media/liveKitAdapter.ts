@@ -94,6 +94,20 @@ function errorCodeOf(error: unknown): MediaErrorCode {
   return 'publish_failed';
 }
 
+function isStateConflict(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  const code = (error as { code?: string } | null)?.code;
+  return (
+    status === 409 &&
+    (code === 'media_channel_closed' ||
+      code === 'floor_not_granted' ||
+      code === 'not_joined' ||
+      code === 'floor_request_not_found' ||
+      code === 'media_consent_required' ||
+      code === 'operation_conflict')
+  );
+}
+
 function remoteMediaTrack(track: unknown): { kind: MediaKind; track: MediaStreamTrack } | null {
   const candidate = track as { kind?: string; mediaStreamTrack?: MediaStreamTrack } | null;
   if (!candidate || (candidate.kind !== 'video' && candidate.kind !== 'audio')) {
@@ -149,8 +163,10 @@ export class LiveKitMediaAdapter {
         room: spec.room,
         participantUserId: spec.participantUserId ?? null
       });
-    } catch {
-      this.emitError(key, 'connection_failed');
+    } catch (error) {
+      if (!isStateConflict(error)) {
+        this.emitError(key, 'connection_failed');
+      }
       this.state(key, 'disconnected');
       return;
     }

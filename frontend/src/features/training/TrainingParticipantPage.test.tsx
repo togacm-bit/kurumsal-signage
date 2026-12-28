@@ -34,6 +34,7 @@ const adapterMock = vi.hoisted(() => {
     openCalls: Array<{ key: string; spec: Record<string, unknown> }> = [];
     setSourcesCalls: Array<{ key: string; sources: string[] }> = [];
     closeCalls: string[] = [];
+    callLog: string[] = [];
     refreshAllCalls = 0;
     closeAllCalls = 0;
 
@@ -85,10 +86,12 @@ const adapterMock = vi.hoisted(() => {
 
     async refreshAll() {
       this.refreshAllCalls += 1;
+      this.callLog.push('refreshAll');
     }
 
     async close(key: string) {
       this.closeCalls.push(key);
+      this.callLog.push(`close:${key}`);
       this.openKeys.delete(key);
     }
 
@@ -778,6 +781,17 @@ describe('TrainingParticipantPage', () => {
     );
     expect(adapter.setSourcesCalls.at(-1)?.sources).not.toContain('microphone');
     expect(playSpy).toBeDefined();
+
+    media = { ...media, floorStatus: 'none' };
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    await waitFor(() => expect(adapter.closeCalls).toContain('floor'));
+    const closeIndex = adapter.callLog.lastIndexOf('close:floor');
+    const refreshIndex = adapter.callLog.lastIndexOf('refreshAll');
+    expect(closeIndex).toBeGreaterThanOrEqual(0);
+    expect(refreshIndex).toBeGreaterThan(closeIndex);
+    expect(screen.queryByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).not.toBeInTheDocument();
   });
 
   it('shows device permission, connection and media error states', async () => {

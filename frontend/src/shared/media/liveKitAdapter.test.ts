@@ -194,5 +194,9 @@ describe('LiveKitMediaAdapter', () => {
     requestToken.mockRejectedValueOnce(new Error('offline'));
     await adapter.open('floor:user-1', { room: 'floor', participantUserId: 'user-1' });
     expect(errors).toContainEqual({ key: 'floor:user-1', code: 'connection_failed' });
+
+    requestToken.mockRejectedValueOnce({ status: 409, code: 'floor_not_granted' });
+    await adapter.open('floor:user-2', { room: 'floor', participantUserId: 'user-2' });
+    expect(errors.filter((error) => error.key === 'floor:user-2')).toEqual([]);
   });
 });

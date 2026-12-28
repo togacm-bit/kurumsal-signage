@@ -235,8 +235,26 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
       setCurrent(result);
       currentRef.current = result;
       setLoadError(null);
-      if (refreshMedia && result.channelOpen && result.mediaAvailable) {
-        await adapterRef.current?.refreshAll();
+      const adapter = adapterRef.current;
+      if (refreshMedia && result.channelOpen && result.mediaAvailable && adapter) {
+        const grantedKeys = new Set(
+          result.grantedParticipants.map((person) => `floor:${person.userId}`)
+        );
+        for (const key of adapter.keys()) {
+          if (key.startsWith('floor:') && !grantedKeys.has(key)) {
+            await adapter.close(key);
+          }
+        }
+        setFloorTracks((previous) => {
+          const next: typeof previous = {};
+          for (const [userId, tracks] of Object.entries(previous)) {
+            if (grantedKeys.has(`floor:${userId}`)) {
+              next[userId] = tracks;
+            }
+          }
+          return next;
+        });
+        await adapter.refreshAll();
       }
     } catch (caught) {
       if (mountedRef.current) {
