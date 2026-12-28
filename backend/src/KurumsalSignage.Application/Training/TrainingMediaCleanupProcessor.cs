@@ -38,6 +38,9 @@ public sealed class TrainingMediaCleanupProcessor
         }
 
         var now = _clock.GetUtcNow().ToUniversalTime();
+        var active = await _repository.FindActiveAsync(cancellationToken);
+        var activeSessionId = active?.Id;
+        var activeChannelOpen = active is not null && active.MediaChannelOpen;
         var handled = 0;
         var changed = false;
         foreach (var job in jobs)
@@ -50,7 +53,7 @@ public sealed class TrainingMediaCleanupProcessor
             bool success;
             try
             {
-                success = await ProcessJobAsync(job, cancellationToken);
+                success = await ProcessJobAsync(job, activeSessionId, activeChannelOpen, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -78,10 +81,13 @@ public sealed class TrainingMediaCleanupProcessor
         return handled;
     }
 
-    private async Task<bool> ProcessJobAsync(TrainingMediaCleanupJob job, CancellationToken cancellationToken)
+    private async Task<bool> ProcessJobAsync(
+        TrainingMediaCleanupJob job,
+        Guid? activeSessionId,
+        bool activeChannelOpen,
+        CancellationToken cancellationToken)
     {
-        var active = await _repository.FindActiveAsync(cancellationToken);
-        var sessionActive = active is not null && active.Id == job.SessionId && active.MediaChannelOpen;
+        var sessionActive = activeSessionId is not null && activeSessionId == job.SessionId && activeChannelOpen;
 
         switch (job.Kind)
         {
