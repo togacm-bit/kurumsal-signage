@@ -330,6 +330,24 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
     });
   }, [current?.channelOpen, current?.mediaAvailable, current?.sessionId, grantedIds]);
 
+  useEffect(() => {
+    const adapter = adapterRef.current;
+    if (!adapter || !current?.channelOpen || !current.mediaAvailable || connectionStatus !== 'disconnected') {
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (adapter.isOpen('main')) {
+        void adapter.refresh('main');
+      } else {
+        void adapter.open('main', {
+          room: 'main',
+          publishSources: [...desiredRef.current]
+        });
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [connectionStatus, current?.channelOpen, current?.mediaAvailable]);
+
   async function handleOpenChannel() {
     setActionError(null);
     setBusy('open');

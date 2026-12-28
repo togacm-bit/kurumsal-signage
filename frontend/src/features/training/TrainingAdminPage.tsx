@@ -169,6 +169,7 @@ export function TrainingAdminPage() {
       onReconnected: () => {
         stopPolling();
         void reloadCurrent();
+        setMediaSignal((previous) => previous + 1);
       },
       onDisconnected: () => {
         void reloadCurrent();

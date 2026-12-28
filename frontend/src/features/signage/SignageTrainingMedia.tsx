@@ -22,12 +22,26 @@ export function SignageTrainingMedia({ media }: SignageTrainingMediaProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRef = useRef(media);
   const adapterRef = useRef<LiveKitMediaAdapter | null>(null);
+  const connectionLostRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     mediaRef.current = media;
   }, [media]);
 
   useEffect(() => {
+    let disposed = false;
+    const clearRetry = () => {
+      if (retryTimerRef.current !== null) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
+    const openSignage = () => {
+      if (!disposed) {
+        void adapter.open('signage', { room: 'main', publishSources: [] });
+      }
+    };
     const adapter = new LiveKitMediaAdapter({
       requestToken: async () => {
         const latest = mediaRef.current;
@@ -59,16 +73,38 @@ export function SignageTrainingMedia({ media }: SignageTrainingMediaProps) {
         if (event.key !== 'signage') {
           return;
         }
-        setConnectionLost(event.status === 'disconnected');
+        const lost = event.status === 'disconnected';
+        connectionLostRef.current = lost;
+        setConnectionLost(lost);
+        if (lost && !disposed) {
+          clearRetry();
+          retryTimerRef.current = setTimeout(openSignage, 2000);
+        } else if (!lost) {
+          clearRetry();
+        }
       }
     });
     adapterRef.current = adapter;
-    void adapter.open('signage', { room: 'main', publishSources: [] });
+    openSignage();
     return () => {
+      disposed = true;
+      clearRetry();
       void adapter.closeAll();
       adapterRef.current = null;
     };
   }, [media.url, media.room]);
+
+  useEffect(() => {
+    const adapter = adapterRef.current;
+    if (!adapter || !connectionLostRef.current) {
+      return;
+    }
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    void adapter.open('signage', { room: 'main', publishSources: [] });
+  }, [media.token]);
 
   useEffect(() => {
     const element = videoRef.current;

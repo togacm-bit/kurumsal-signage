@@ -1395,4 +1395,29 @@ describe('TrainingAdminPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kanalı aç' })).toBeDisabled();
   });
+
+  it('refreshes media connections when the hub reconnects', async () => {
+    let mediaCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () => {
+          mediaCalls += 1;
+          return jsonResponse({ ...closedMedia, sessionId: 'session-1', channelOpen: true });
+        }
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+    const callsBefore = mediaCalls;
+
+    await act(async () => {
+      hub.handlers!.onReconnected?.();
+    });
+    await waitFor(() => expect(adapter.refreshAllCalls).toBeGreaterThan(0));
+    expect(mediaCalls).toBeGreaterThan(callsBefore);
+  });
 });

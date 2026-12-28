@@ -320,6 +320,46 @@ export function TrainingMediaParticipantPanel({
   }, [isJoined, current?.channelOpen, current?.mediaAvailable, current?.floorStatus, closeAllMedia]);
 
   useEffect(() => {
+    const adapter = adapterRef.current;
+    if (!adapter || !isJoined || !current?.channelOpen || !current.mediaAvailable) {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    if (connectionStatus === 'disconnected') {
+      timer = setTimeout(() => {
+        if (adapter.isOpen('main')) {
+          void adapter.refresh('main');
+        } else {
+          void adapter.open('main', { room: 'main', publishSources: [] });
+        }
+      }, 3000);
+    } else if (current.floorStatus === 'granted' && floorStatus === 'disconnected') {
+      timer = setTimeout(() => {
+        if (adapter.isOpen('floor')) {
+          void adapter.refresh('floor');
+        } else {
+          void adapter.open('floor', {
+            room: 'floor',
+            publishSources: [...desiredRef.current]
+          });
+        }
+      }, 3000);
+    }
+    return () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+    };
+  }, [
+    connectionStatus,
+    floorStatus,
+    isJoined,
+    current?.channelOpen,
+    current?.mediaAvailable,
+    current?.floorStatus
+  ]);
+
+  useEffect(() => {
     const status = current?.floorStatus ?? 'none';
     const previous = previousFloorRef.current;
     if (previous === 'granted' && status !== 'granted' && current?.channelOpen) {

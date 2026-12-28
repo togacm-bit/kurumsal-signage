@@ -850,4 +850,44 @@ describe('TrainingParticipantPage', () => {
       })
     ).toBeInTheDocument();
   });
+
+  it('refreshes media connections when the hub reconnects', async () => {
+    let mediaCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () => {
+          mediaCalls += 1;
+          return jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            isJoined: true
+          });
+        }
+      })
+    );
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-channel-status');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+    const callsBefore = mediaCalls;
+
+    await act(async () => {
+      hub.handlers!.onReconnected?.();
+    });
+    await waitFor(() => expect(adapter.refreshAllCalls).toBeGreaterThan(0));
+    expect(mediaCalls).toBeGreaterThan(callsBefore);
+  });
 });

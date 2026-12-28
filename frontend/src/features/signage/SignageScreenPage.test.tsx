@@ -70,6 +70,7 @@ vi.mock('../../shared/api/trainingHub', () => ({
 
 const adapterMock = vi.hoisted(() => {
   interface AdapterOptions {
+    requestToken?: (request: unknown) => Promise<{ token: string }>;
     onRemoteTrack?: (event: unknown) => void;
     onRemoteTrackRemoved?: (event: unknown) => void;
     onState?: (event: unknown) => void;
@@ -79,6 +80,7 @@ const adapterMock = vi.hoisted(() => {
     options: AdapterOptions;
     openKeys = new Set<string>();
     openCalls: Array<{ key: string; spec: Record<string, unknown> }> = [];
+    requestedTokens: string[] = [];
     closeAllCalls = 0;
 
     constructor(options: AdapterOptions) {
@@ -97,6 +99,10 @@ const adapterMock = vi.hoisted(() => {
     async open(key: string, spec: Record<string, unknown>) {
       this.openCalls.push({ key, spec });
       this.openKeys.add(key);
+      if (this.options.requestToken) {
+        const token = await this.options.requestToken({ room: spec.room });
+        this.requestedTokens.push(token.token);
+      }
       this.options.onState?.({ key, status: 'connected' });
     }
 
@@ -115,6 +121,10 @@ const adapterMock = vi.hoisted(() => {
 
     emitRemoteTrack(event: unknown) {
       this.options.onRemoteTrack?.(event);
+    }
+
+    emitState(status: string) {
+      this.options.onState?.({ key: 'signage', status });
     }
   }
   const state = { instances: [] as FakeAdapter[] };
@@ -1895,5 +1905,39 @@ describe('SignageScreenPage', () => {
           (call.spec.publishSources as string[]).length === 0
       )
     ).toBe(true);
+  });
+
+  it('reconnects signage media with a fresh token after disconnect', async () => {
+    let media = {
+      url: 'wss://livekit.factory.local',
+      room: 'training-t1',
+      token: 'signage-token-1',
+      expiresAtUtc: '2026-12-20T10:02:00Z'
+    };
+    let payload = screenPayload({
+      broadcast: liveBroadcast({ training: { ...liveTraining(), media } })
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(payload)));
+
+    render(<SignageScreenPage />);
+    expect(await screen.findByTestId('screen-live-training')).toBeInTheDocument();
+    await waitFor(() => expect(adapterMock.state.instances.length).toBeGreaterThan(0));
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.requestedTokens).toEqual(['signage-token-1']));
+
+    act(() => {
+      adapter.emitState('disconnected');
+    });
+    expect(await screen.findByText('Medya bağlantısı kurulamadı. Yeniden denenecek.', { selector: 'p' })).toBeInTheDocument();
+
+    media = { ...media, token: 'signage-token-2', expiresAtUtc: '2026-12-20T10:04:00Z' };
+    payload = screenPayload({
+      broadcast: liveBroadcast({ training: { ...liveTraining(), media } })
+    });
+    await act(async () => {
+      trainingHubMock.handlers?.onMediaChanged?.();
+    });
+    await waitFor(() => expect(adapter.requestedTokens).toContain('signage-token-2'));
+    expect(adapter.openCalls.length).toBeGreaterThanOrEqual(2);
   });
 });
