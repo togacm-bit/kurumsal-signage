@@ -20,7 +20,7 @@ Medya iletimi fabrika sunucusunda çalışan **on-prem LiveKit SFU** (Docker/ser
 yerleşik TURN'ü dahil) üzerinden yapılır. Backend, LiveKit API anahtarıyla imzalanmış kısa ömürlü
 HS256 oda jetonlarını kendi içinde üretir (yeni NuGet sunucu SDK'sı eklenmez) ve LiveKit
 RoomService API'sini yalnız oda/katılımcı temizliği için çağırır. Frontend, `livekit-client`
-2.26.3 (Apache-2.0) paketini `shared/media` altındaki ince bir adaptör arkasında kullanır.
+2.26.3 (Apache-2.0) paketini `shared/media` altındaki ince bir adaptör arkasında kullanır. Sunucu tarafı referans dağıtım sürümü `livekit/livekit-server:v1.9.11` olarak sabitlenir (TLS/WSS, 7880 HTTP/WS, 7881 TCP ve 7882/UDP RTC portları; sürüm yükseltmesi ayrı değişiklik ve duman testi gerektirir).
 
 Odalar izolasyonu sağlar: ana oda `training-{sessionId}` (eğitmen yayınlar; katılmış
 `Katılımcı` ve signage abone olur; katılımcı yayın yapamaz) ve söz verilen her katılımcı için ayrı
