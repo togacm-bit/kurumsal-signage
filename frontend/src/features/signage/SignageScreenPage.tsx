@@ -16,6 +16,7 @@ import { PresentationContent } from '../../shared/components/PresentationContent
 import { texts } from '../../shared/texts';
 import { LiveMessage } from '../../shared/ui';
 import { formatIstanbulDateTime, optionLetter } from './signageBroadcastFormat';
+import { SignageTrainingMedia } from './SignageTrainingMedia';
 import { WeatherWidget } from './WeatherWidget';
 
 /** Dakikalık ekran yenileme (plan 0003 R-1): yeni takvim gününde sayaç kendiliğinden güncellenir. */
@@ -276,6 +277,7 @@ export function SignageScreenPage() {
     const trainingConnection = createTrainingConnection({
       onSessionChanged: resync,
       onParticipantsChanged: () => {},
+      onMediaChanged: resync,
       onReconnected: resync
     });
     void trainingConnection.start();
@@ -535,6 +537,7 @@ export function SignageScreenPage() {
             <span className="ks-visually-hidden">{texts.presentationHeading}: </span>
             {positionText}
           </p>
+          {training.media && <SignageTrainingMedia media={training.media} />}
           <div data-testid="live-training-presentation">
             <PresentationContent content={presentation} />
           </div>
@@ -588,6 +591,7 @@ export function SignageScreenPage() {
           <span className="ks-visually-hidden">{texts.signageStartedAtLabel}: </span>
           {formatIstanbulDateTime(training.startedAtUtc)}
         </p>
+        {training.media && <SignageTrainingMedia media={training.media} />}
       </div>
     );
   }

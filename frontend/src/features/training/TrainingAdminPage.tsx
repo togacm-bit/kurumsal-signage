@@ -16,6 +16,7 @@ import {
   type TrainingSessionView
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
+import { TrainingMediaAdminPanel } from './TrainingMediaAdminPanel';
 import { Button, FormField, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
@@ -62,6 +63,7 @@ export function TrainingAdminPage() {
   const [ending, setEnding] = useState(false);
   const [presentationError, setPresentationError] = useState<string | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  const [mediaSignal, setMediaSignal] = useState(0);
 
   const reloadCurrent = useCallback(async () => {
     try {
@@ -159,6 +161,9 @@ export function TrainingAdminPage() {
       },
       onParticipantsChanged: (participants: TrainingParticipant[]) => {
         setActive((previous) => (previous ? { ...previous, participants } : previous));
+      },
+      onMediaChanged: () => {
+        setMediaSignal((previous) => previous + 1);
       },
       onReconnected: () => {
         stopPolling();
@@ -457,6 +462,7 @@ export function TrainingAdminPage() {
                   </div>
                 </section>
               )}
+              <TrainingMediaAdminPanel sessionId={active.id} mediaSignal={mediaSignal} />
               <h3>{texts.trainingParticipantsHeading}</h3>
               {active.participants.length === 0 ? (
                 <div className="ks-empty-state">

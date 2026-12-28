@@ -10,6 +10,7 @@ import {
   type TrainingParticipantSession
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
+import { TrainingMediaParticipantPanel } from './TrainingMediaParticipantPanel';
 import { texts } from '../../shared/texts';
 import { LiveMessage } from '../../shared/ui';
 
@@ -28,6 +29,7 @@ export function TrainingParticipantPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [mediaSignal, setMediaSignal] = useState(0);
 
   const reload = useCallback(async () => {
     try {
@@ -81,6 +83,9 @@ export function TrainingParticipantPage() {
         void reload();
       },
       onParticipantsChanged: () => {},
+      onMediaChanged: () => {
+        setMediaSignal((previous) => previous + 1);
+      },
       onReconnected: () => {
         stopPolling();
         void reload();
@@ -235,6 +240,11 @@ export function TrainingParticipantPage() {
                       <PresentationContent content={activeSession.presentation} />
                     </section>
                   )}
+                  <TrainingMediaParticipantPanel
+                    sessionId={activeSession.id}
+                    isJoined={myParticipation.isOpen}
+                    mediaSignal={mediaSignal}
+                  />
                   <button
                     type="button"
                     onClick={() => void handleLeave()}

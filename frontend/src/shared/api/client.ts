@@ -311,6 +311,14 @@ export interface SignageBroadcastTraining {
   equipmentNames: string[];
   startedAtUtc: string;
   presentation: SignageBroadcastPresentation | null;
+  media?: SignageBroadcastMedia | null;
+}
+
+export interface SignageBroadcastMedia {
+  url: string;
+  room: string;
+  token: string;
+  expiresAtUtc: string;
 }
 
 export interface SignageBroadcast {
@@ -636,6 +644,94 @@ export function joinTraining(): Promise<TrainingMyParticipation> {
 
 export function leaveTraining(): Promise<TrainingMyParticipation> {
   return apiRequest<TrainingMyParticipation>('/api/training/participation/leave', { method: 'POST' });
+}
+
+export type TrainingMediaSource = 'camera' | 'microphone';
+export type TrainingFloorStatus = 'none' | 'pending' | 'granted';
+export type TrainingMediaRoom = 'main' | 'floor';
+
+export interface TrainingMediaPerson {
+  userId: string;
+  displayName: string;
+}
+
+export interface TrainingMediaConsent {
+  audio: boolean;
+  video: boolean;
+}
+
+export interface TrainingMediaCurrent {
+  sessionId: string | null;
+  channelOpen: boolean;
+  mediaAvailable: boolean;
+  canManageChannel: boolean;
+  isJoined: boolean;
+  floorStatus: TrainingFloorStatus;
+  pendingRequests: TrainingMediaPerson[];
+  grantedParticipants: TrainingMediaPerson[];
+  consents: TrainingMediaConsent;
+}
+
+export interface TrainingMediaTokenRequest {
+  room: TrainingMediaRoom;
+  participantUserId?: string | null;
+}
+
+export interface TrainingMediaTokenView {
+  url: string;
+  room: string;
+  token: string;
+  expiresAtUtc: string;
+}
+
+export function fetchTrainingMediaCurrent(): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/current');
+}
+
+export function openTrainingMediaChannel(): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/channel/open', { method: 'POST' });
+}
+
+export function closeTrainingMediaChannel(): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/channel/close', { method: 'POST' });
+}
+
+export function requestTrainingFloor(): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/floor/request', { method: 'POST' });
+}
+
+export function withdrawTrainingFloor(): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/floor/withdraw', { method: 'POST' });
+}
+
+export function grantTrainingFloor(userId: string): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/floor/grant', {
+    method: 'POST',
+    body: { userId }
+  });
+}
+
+export function revokeTrainingFloor(userId: string): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/floor/revoke', {
+    method: 'POST',
+    body: { userId }
+  });
+}
+
+export function checkTrainingMediaConsent(mediaType: ConsentType): Promise<TrainingMediaCurrent> {
+  return apiRequest<TrainingMediaCurrent>('/api/training/media/consent/check', {
+    method: 'POST',
+    body: { mediaType }
+  });
+}
+
+export function fetchTrainingMediaToken(
+  request: TrainingMediaTokenRequest
+): Promise<TrainingMediaTokenView> {
+  return apiRequest<TrainingMediaTokenView>('/api/training/media/token', {
+    method: 'POST',
+    body: request
+  });
 }
 
 export interface QuizQuestion {

@@ -6,6 +6,8 @@ const RECONNECT_RETRY_INTERVAL_MS = 30_000;
 export interface TrainingConnectionHandlers {
   onSessionChanged: (session: TrainingSessionSnapshot | null) => void;
   onParticipantsChanged: (participants: TrainingParticipant[]) => void;
+  /** İçeriksiz medya durum sinyali (spec 0035): kanal/söz/rıza değişiminde REST durumu tazelenir. */
+  onMediaChanged?: () => void;
   /** Otomatik reconnect veya manuel retry sonrası bağlantı kurulduğunda REST resync için çağrılır. */
   onReconnected?: () => void;
   /** İlk bağlantı başarısız olduğunda veya bağlantı koptuğunda yedek yenilemeyi başlatmak için çağrılır. */
@@ -85,6 +87,9 @@ export function createTrainingConnection(
   });
   connection.on('ParticipantsChanged', (participants: TrainingParticipant[]) => {
     handlers.onParticipantsChanged(participants ?? []);
+  });
+  connection.on('MediaChanged', () => {
+    handlers.onMediaChanged?.();
   });
   connection.onreconnected(() => {
     handlers.onReconnected?.();
