@@ -471,9 +471,9 @@ export function TrainingMediaParticipantPanel({
         <LiveMessage>{texts.loading}</LiveMessage>
       ) : current ? (
         <>
-          <p data-testid="participant-media-channel-status">
+          <LiveMessage as="p" data-testid="participant-media-channel-status">
             {channelOpen ? texts.trainingMediaChannelOpen : texts.trainingMediaChannelClosed}
-          </p>
+          </LiveMessage>
           {!available && <Notice variant="warning">{texts.trainingMediaUnavailable}</Notice>}
           {actionError && <Notice variant="error">{actionError}</Notice>}
           {deviceError && <Notice variant="error">{deviceError}</Notice>}
@@ -507,7 +507,7 @@ export function TrainingMediaParticipantPanel({
             <div className="ks-media-floor-actions">
               {status === 'none' && (
                 <>
-                  <p>{floorMessage ?? texts.trainingMediaFloorNone}</p>
+                  <LiveMessage as="p">{floorMessage ?? texts.trainingMediaFloorNone}</LiveMessage>
                   <Button
                     type="button"
                     variant="primary"

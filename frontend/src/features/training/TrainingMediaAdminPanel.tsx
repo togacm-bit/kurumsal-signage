@@ -455,10 +455,10 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
         <LiveMessage>{texts.loading}</LiveMessage>
       ) : current ? (
         <>
-          <p data-testid="media-channel-status">
+          <LiveMessage as="p" data-testid="media-channel-status">
             <strong>{texts.trainingMediaHeading}:</strong>{' '}
             {channelOpen ? texts.trainingMediaChannelOpen : texts.trainingMediaChannelClosed}
-          </p>
+          </LiveMessage>
           {!available && <Notice variant="warning">{texts.trainingMediaUnavailable}</Notice>}
           {actionError && <Notice variant="error">{actionError}</Notice>}
           {deviceError && <Notice variant="error">{deviceError}</Notice>}

@@ -272,9 +272,11 @@ export function TrainingAdminPage() {
 
     try {
       const summary = await endTrainingSession();
-      setActive(null);
-      setLastEnded(summary);
-      setStatusMessage(texts.trainingEndedStatus);
+      flushSync(() => {
+        setActive(null);
+        setLastEnded(summary);
+        setStatusMessage(texts.trainingEndedStatus);
+      });
     } catch (caught) {
       setEndError(messageOf(caught));
     } finally {

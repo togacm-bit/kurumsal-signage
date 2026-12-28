@@ -1246,6 +1246,7 @@ describe('TrainingAdminPage', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Kanalı aç' }));
     await waitFor(() => expect(screen.getByTestId('media-channel-status')).toHaveTextContent('Medya kanalı açık'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Medya kanalı açık'));
     const adapter = adapterMock.state.instances[0];
     await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
 
@@ -1267,6 +1268,7 @@ describe('TrainingAdminPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Kanalı kapat' }));
     await waitFor(() => expect(screen.getByTestId('media-channel-status')).toHaveTextContent('Medya kanalı kapalı'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Medya kanalı kapalı'));
     expect(adapter.closeAllCalls).toBeGreaterThanOrEqual(1);
     expect(screen.queryByTestId('trainer-media-controls')).not.toBeInTheDocument();
   });

@@ -739,6 +739,7 @@ describe('TrainingParticipantPage', () => {
     expect(await screen.findByTestId('participant-media-channel-status')).toHaveTextContent(
       'Medya kanalı açık'
     );
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Medya kanalı açık'));
     const adapter = adapterMock.state.instances[0];
     await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
     expect(adapter.openCalls.find((call) => call.key === 'main')?.spec).toMatchObject({ room: 'main' });
@@ -791,6 +792,7 @@ describe('TrainingParticipantPage', () => {
     const refreshIndex = adapter.callLog.lastIndexOf('refreshAll');
     expect(closeIndex).toBeGreaterThanOrEqual(0);
     expect(refreshIndex).toBeGreaterThan(closeIndex);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sözünüz kesildi.'));
     expect(screen.queryByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).not.toBeInTheDocument();
   });
 
