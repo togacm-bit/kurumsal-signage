@@ -24,9 +24,10 @@ RoomService API'sini yalnız oda/katılımcı temizliği için çağırır. Fron
 
 Odalar izolasyonu sağlar: ana oda `training-{sessionId}` (eğitmen yayınlar; katılmış
 `Katılımcı` ve signage abone olur; katılımcı yayın yapamaz) ve söz verilen her katılımcı için ayrı
-oda `training-{sessionId}-floor-{userId}` (yalnız o katılımcı yayınlar, yalnız eğitmen abone
-olur). Medya kanalı ve söz durumu PostgreSQL'de tutulur; değişimler içeriksiz SignalR
-`MediaChanged` sinyaliyle duyurulur ve yetkili REST uçlarından tazelenir.
+oda `training-{sessionId}-floor-{userId}-{grantId:N}` (her söz vermede yeni `grantId`; yalnız o
+katılımcı yayınlar, yalnız eğitmen abone olur; grant-başına oda nesli, eski bir temizlik işinin
+yeni grant'i kesmesini önler). Medya kanalı ve söz durumu PostgreSQL'de tutulur; değişimler
+içeriksiz SignalR `MediaChanged` sinyaliyle duyurulur ve yetkili REST uçlarından tazelenir.
 
 ## Consequences
 
