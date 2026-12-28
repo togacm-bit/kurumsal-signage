@@ -1,6 +1,6 @@
 # Spec 0034 — Hava durumu konumunun yönetim ekranından seçilmesi (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0034-plan.md`
 - Self-critique: done
