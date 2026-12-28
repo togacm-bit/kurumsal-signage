@@ -66,25 +66,6 @@ function signToken(role, room = ROOM) {
   return `${unsigned}.${signature}`;
 }
 
-function pageHtml(role, token) {
-  return `<!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><title>LiveKit smoke ${role}</title></head>
-<body><p id="status">starting ${role}</p>
-<script type="module">
-import { Room, RoomEvent } from '/livekit-client.esm.mjs';
-const role = ${JSON.stringify(role)};
-const token = ${JSON.stringify(token)};
-const report = (status, data = {}) =>
-  fetch('/result', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role, status, ...data })
-  }).catch(() => {});
-const room = new Room { };
-</script></body></html>`;
-}
-
-// Yukarıdaki şablonun `new Room()` çağrısı gerçek API ile aynı olmalı; ayrı yazılır.
 function buildPageHtml(role, token, floorToken) {
   return `<!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><title>LiveKit smoke ${role}</title></head>
