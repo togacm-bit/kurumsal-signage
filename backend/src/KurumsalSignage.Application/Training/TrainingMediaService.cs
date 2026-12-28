@@ -20,7 +20,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
     private readonly IAuditLogRepository _audit;
     private readonly IConsentStatusReader _consents;
     private readonly ITrainingMediaServer _server;
-    private readonly TrainingMediaCleanupProcessor _processor;
+    private readonly ITrainingMediaCleanupTrigger _cleanupTrigger;
     private readonly TimeProvider _clock;
 
     public TrainingMediaService(
@@ -29,7 +29,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
         IAuditLogRepository audit,
         IConsentStatusReader consents,
         ITrainingMediaServer server,
-        TrainingMediaCleanupProcessor processor,
+        ITrainingMediaCleanupTrigger cleanupTrigger,
         TimeProvider clock)
     {
         _repository = repository;
@@ -37,7 +37,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
         _audit = audit;
         _consents = consents;
         _server = server;
-        _processor = processor;
+        _cleanupTrigger = cleanupTrigger;
         _clock = clock;
     }
 
@@ -650,7 +650,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
         try
         {
             await _notifier.PublishMediaChangedAsync(cancellationToken);
-            await _processor.ProcessOnceAsync(cancellationToken);
+            _cleanupTrigger.RequestCleanup();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -704,7 +704,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
         try
         {
             await _notifier.PublishMediaChangedAsync(cancellationToken);
-            await _processor.ProcessOnceAsync(cancellationToken);
+            _cleanupTrigger.RequestCleanup();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -783,7 +783,7 @@ public sealed class TrainingMediaService : ITrainingMediaLifecycle, IConsentChan
             await _notifier.PublishMediaChangedAsync(cancellationToken);
             if (!granted)
             {
-                await _processor.ProcessOnceAsync(cancellationToken);
+                _cleanupTrigger.RequestCleanup();
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

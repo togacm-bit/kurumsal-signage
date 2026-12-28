@@ -114,6 +114,8 @@ builder.Services.AddSingleton(sp => new LiveKitAdminClient(
     sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<ITrainingMediaServer, LiveKitMediaServer>();
 builder.Services.AddScoped<IConsentStatusReader, ConsentStatusReader>();
+builder.Services.AddSingleton<TrainingMediaCleanupTrigger>();
+builder.Services.AddSingleton<ITrainingMediaCleanupTrigger>(sp => sp.GetRequiredService<TrainingMediaCleanupTrigger>());
 builder.Services.AddScoped<TrainingMediaCleanupProcessor>();
 builder.Services.AddScoped<TrainingMediaService>();
 builder.Services.AddScoped<ITrainingMediaLifecycle>(sp => sp.GetRequiredService<TrainingMediaService>());

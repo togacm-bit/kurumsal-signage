@@ -21,6 +21,8 @@ public sealed class FakeTrainingMediaServer : ITrainingMediaServer
 
     public bool FailDelete { get; set; }
 
+    public TimeSpan CallDelay { get; set; } = TimeSpan.Zero;
+
     public List<TrainingMediaTokenGrant> Grants { get; } = [];
 
     public List<FakeMediaCall> Calls { get; } = [];
@@ -34,7 +36,7 @@ public sealed class FakeTrainingMediaServer : ITrainingMediaServer
         return new TrainingMediaToken(value, grant.ExpiresAtUtc);
     }
 
-    public Task<bool> UpdateParticipantAsync(
+    public async Task<bool> UpdateParticipantAsync(
         string room,
         string identity,
         bool canPublish,
@@ -42,19 +44,34 @@ public sealed class FakeTrainingMediaServer : ITrainingMediaServer
         IReadOnlyList<string> canPublishSources,
         CancellationToken cancellationToken)
     {
+        if (CallDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(CallDelay, cancellationToken);
+        }
+
         Calls.Add(new FakeMediaCall("update", room, identity, canPublishSources.ToList(), canPublish));
-        return Task.FromResult(!FailUpdate);
+        return !FailUpdate;
     }
 
-    public Task<bool> RemoveParticipantAsync(string room, string identity, CancellationToken cancellationToken)
+    public async Task<bool> RemoveParticipantAsync(string room, string identity, CancellationToken cancellationToken)
     {
+        if (CallDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(CallDelay, cancellationToken);
+        }
+
         Calls.Add(new FakeMediaCall("remove", room, identity));
-        return Task.FromResult(!FailRemove);
+        return !FailRemove;
     }
 
-    public Task<bool> DeleteRoomAsync(string room, CancellationToken cancellationToken)
+    public async Task<bool> DeleteRoomAsync(string room, CancellationToken cancellationToken)
     {
+        if (CallDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(CallDelay, cancellationToken);
+        }
+
         Calls.Add(new FakeMediaCall("delete", room, null));
-        return Task.FromResult(!FailDelete);
+        return !FailDelete;
     }
 }

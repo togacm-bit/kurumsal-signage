@@ -1,4 +1,5 @@
 using KurumsalSignage.Application.Training;
+using KurumsalSignage.Application.Training.Abstractions;
 
 namespace KurumsalSignage.Api.Startup;
 
@@ -11,13 +12,16 @@ public sealed class TrainingMediaCleanupWorker : BackgroundService
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ITrainingMediaCleanupTrigger _trigger;
     private readonly ILogger<TrainingMediaCleanupWorker> _logger;
 
     public TrainingMediaCleanupWorker(
         IServiceScopeFactory scopeFactory,
+        ITrainingMediaCleanupTrigger trigger,
         ILogger<TrainingMediaCleanupWorker> logger)
     {
         _scopeFactory = scopeFactory;
+        _trigger = trigger;
         _logger = logger;
     }
 
@@ -27,7 +31,7 @@ public sealed class TrainingMediaCleanupWorker : BackgroundService
         {
             try
             {
-                await Task.Delay(PollInterval, stoppingToken);
+                await _trigger.WaitForRequestAsync(PollInterval, stoppingToken);
                 using var scope = _scopeFactory.CreateScope();
                 var processor = scope.ServiceProvider.GetRequiredService<TrainingMediaCleanupProcessor>();
                 await processor.ProcessOnceAsync(stoppingToken);

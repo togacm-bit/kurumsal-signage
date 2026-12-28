@@ -149,6 +149,16 @@ public sealed class TrainingMediaTests : IdentityTestBase
         return Convert.ToInt64(await command.ExecuteScalarAsync());
     }
 
+    private async Task<int> MaxCleanupAttemptsAsync()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT COALESCE(max(attempts), 0) FROM training_media_cleanup_jobs",
+            connection);
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
+    }
+
     private async Task<int> ProcessCleanupAsync()
     {
         using var scope = Factory.Services.CreateScope();
@@ -483,11 +493,10 @@ public sealed class TrainingMediaTests : IdentityTestBase
 
         _media.Calls.Clear();
         await WithdrawConsentAsync(admin, "video");
-        Assert.Contains(
-            _media.Calls,
+        await WaitUntilAsync(() => _media.Calls.Any(
             call => call.Kind == "update" && call.Room == $"training-{sessionId}" && call.Identity == $"user-{adminId}"
-                && call.CanPublish == false);
-        Assert.Equal(0, await CleanupJobCountAsync());
+                && call.CanPublish == false));
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0);
 
         var participantId = await JoinAsync(participant);
         await GrantConsentAsync(participant, "video");
@@ -496,16 +505,24 @@ public sealed class TrainingMediaTests : IdentityTestBase
         await GrantFloorAsync(admin, participant);
         _media.Calls.Clear();
         await WithdrawConsentAsync(participant, "video");
+        await WaitUntilAsync(() => _media.Calls.Any(
+            call => call.Kind == "update"
+                && call.Room.StartsWith($"training-{sessionId}-floor-{participantId}-")
+                && call.CanPublish == true
+                && call.Sources!.SequenceEqual(["microphone"])));
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0);
         var floorUpdate = _media.Calls.Last(call => call.Kind == "update");
         Assert.StartsWith($"training-{sessionId}-floor-{participantId}-", floorUpdate.Room);
-        Assert.True(floorUpdate.CanPublish);
-        Assert.Equal(["microphone"], floorUpdate.Sources);
 
         _media.Calls.Clear();
         await WithdrawConsentAsync(participant, "audio");
+        await WaitUntilAsync(() => _media.Calls.Any(
+            call => call.Kind == "update"
+                && call.Room.StartsWith($"training-{sessionId}-floor-{participantId}-")
+                && call.CanPublish == false
+                && call.Sources!.Count == 0));
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0);
         var noSource = _media.Calls.Last(call => call.Kind == "update");
-        Assert.False(noSource.CanPublish);
-        Assert.Empty(noSource.Sources!);
 
         using (var denied = await PostTokenAsync(participant, "floor"))
         {
@@ -545,6 +562,29 @@ public sealed class TrainingMediaTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task Cleanup_RequestDoesNotWaitForSlowLiveKit()
+    {
+        var admin = await CreateAdminAtNowAsync();
+        var participant = await CreateActiveUserAsync(admin, "media-slow-participant", UserRole.Participant);
+        await StartSessionAsync(admin);
+        Assert.Equal(HttpStatusCode.OK, (await PostWithoutBodyAsync(admin, OpenUrl)).StatusCode);
+        await JoinAsync(participant.Item1);
+        _media.CallDelay = TimeSpan.FromSeconds(3);
+
+        var started = DateTimeOffset.UtcNow;
+        using (var left = await PostWithoutBodyAsync(participant.Item1, "/api/training/participation/leave"))
+        {
+            Assert.Equal(HttpStatusCode.OK, left.StatusCode);
+        }
+
+        var elapsed = DateTimeOffset.UtcNow - started;
+        Assert.True(elapsed < TimeSpan.FromSeconds(1.5), $"Ayrılma isteği LiveKit temizliğini bekledi: {elapsed}");
+
+        _media.CallDelay = TimeSpan.Zero;
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0, 15_000);
+    }
+
+    [Fact]
     public async Task CleanupFailures_AreRetriedUntilLiveKitSucceeds()
     {
         var admin = await CreateAdminAtNowAsync();
@@ -558,7 +598,7 @@ public sealed class TrainingMediaTests : IdentityTestBase
 
         _media.FailUpdate = true;
         await WithdrawConsentAsync(participant, "video");
-        Assert.True(await CleanupJobCountAsync() >= 1);
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() >= 1 && await MaxCleanupAttemptsAsync() >= 1);
         Assert.Contains(_media.Calls, call => call.Kind == "update");
 
         Assert.Equal(0, await ProcessCleanupAsync());
@@ -567,7 +607,7 @@ public sealed class TrainingMediaTests : IdentityTestBase
         _media.FailUpdate = false;
         Clock.Advance(TimeSpan.FromSeconds(1));
         await ProcessCleanupAsync();
-        Assert.Equal(0, await CleanupJobCountAsync());
+        await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0);
         Assert.True(_media.Calls.Count(call => call.Kind == "update" && call.CanPublish == false) >= 2);
     }
 
@@ -882,9 +922,9 @@ public sealed class TrainingMediaTests : IdentityTestBase
         return Convert.ToInt64(await command.ExecuteScalarAsync());
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
+    private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
     {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        var deadline = DateTimeOffset.UtcNow.AddMilliseconds(timeoutMs);
         while (DateTimeOffset.UtcNow < deadline)
         {
             if (condition())
@@ -896,5 +936,21 @@ public sealed class TrainingMediaTests : IdentityTestBase
         }
 
         Assert.True(condition());
+    }
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition, int timeoutMs = 5000)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddMilliseconds(timeoutMs);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if (await condition())
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.True(await condition());
     }
 }
