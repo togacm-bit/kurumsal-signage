@@ -22,7 +22,9 @@ const STATE_KEYS = Object.freeze([
   'signage-webpage-content',
   'signage-quiz-priority',
   'signage-alert-priority',
-  'participant-overflow'
+  'participant-overflow',
+  'weather-settings-location',
+  'signage-weather-content'
 ]);
 
 // One scenario per screen/state in the spec's User experience. `state` selects
@@ -232,6 +234,24 @@ const scenarios = [
     width: 1920,
     height: 1080,
     expectedText: 'Bakım uyarısı'
+  },
+  {
+    name: 'S-22-weather-settings-location',
+    state: 'weather-settings-location',
+    role: 'Admin',
+    url: '/signage/weather',
+    width: 1440,
+    height: 900,
+    expectedText: 'Seçili konum: İstanbul'
+  },
+  {
+    name: 'S-23-signage-weather',
+    state: 'signage-weather-content',
+    role: 'Viewer',
+    url: '/screen',
+    width: 1920,
+    height: 1080,
+    expectedText: 'Parçalı bulutlu'
   }
 ];
 
@@ -258,7 +278,9 @@ const REQUIRED_SCENARIO_NAMES = Object.freeze([
   'S-18-signage-image-content',
   'S-19-signage-webpage-content',
   'S-20-signage-quiz-priority',
-  'S-21-signage-alert-priority'
+  'S-21-signage-alert-priority',
+  'S-22-weather-settings-location',
+  'S-23-signage-weather'
 ]);
 
 module.exports = { scenarios, REQUIRED_SCENARIO_NAMES, STATE_KEYS };

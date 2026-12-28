@@ -43,7 +43,7 @@ test('scenario catalog covers the required education and signage states', () => 
   const names = scenarios.map((scenario) => scenario.name);
   assert.equal(new Set(names).size, names.length, 'senaryo adları tekil olmalı');
   assert.deepEqual([...names].sort(), [...REQUIRED_SCENARIO_NAMES].sort());
-  assert.equal(REQUIRED_SCENARIO_NAMES.length, 21);
+  assert.equal(REQUIRED_SCENARIO_NAMES.length, 23);
   for (const scenario of scenarios) {
     assert.ok(STATE_KEYS.includes(scenario.state), `${scenario.name}: bilinmeyen state ${scenario.state}`);
     assert.ok(['Admin', 'SafetySpecialist', 'Participant', 'Viewer'].includes(scenario.role), scenario.name);

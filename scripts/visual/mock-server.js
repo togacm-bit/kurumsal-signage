@@ -335,6 +335,15 @@ function buildSignageScreen(scenario, state) {
       quiz: quizBlock(),
       training: trainingBlock(presentation('Text'))
     };
+  } else if (scenario === 'signage-weather-content') {
+    payload.weather = {
+      description: 'Parçalı bulutlu',
+      temperatureC: 13,
+      details: [
+        { key: 'humidity', label: 'Nem', value: '%48' },
+        { key: 'wind-speed', label: 'Rüzgâr', value: '12 km/sa' }
+      ]
+    };
   } else if (scenario === 'signage-alert-priority') {
     payload.alert = {
       level: 'Warning',
@@ -581,6 +590,23 @@ function createVisualServer(options = {}) {
 
     if (pathname === '/api/signage/screen') {
       sendJson(res, 200, buildSignageScreen(state.scenario, state));
+      return;
+    }
+
+    if (pathname === '/api/signage/weather/settings') {
+      if (state.scenario === 'weather-settings-location') {
+        sendJson(res, 200, {
+          details: ['humidity', 'wind-speed'],
+          location: { name: 'İstanbul', latitude: 41.0083, longitude: 28.9784 }
+        });
+      } else {
+        sendJson(res, 200, { details: [], location: null });
+      }
+      return;
+    }
+
+    if (pathname === '/api/signage/weather/locations') {
+      sendJson(res, 200, { results: [] });
       return;
     }
 

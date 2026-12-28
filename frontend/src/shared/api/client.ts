@@ -219,8 +219,23 @@ export interface SignageWeather {
   details?: SignageWeatherDetail[];
 }
 
+export interface WeatherLocation {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface WeatherGeocodingResult {
+  name: string;
+  region: string | null;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface WeatherSettingsState {
   details: WeatherDetailKey[];
+  location: WeatherLocation | null;
 }
 
 export type SignageContentType = 'Text' | 'Image' | 'Video' | 'Slide' | 'Pdf' | 'WebPage';
@@ -477,10 +492,24 @@ export function getWeatherSettings(): Promise<WeatherSettingsState> {
   return apiRequest<WeatherSettingsState>('/api/signage/weather/settings');
 }
 
-export function updateWeatherSettings(details: WeatherDetailKey[]): Promise<WeatherSettingsState> {
+export function searchWeatherLocations(query: string): Promise<WeatherGeocodingResult[]> {
+  return apiRequest<{ results: WeatherGeocodingResult[] }>(
+    `/api/signage/weather/locations?query=${encodeURIComponent(query)}`
+  ).then((payload) => payload.results);
+}
+
+export function updateWeatherSettings(
+  details: WeatherDetailKey[],
+  location?: WeatherLocation | null
+): Promise<WeatherSettingsState> {
+  const body: { details: WeatherDetailKey[]; location?: WeatherLocation | null } = { details };
+  if (location !== undefined) {
+    body.location = location;
+  }
+
   return apiRequest<WeatherSettingsState>('/api/signage/weather/settings', {
     method: 'PUT',
-    body: { details }
+    body
   });
 }
 
