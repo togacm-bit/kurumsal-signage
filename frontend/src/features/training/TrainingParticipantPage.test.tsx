@@ -1042,4 +1042,51 @@ describe('TrainingParticipantPage', () => {
     expect(await screen.findByText('Medya kanalı kapalı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Açık Rıza ekranına git' })).not.toBeInTheDocument();
   });
+
+  it('bounds automatic media reconnection retries with increasing delay', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            isJoined: true,
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-channel-status');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    vi.useFakeTimers();
+    adapter.refreshStatus = 'disconnected';
+    act(() => {
+      adapter.emitState({ key: 'main', status: 'disconnected' });
+    });
+    for (const delay of [3010, 6010, 12010]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(delay);
+      });
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(adapter.refreshCalls.filter((key) => key === 'main')).toHaveLength(3);
+    vi.useRealTimers();
+  });
 });

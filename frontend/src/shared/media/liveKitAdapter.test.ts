@@ -199,4 +199,30 @@ describe('LiveKitMediaAdapter', () => {
     await adapter.open('floor:user-2', { room: 'floor', participantUserId: 'user-2' });
     expect(errors.filter((error) => error.key === 'floor:user-2')).toEqual([]);
   });
+
+  it('reports state conflicts through onStateConflict without a connection error', async () => {
+    const requestToken = vi
+      .fn()
+      .mockRejectedValueOnce({ status: 409, code: 'media_consent_required' })
+      .mockRejectedValueOnce({ status: 409, code: 'media_channel_closed' })
+      .mockRejectedValueOnce(new Error('offline'));
+    const conflicts: string[] = [];
+    const errors: MediaAdapterError[] = [];
+    const states: Array<{ key: string; status: string }> = [];
+    const adapter = new LiveKitMediaAdapter({
+      requestToken,
+      onStateConflict: (event) => conflicts.push(event.key),
+      onError: (error) => errors.push(error),
+      onState: (event) => states.push(event)
+    });
+
+    await adapter.open('floor', { room: 'floor' });
+    await adapter.open('main', { room: 'main' });
+    expect(conflicts).toEqual(['floor', 'main']);
+    expect(errors).toEqual([]);
+    expect(states.at(-1)).toEqual({ key: 'main', status: 'disconnected' });
+
+    await adapter.open('floor', { room: 'floor' });
+    expect(errors).toEqual([{ key: 'floor', code: 'connection_failed' }]);
+  });
 });
