@@ -1,6 +1,6 @@
 # Spec 0036 — visual media harness
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0036-plan.md`
 - Self-critique: done
@@ -31,21 +31,21 @@ none — no user interface (geliştirme/QA aracı; ürün ekranlarının açık 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Harness açık medya durumlarını gerçek LiveKit, ağ veya cihaz olmadan üretir; simülasyon yalnız harness deterministik modunda etkindir ve normal uygulama gerçek medya adaptörünü kullanmaya devam eder (`scripts/check` yeşil).
-- [ ] AC-2 — Katalogda eğitmen açık kanal senaryoları vardır: kanal açık + kamera/mikrofon açık + sessiz yerel kamera önizlemesi; çoklu bekleyen söz isteği; söz verilmiş katılımcı floor video/ses önizlemesi. Hem 1440×900 hem 390×844 varyantı capture'da beklenen metinle geçer.
-- [ ] AC-3 — Katalogda katılımcı açık kanal senaryoları vardır: eğitmen görüntüsü/sesi, ses engellendiğinde "Sesi aç" denetimi, söz bekliyor ve söz verildi (yerel sessiz kamera önizlemesi) durumları. Hem 390×844 hem 1440×900 varyantı capture'da beklenen metinle geçer.
-- [ ] AC-4 — Katalogda signage açık kanal senaryosu vardır: eğitmen canlı görüntüsü sunumla birlikte, ses engellendiğinde "Sesi aç" denetimi görünür, katılımcı medyası/adı/listesi/söz durumu yoktur; 1920×1080 capture'da beklenen metinle geçer.
-- [ ] AC-5 — Eğitmen ve katılımcı açık kanal senaryolarının 390 px ve 1440 px koşularında taşma ölçümü rapor edilir ve `overflow:false` olur; her yeni senaryo capture çıktısında `TEXT` ve ölçülenlerde `MEASURE` ile geçer.
-- [ ] AC-6 — Harness testleri yeni senaryoların katalog/state/viewport/ölçüm sözleşmesini ve zorunlu senaryo listesinde yer aldığını doğrular; bir senaryo katalogdan çıkarılırsa test kırmızıya döner.
-- [ ] AC-7 — Aynı senaryonun iki ardışık capture koşusu aynı durumu üretir; mevcut 23 senaryo, mevcut harness testleri, gerçek LiveKit duman betiği ve ürün testleri değişmeden yeşil kalır; `docs/testing.md` görsel harness bölümü medya simülasyonu ve yeni senaryolarla güncellenir.
+- [x] AC-1 — Harness açık medya durumlarını gerçek LiveKit, ağ veya cihaz olmadan üretir; simülasyon yalnız harness deterministik modunda etkindir ve normal uygulama gerçek medya adaptörünü kullanmaya devam eder (`scripts/check` yeşil).
+- [x] AC-2 — Katalogda eğitmen açık kanal senaryoları vardır: kanal açık + kamera/mikrofon açık + sessiz yerel kamera önizlemesi; çoklu bekleyen söz isteği; söz verilmiş katılımcı floor video/ses önizlemesi. Hem 1440×900 hem 390×844 varyantı capture'da beklenen metinle geçer.
+- [x] AC-3 — Katalogda katılımcı açık kanal senaryoları vardır: eğitmen görüntüsü/sesi, ses engellendiğinde "Sesi aç" denetimi, söz bekliyor ve söz verildi (yerel sessiz kamera önizlemesi) durumları. Hem 390×844 hem 1440×900 varyantı capture'da beklenen metinle geçer.
+- [x] AC-4 — Katalogda signage açık kanal senaryosu vardır: eğitmen canlı görüntüsü sunumla birlikte, ses engellendiğinde "Sesi aç" denetimi görünür, katılımcı medyası/adı/listesi/söz durumu yoktur; 1920×1080 capture'da beklenen metinle geçer.
+- [x] AC-5 — Eğitmen ve katılımcı açık kanal senaryolarının 390 px ve 1440 px koşularında taşma ölçümü rapor edilir ve `overflow:false` olur; her yeni senaryo capture çıktısında `TEXT` ve ölçülenlerde `MEASURE` ile geçer.
+- [x] AC-6 — Harness testleri yeni senaryoların katalog/state/viewport/ölçüm sözleşmesini ve zorunlu senaryo listesinde yer aldığını doğrular; bir senaryo katalogdan çıkarılırsa test kırmızıya döner.
+- [x] AC-7 — Aynı senaryonun iki ardışık capture koşusu aynı durumu üretir; mevcut 23 senaryo, mevcut harness testleri, gerçek LiveKit duman betiği ve ürün testleri değişmeden yeşil kalır; `docs/testing.md` görsel harness bölümü medya simülasyonu ve yeni senaryolarla güncellenir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
