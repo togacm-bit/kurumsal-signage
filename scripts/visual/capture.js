@@ -242,6 +242,7 @@ async function run(options) {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-gpu',
+      '--autoplay-policy=no-user-gesture-required',
       '--edge-skip-compat-layer-relaunch',
       'about:blank'
     ],
@@ -339,6 +340,17 @@ async function run(options) {
         },
         sessionId
       );
+      if (scenario.media && scenario.media.audioBlocked) {
+        // Deterministik "Sesi aç": otomatik oynatma reddi tarayıcı politikasına bağlı kalmasın.
+        await send(
+          'Page.addScriptToEvaluateOnNewDocument',
+          {
+            source:
+              "HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('blocked', 'NotAllowedError')); };"
+          },
+          sessionId
+        );
+      }
       await send('Page.navigate', { url: `${baseUrl}${scenario.url}` }, sessionId);
       const started = Date.now();
       while (
@@ -356,6 +368,14 @@ async function run(options) {
           failures.push(`${scenario.name}: tıklanacak düğme bulunamadı (${scenario.action.clickText})`);
         }
         await sleep(800);
+      }
+      if (scenario.scrollTo) {
+        const scrollExpression = `(() => { const node = document.querySelector(${JSON.stringify(scenario.scrollTo)}); if (!node) return false; node.scrollIntoView({ block: 'start' }); return true; })()`;
+        const scrolled = await evaluate(sessionId, scrollExpression);
+        if (!scrolled) {
+          failures.push(`${scenario.name}: kaydırılacak öğe bulunamadı (${scenario.scrollTo})`);
+        }
+        await sleep(200);
       }
 
       const shot = await send('Page.captureScreenshot', { format: 'png' }, sessionId);

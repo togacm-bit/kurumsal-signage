@@ -268,6 +268,7 @@ const scenarios = [
     height: 900,
     measure: true,
     expectedText: 'Kamera açık',
+    scrollTo: '[data-testid="training-media-admin"]',
     media: { local: { key: 'main', kinds: ['video', 'audio'] } }
   },
   {
@@ -279,6 +280,7 @@ const scenarios = [
     height: 900,
     measure: true,
     expectedText: 'Söz verilen katılımcılar',
+    scrollTo: '[data-testid="training-media-admin"]',
     media: {
       remote: [
         { key: 'floor:user-ayse', kind: 'video' },
@@ -298,6 +300,7 @@ const scenarios = [
     mobile: true,
     measure: true,
     expectedText: 'Kamera açık',
+    scrollTo: '[data-testid="training-media-admin"]',
     media: { local: { key: 'main', kinds: ['video', 'audio'] } }
   },
   {
@@ -310,6 +313,7 @@ const scenarios = [
     mobile: true,
     measure: true,
     expectedText: 'Söz verilen katılımcılar',
+    scrollTo: '[data-testid="training-media-admin"]',
     media: {
       remote: [
         { key: 'floor:user-ayse', kind: 'video' },
@@ -329,6 +333,7 @@ const scenarios = [
     mobile: true,
     measure: true,
     expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       remote: [
         { key: 'main', kind: 'video' },
@@ -346,6 +351,7 @@ const scenarios = [
     height: 900,
     measure: true,
     expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       remote: [
         { key: 'main', kind: 'video' },
@@ -364,6 +370,7 @@ const scenarios = [
     mobile: true,
     measure: true,
     expectedText: 'Söz verildi',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       local: { key: 'floor', kinds: ['video'] },
       remote: [
@@ -382,6 +389,7 @@ const scenarios = [
     height: 900,
     measure: true,
     expectedText: 'Söz verildi',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       local: { key: 'floor', kinds: ['video'] },
       remote: [
@@ -402,6 +410,7 @@ const scenarios = [
     measure: true,
     action: { clickText: 'Kamerayı aç' },
     expectedText: 'Sözünüz kesildi.',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       remote: [
         { key: 'main', kind: 'video' },
@@ -420,6 +429,7 @@ const scenarios = [
     measure: true,
     action: { clickText: 'Kamerayı aç' },
     expectedText: 'Sözünüz kesildi.',
+    scrollTo: '[data-testid="training-media-participant"]',
     media: {
       remote: [
         { key: 'main', kind: 'video' },
@@ -436,6 +446,7 @@ const scenarios = [
     width: 1920,
     height: 1080,
     expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="signage-trainer-media"]',
     media: {
       remote: [
         { key: 'signage', kind: 'video' },
