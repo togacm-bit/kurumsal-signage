@@ -829,19 +829,13 @@ public sealed class TrainingMediaTests : IdentityTestBase
         Assert.Equal($"training-{sessionId}", signGrant.Room);
 
         using var participantScreen = await participant.GetAsync("/api/signage/screen");
-        if (participantScreen.StatusCode == HttpStatusCode.OK)
-        {
-            using var participantDoc = await ReadJsonAsync(participantScreen);
-            var participantJson = participantDoc.RootElement;
-            if (participantJson.TryGetProperty("broadcast", out var participantBroadcast)
-                && participantBroadcast.ValueKind == JsonValueKind.Object
-                && participantBroadcast.TryGetProperty("training", out var participantTraining)
-                && participantTraining.ValueKind == JsonValueKind.Object
-                && participantTraining.TryGetProperty("media", out var participantMedia))
-            {
-                Assert.Equal(JsonValueKind.Null, participantMedia.ValueKind);
-            }
-        }
+        Assert.Equal(HttpStatusCode.OK, participantScreen.StatusCode);
+        using var participantDoc = await ReadJsonAsync(participantScreen);
+        var participantMedia = participantDoc.RootElement
+            .GetProperty("broadcast")
+            .GetProperty("training")
+            .GetProperty("media");
+        Assert.Equal(JsonValueKind.Null, participantMedia.ValueKind);
     }
 
     [Fact]
