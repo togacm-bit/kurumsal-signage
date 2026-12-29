@@ -1536,6 +1536,15 @@ describe('TrainingAdminPage', () => {
       await vi.advanceTimersByTimeAsync(120_000);
     });
     expect(adapter.refreshCalls).toHaveLength(3);
+
+    adapter.refreshStatus = 'connected';
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3010);
+    });
+    expect(adapter.refreshCalls).toHaveLength(4);
     vi.useRealTimers();
   });
 });

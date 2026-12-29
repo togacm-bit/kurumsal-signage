@@ -1087,6 +1087,15 @@ describe('TrainingParticipantPage', () => {
       await vi.advanceTimersByTimeAsync(120_000);
     });
     expect(adapter.refreshCalls.filter((key) => key === 'main')).toHaveLength(3);
+
+    adapter.refreshStatus = 'connected';
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3010);
+    });
+    expect(adapter.refreshCalls.filter((key) => key === 'main')).toHaveLength(4);
     vi.useRealTimers();
   });
 });

@@ -263,6 +263,7 @@ export function TrainingMediaParticipantPanel({
       if (refreshMedia && result.channelOpen && result.mediaAvailable && isJoined && adapter) {
         conflictKeysRef.current.clear();
         retryCountsRef.current = {};
+        setRetryTick((value) => value + 1);
         if (result.floorStatus !== 'granted' && adapter.isOpen('floor')) {
           await adapter.close('floor');
           desiredRef.current.clear();

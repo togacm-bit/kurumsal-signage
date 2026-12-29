@@ -249,6 +249,7 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
       if (refreshMedia && result.channelOpen && result.mediaAvailable && adapter) {
         conflictKeysRef.current.clear();
         retryCountsRef.current = {};
+        setRetryTick((value) => value + 1);
         const grantedKeys = new Set(
           result.grantedParticipants.map((person) => `floor:${person.userId}`)
         );
