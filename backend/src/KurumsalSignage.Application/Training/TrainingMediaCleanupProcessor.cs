@@ -12,6 +12,10 @@ public sealed class TrainingMediaCleanupProcessor
 {
     private const int BatchSize = 20;
 
+    // Aynı süreçte eşzamanlı iki temizlik turu (hosted worker + doğrudan çağıran) aynı outbox
+    // satırlarını işleyip EF eşzamanlılık çakışması üretmesin; turlar sırayla çalışır.
+    private static readonly SemaphoreSlim RunGate = new(1, 1);
+
     private readonly ITrainingSessionRepository _repository;
     private readonly IConsentStatusReader _consents;
     private readonly ITrainingMediaServer _server;
@@ -30,6 +34,19 @@ public sealed class TrainingMediaCleanupProcessor
     }
 
     public async Task<int> ProcessOnceAsync(CancellationToken cancellationToken)
+    {
+        await RunGate.WaitAsync(cancellationToken);
+        try
+        {
+            return await ProcessBatchAsync(cancellationToken);
+        }
+        finally
+        {
+            RunGate.Release();
+        }
+    }
+
+    private async Task<int> ProcessBatchAsync(CancellationToken cancellationToken)
     {
         var jobs = await _repository.ListCleanupJobsAsync(BatchSize, cancellationToken);
         if (jobs.Count == 0)
