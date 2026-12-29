@@ -132,6 +132,10 @@ const adapterMock = vi.hoisted(() => {
     emitRemoteTrack(event: unknown) {
       this.options.onRemoteTrack?.(event);
     }
+
+    emitRemoteTrackRemoved(event: unknown) {
+      this.options.onRemoteTrackRemoved?.(event);
+    }
   }
   const state = { instances: [] as FakeAdapter[] };
   return { FakeAdapter, state };
@@ -814,6 +818,88 @@ describe('TrainingParticipantPage', () => {
     expect(refreshIndex).toBeGreaterThan(closeIndex);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sözünüz kesildi.'));
     expect(screen.queryByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).not.toBeInTheDocument();
+  });
+
+  it('renders muted local preview and removes trainer tracks when they end', async () => {
+    const media = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      mediaAvailable: true,
+      isJoined: true,
+      floorStatus: 'granted',
+      consents: { audio: true, video: true }
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () => jsonResponse(media),
+        consentCheck: () => jsonResponse(media)
+      })
+    );
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(true));
+
+    expect(screen.queryByTestId('participant-local-preview')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('participant-camera-status')).toHaveTextContent('Kamera açık')
+    );
+    expect((screen.getByTestId('participant-local-preview') as HTMLVideoElement).muted).toBe(true);
+
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'main',
+        identity: 'user-trainer',
+        kind: 'video',
+        track: { id: 'trainer-video-track' }
+      });
+      adapter.emitRemoteTrack({
+        key: 'main',
+        identity: 'user-trainer',
+        kind: 'audio',
+        track: { id: 'trainer-audio-track' }
+      });
+    });
+    expect(await screen.findByTestId('participant-trainer-video')).toBeInTheDocument();
+    expect(screen.getByTestId('participant-trainer-audio')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'main', kind: 'video' });
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId('participant-trainer-video')).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('Eğitmen kamerası kapalı.')).toBeInTheDocument();
+    expect(screen.getByTestId('participant-trainer-audio')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'main', kind: 'audio' });
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId('participant-trainer-audio')).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('Eğitmen mikrofonu kapalı.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı kapat' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('participant-local-preview')).not.toBeInTheDocument()
+    );
   });
 
   it('shows device permission, connection and media error states', async () => {

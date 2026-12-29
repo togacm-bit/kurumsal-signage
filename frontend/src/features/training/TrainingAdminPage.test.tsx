@@ -135,6 +135,10 @@ const adapterMock = vi.hoisted(() => {
     emitRemoteTrack(event: unknown) {
       this.options.onRemoteTrack?.(event);
     }
+
+    emitRemoteTrackRemoved(event: unknown) {
+      this.options.onRemoteTrackRemoved?.(event);
+    }
   }
   const state = { instances: [] as FakeAdapter[] };
   return { FakeAdapter, state };
@@ -1358,6 +1362,72 @@ describe('TrainingAdminPage', () => {
     expect(closeIndex).toBeGreaterThanOrEqual(0);
     expect(refreshIndex).toBeGreaterThan(closeIndex);
     expect(screen.queryByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).not.toBeInTheDocument();
+  });
+
+  it('renders muted local preview and trainer floor previews, removing them when tracks end', async () => {
+    const ayse = { userId: 'user-ayse', displayName: 'Ayşe Yılmaz' };
+    const media = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      canManageChannel: true,
+      grantedParticipants: [ayse],
+      consents: { audio: true, video: true }
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () => jsonResponse(media),
+        consentCheck: () => jsonResponse(media)
+      })
+    );
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() =>
+      expect(adapter.openCalls.some((call) => call.key === 'floor:user-ayse')).toBe(true)
+    );
+
+    expect(screen.queryByTestId('trainer-local-preview')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() => expect(screen.getByTestId('trainer-local-preview')).toBeInTheDocument());
+    expect((screen.getByTestId('trainer-local-preview') as HTMLVideoElement).muted).toBe(true);
+
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'floor:user-ayse',
+        identity: 'user-ayse',
+        kind: 'video',
+        track: { id: 'floor-video-track' }
+      });
+      adapter.emitRemoteTrack({
+        key: 'floor:user-ayse',
+        identity: 'user-ayse',
+        kind: 'audio',
+        track: { id: 'floor-audio-track' }
+      });
+    });
+    expect(await screen.findByTestId('floor-video-user-ayse')).toBeInTheDocument();
+    expect(screen.getByTestId('floor-audio-user-ayse')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'floor:user-ayse', kind: 'video' });
+    });
+    await waitFor(() => expect(screen.queryByTestId('floor-video-user-ayse')).not.toBeInTheDocument());
+    expect(screen.getByTestId('floor-audio-user-ayse')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'floor:user-ayse', kind: 'audio' });
+    });
+    await waitFor(() => expect(screen.queryByTestId('floor-audio-user-ayse')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı kapat' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('trainer-local-preview')).not.toBeInTheDocument()
+    );
   });
 
   it('shows device permission, connection and media error states', async () => {

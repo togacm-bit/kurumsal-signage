@@ -123,6 +123,10 @@ const adapterMock = vi.hoisted(() => {
       this.options.onRemoteTrack?.(event);
     }
 
+    emitRemoteTrackRemoved(event: unknown) {
+      this.options.onRemoteTrackRemoved?.(event);
+    }
+
     emitState(status: string) {
       this.options.onState?.({ key: 'signage', status });
     }
@@ -1881,6 +1885,7 @@ describe('SignageScreenPage', () => {
       });
     });
     expect(await screen.findByTestId('signage-trainer-video')).toBeInTheDocument();
+    expect((screen.getByTestId('signage-trainer-video') as HTMLVideoElement).muted).toBe(true);
 
     const audioTrack = { id: 'trainer-audio' } as unknown as MediaStreamTrack;
     act(() => {
@@ -1896,6 +1901,15 @@ describe('SignageScreenPage', () => {
       expect(screen.queryByRole('button', { name: 'Sesi aç' })).not.toBeInTheDocument()
     );
     expect(playSpy).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'signage', kind: 'video' });
+      adapter.emitRemoteTrackRemoved({ key: 'signage', kind: 'audio' });
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId('signage-trainer-video')).not.toBeInTheDocument()
+    );
+    expect(screen.queryByTestId('signage-trainer-audio')).not.toBeInTheDocument();
     expect(screen.queryByText('Ayşe Yılmaz')).not.toBeInTheDocument();
     expect(
       adapter.openCalls.every(
