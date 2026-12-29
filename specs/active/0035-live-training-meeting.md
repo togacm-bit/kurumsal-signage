@@ -70,8 +70,8 @@
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 4 (draft, approve, In progress, plan 1) |
+| Fix rounds | 5 (fix-1…fix-5) |
+| Review findings: real / noise / deferred | 20 real / 2 noise / 5 deferred (review rounds 1–6: 11/1/3, 8/0/0, 1/0/1, 0/0/1, 0/1/0, clean); VERIFY rounds 1–2: 4 real / 1 defer / 1 noise |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
