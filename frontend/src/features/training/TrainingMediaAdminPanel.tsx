@@ -132,6 +132,9 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
   const desiredRef = useRef<Set<TrainingMediaSource>>(new Set());
   const currentRef = useRef<TrainingMediaCurrent | null>(null);
   const mountedRef = useRef(true);
+  const conflictKeysRef = useRef<Set<string>>(new Set());
+  const retryCountsRef = useRef<Record<string, number>>({});
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     currentRef.current = current;
@@ -198,9 +201,16 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
         }));
       },
       onState: (event) => {
+        if (event.status === 'connected') {
+          conflictKeysRef.current.delete(event.key);
+          delete retryCountsRef.current[event.key];
+        }
         if (event.key === 'main') {
           setConnectionStatus(event.status);
         }
+      },
+      onStateConflict: (event) => {
+        conflictKeysRef.current.add(event.key);
       },
       onError: (error) => {
         if (!mountedRef.current) {
@@ -237,6 +247,8 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
       setLoadError(null);
       const adapter = adapterRef.current;
       if (refreshMedia && result.channelOpen && result.mediaAvailable && adapter) {
+        conflictKeysRef.current.clear();
+        retryCountsRef.current = {};
         const grantedKeys = new Set(
           result.grantedParticipants.map((person) => `floor:${person.userId}`)
         );
@@ -332,10 +344,22 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
 
   useEffect(() => {
     const adapter = adapterRef.current;
-    if (!adapter || !current?.channelOpen || !current.mediaAvailable || connectionStatus !== 'disconnected') {
+    if (
+      !adapter ||
+      !current?.channelOpen ||
+      !current.mediaAvailable ||
+      connectionStatus !== 'disconnected' ||
+      conflictKeysRef.current.has('main')
+    ) {
+      return;
+    }
+    const attempt = retryCountsRef.current['main'] ?? 0;
+    if (attempt >= 3) {
       return;
     }
     const timer = setTimeout(() => {
+      retryCountsRef.current['main'] = attempt + 1;
+      setRetryTick((value) => value + 1);
       if (adapter.isOpen('main')) {
         void adapter.refresh('main');
       } else {
@@ -344,9 +368,9 @@ export function TrainingMediaAdminPanel({ sessionId, mediaSignal }: TrainingMedi
           publishSources: [...desiredRef.current]
         });
       }
-    }, 3000);
+    }, 3000 * 2 ** attempt);
     return () => clearTimeout(timer);
-  }, [connectionStatus, current?.channelOpen, current?.mediaAvailable]);
+  }, [connectionStatus, current?.channelOpen, current?.mediaAvailable, retryTick]);
 
   async function handleOpenChannel() {
     setActionError(null);

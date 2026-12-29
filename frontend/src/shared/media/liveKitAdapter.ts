@@ -55,6 +55,7 @@ export interface LiveKitMediaAdapterOptions {
   onRemoteTrackRemoved?: (event: { key: string; kind: MediaKind }) => void;
   onLocalTrack?: (event: MediaLocalTrack) => void;
   onState?: (event: MediaConnectionState) => void;
+  onStateConflict?: (event: { key: string }) => void;
   onError?: (error: MediaAdapterError) => void;
 }
 
@@ -164,7 +165,9 @@ export class LiveKitMediaAdapter {
         participantUserId: spec.participantUserId ?? null
       });
     } catch (error) {
-      if (!isStateConflict(error)) {
+      if (isStateConflict(error)) {
+        this.options.onStateConflict?.({ key });
+      } else {
         this.emitError(key, 'connection_failed');
       }
       this.state(key, 'disconnected');

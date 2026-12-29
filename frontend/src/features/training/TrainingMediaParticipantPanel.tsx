@@ -153,6 +153,9 @@ export function TrainingMediaParticipantPanel({
   const previousFloorRef = useRef<string>('none');
   const selfWithdrawRef = useRef(false);
   const mountedRef = useRef(true);
+  const conflictKeysRef = useRef<Set<string>>(new Set());
+  const retryCountsRef = useRef<Record<string, number>>({});
+  const [retryTick, setRetryTick] = useState(0);
 
   const closeAllMedia = useCallback(() => {
     desiredRef.current.clear();
@@ -211,11 +214,18 @@ export function TrainingMediaParticipantPanel({
         }
       },
       onState: (event) => {
+        if (event.status === 'connected') {
+          conflictKeysRef.current.delete(event.key);
+          delete retryCountsRef.current[event.key];
+        }
         if (event.key === 'main') {
           setConnectionStatus(event.status);
         } else if (event.key === 'floor') {
           setFloorStatus(event.status);
         }
+      },
+      onStateConflict: (event) => {
+        conflictKeysRef.current.add(event.key);
       },
       onError: (error) => {
         if (!mountedRef.current) {
@@ -251,6 +261,8 @@ export function TrainingMediaParticipantPanel({
       setLoadError(null);
       const adapter = adapterRef.current;
       if (refreshMedia && result.channelOpen && result.mediaAvailable && isJoined && adapter) {
+        conflictKeysRef.current.clear();
+        retryCountsRef.current = {};
         if (result.floorStatus !== 'granted' && adapter.isOpen('floor')) {
           await adapter.close('floor');
           desiredRef.current.clear();
@@ -301,7 +313,7 @@ export function TrainingMediaParticipantPanel({
       void adapter.open('main', { room: 'main', publishSources: [] });
     }
 
-    if (current.floorStatus === 'granted') {
+    if (current.floorStatus === 'granted' && (current.consents.audio || current.consents.video)) {
       if (!adapter.isOpen('floor')) {
         void adapter.open('floor', {
           room: 'floor',
@@ -317,46 +329,70 @@ export function TrainingMediaParticipantPanel({
       setLocalVideo(null);
       setFloorStatus('disconnected');
     }
-  }, [isJoined, current?.channelOpen, current?.mediaAvailable, current?.floorStatus, closeAllMedia]);
+  }, [
+    isJoined,
+    current?.channelOpen,
+    current?.mediaAvailable,
+    current?.floorStatus,
+    current?.consents.audio,
+    current?.consents.video,
+    closeAllMedia
+  ]);
 
   useEffect(() => {
     const adapter = adapterRef.current;
     if (!adapter || !isJoined || !current?.channelOpen || !current.mediaAvailable) {
       return;
     }
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    if (connectionStatus === 'disconnected') {
-      timer = setTimeout(() => {
+    const consentGranted = current.consents.audio || current.consents.video;
+    let retryKey: 'main' | 'floor' | null = null;
+    if (connectionStatus === 'disconnected' && !conflictKeysRef.current.has('main')) {
+      retryKey = 'main';
+    } else if (
+      current.floorStatus === 'granted' &&
+      consentGranted &&
+      floorStatus === 'disconnected' &&
+      !conflictKeysRef.current.has('floor')
+    ) {
+      retryKey = 'floor';
+    }
+    if (!retryKey) {
+      return;
+    }
+    const key = retryKey;
+    const attempt = retryCountsRef.current[key] ?? 0;
+    if (attempt >= 3) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      retryCountsRef.current[key] = attempt + 1;
+      setRetryTick((value) => value + 1);
+      if (key === 'main') {
         if (adapter.isOpen('main')) {
           void adapter.refresh('main');
         } else {
           void adapter.open('main', { room: 'main', publishSources: [] });
         }
-      }, 3000);
-    } else if (current.floorStatus === 'granted' && floorStatus === 'disconnected') {
-      timer = setTimeout(() => {
-        if (adapter.isOpen('floor')) {
-          void adapter.refresh('floor');
-        } else {
-          void adapter.open('floor', {
-            room: 'floor',
-            publishSources: [...desiredRef.current]
-          });
-        }
-      }, 3000);
-    }
-    return () => {
-      if (timer !== null) {
-        clearTimeout(timer);
+      } else if (adapter.isOpen('floor')) {
+        void adapter.refresh('floor');
+      } else {
+        void adapter.open('floor', {
+          room: 'floor',
+          publishSources: [...desiredRef.current]
+        });
       }
-    };
+    }, 3000 * 2 ** attempt);
+    return () => clearTimeout(timer);
   }, [
     connectionStatus,
     floorStatus,
     isJoined,
     current?.channelOpen,
     current?.mediaAvailable,
-    current?.floorStatus
+    current?.floorStatus,
+    current?.consents.audio,
+    current?.consents.video,
+    retryTick
   ]);
 
   useEffect(() => {

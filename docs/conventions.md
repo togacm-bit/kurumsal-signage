@@ -81,5 +81,7 @@
 
 - SignalR oturum iptali yarışı entegrasyon testlerinde LongPolling taşıması yanıltıcıdır: her poll ayrı HTTP isteği olduğu için oturum geçersiz kılınınca bağlantı, yarış kancasından bağımsız olarak 401 ile kopar. Yarış/geçerli bağlantı testlerini TestServer `CreateWebSocketClient()` + `SkipNegotiation` (çerez `ConfigureRequest` ile) kullanarak kurun; yeniden bağlanma reddi testi LongPolling kalabilir (spec 0031, plan A-1).
 
+- `LiveKitMediaAdapter` 409 durum çakışmasını (`media_consent_required`, `media_channel_closed`, `floor_not_granted`, …) `onStateConflict` ile bildirir ve panel otomatik yeniden bağlanma zamanlayıcısını yalnız taşıma/kopma hatalarında çalıştırır; aksi halde `media_consent_required` 409'u her turda yeni `training_media_consent_blocked` audit satırı ve istek üretir (spec 0035, review round 2 M-1).
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).

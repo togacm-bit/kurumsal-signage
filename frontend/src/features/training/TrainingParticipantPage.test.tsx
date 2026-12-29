@@ -26,6 +26,7 @@ const adapterMock = vi.hoisted(() => {
     onRemoteTrack?: (event: unknown) => void;
     onRemoteTrackRemoved?: (event: unknown) => void;
     onState?: (event: unknown) => void;
+    onStateConflict?: (event: unknown) => void;
     onError?: (error: unknown) => void;
   }
   class FakeAdapter {
@@ -35,6 +36,8 @@ const adapterMock = vi.hoisted(() => {
     setSourcesCalls: Array<{ key: string; sources: string[] }> = [];
     closeCalls: string[] = [];
     callLog: string[] = [];
+    refreshCalls: string[] = [];
+    refreshStatus: 'connected' | 'disconnected' = 'connected';
     refreshAllCalls = 0;
     closeAllCalls = 0;
 
@@ -55,6 +58,15 @@ const adapterMock = vi.hoisted(() => {
       this.openCalls.push({ key, spec });
       this.openKeys.add(key);
       this.options.onState?.({ key, status: 'connected' });
+    }
+
+    async refresh(key: string) {
+      this.refreshCalls.push(key);
+      this.callLog.push(`refresh:${key}`);
+      if (this.refreshStatus === 'disconnected') {
+        this.options.onState?.({ key, status: 'connecting' });
+      }
+      this.options.onState?.({ key, status: this.refreshStatus });
     }
 
     nextSetSourcesError: unknown = null;
@@ -103,6 +115,14 @@ const adapterMock = vi.hoisted(() => {
 
     emitError(error: unknown) {
       this.options.onError?.(error);
+    }
+
+    emitState(event: unknown) {
+      this.options.onState?.(event);
+    }
+
+    emitStateConflict(key: string) {
+      this.options.onStateConflict?.({ key });
     }
 
     emitLocalTrack(event: unknown) {
@@ -891,5 +911,135 @@ describe('TrainingParticipantPage', () => {
     });
     await waitFor(() => expect(adapter.refreshAllCalls).toBeGreaterThan(0));
     expect(mediaCalls).toBeGreaterThan(callsBefore);
+  });
+
+  it('does not open the floor room without any media consent', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            isJoined: true,
+            floorStatus: 'granted',
+            consents: { audio: false, video: false }
+          })
+      })
+    );
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+    expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(false);
+  });
+
+  it('does not retry the floor connection after a state conflict', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            isJoined: true,
+            floorStatus: 'granted',
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(true));
+
+    vi.useFakeTimers();
+    const floorOpens = adapter.openCalls.filter((call) => call.key === 'floor').length;
+    act(() => {
+      adapter.emitStateConflict('floor');
+      adapter.emitState({ key: 'floor', status: 'disconnected' });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(adapter.openCalls.filter((call) => call.key === 'floor')).toHaveLength(floorOpens);
+    expect(adapter.refreshCalls).not.toContain('floor');
+    vi.useRealTimers();
+  });
+
+  it('shows the camera as off after a publish error and shows non-consent conflicts with the server message', async () => {
+    let media: Record<string, unknown> = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      mediaAvailable: true,
+      isJoined: true,
+      floorStatus: 'granted',
+      consents: { audio: true, video: true }
+    };
+    let conflict = false;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () =>
+          jsonResponse({
+            activeSession,
+            myParticipation: {
+              sessionId: 'session-1',
+              joinedAtUtc: '2026-12-18T10:00:00Z',
+              leftAtUtc: null,
+              isOpen: true
+            },
+            lastFinished: null
+          }),
+        mediaCurrent: () => jsonResponse(media),
+        consentCheck: () =>
+          conflict
+            ? jsonResponse({ title: 'Medya kanalı kapalı.', code: 'media_channel_closed' }, 409)
+            : jsonResponse(media)
+      })
+    );
+    render(<TrainingParticipantPage />);
+    await screen.findByTestId('participant-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'floor')).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('participant-camera-status')).toHaveTextContent('Kamera açık')
+    );
+    adapter.nextSetSourcesError = { key: 'floor', code: 'permission_denied', source: 'camera' };
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı kapat' }));
+    expect(await screen.findByTestId('participant-camera-status')).toHaveTextContent('Kamera kapalı');
+    expect(screen.getByRole('button', { name: 'Kamerayı aç' })).toBeInTheDocument();
+
+    conflict = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    expect(await screen.findByText('Medya kanalı kapalı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Açık Rıza ekranına git' })).not.toBeInTheDocument();
   });
 });

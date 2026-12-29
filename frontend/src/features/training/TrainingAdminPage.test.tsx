@@ -29,6 +29,7 @@ const adapterMock = vi.hoisted(() => {
     onRemoteTrack?: (event: unknown) => void;
     onRemoteTrackRemoved?: (event: unknown) => void;
     onState?: (event: unknown) => void;
+    onStateConflict?: (event: unknown) => void;
     onError?: (error: unknown) => void;
   }
   class FakeAdapter {
@@ -38,6 +39,8 @@ const adapterMock = vi.hoisted(() => {
     setSourcesCalls: Array<{ key: string; sources: string[] }> = [];
     closeCalls: string[] = [];
     callLog: string[] = [];
+    refreshCalls: string[] = [];
+    refreshStatus: 'connected' | 'disconnected' = 'connected';
     refreshAllCalls = 0;
     closeAllCalls = 0;
 
@@ -58,6 +61,15 @@ const adapterMock = vi.hoisted(() => {
       this.openCalls.push({ key, spec });
       this.openKeys.add(key);
       this.options.onState?.({ key, status: 'connected' });
+    }
+
+    async refresh(key: string) {
+      this.refreshCalls.push(key);
+      this.callLog.push(`refresh:${key}`);
+      if (this.refreshStatus === 'disconnected') {
+        this.options.onState?.({ key, status: 'connecting' });
+      }
+      this.options.onState?.({ key, status: this.refreshStatus });
     }
 
     nextSetSourcesError: unknown = null;
@@ -106,6 +118,14 @@ const adapterMock = vi.hoisted(() => {
 
     emitError(error: unknown) {
       this.options.onError?.(error);
+    }
+
+    emitState(event: unknown) {
+      this.options.onState?.(event);
+    }
+
+    emitStateConflict(key: string) {
+      this.options.onStateConflict?.({ key });
     }
 
     emitLocalTrack(event: unknown) {
@@ -1448,5 +1468,74 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
     expect(await screen.findByText('Medya kanalı kapalı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Açık Rıza ekranına git' })).not.toBeInTheDocument();
+  });
+
+  it('does not retry media connections after a state conflict', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    vi.useFakeTimers();
+    const openCount = adapter.openCalls.length;
+    act(() => {
+      adapter.emitStateConflict('main');
+      adapter.emitState({ key: 'main', status: 'disconnected' });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(adapter.openCalls.length).toBe(openCount);
+    expect(adapter.refreshCalls).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
+  it('bounds automatic media reconnection retries with increasing delay', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    vi.useFakeTimers();
+    adapter.refreshStatus = 'disconnected';
+    act(() => {
+      adapter.emitState({ key: 'main', status: 'disconnected' });
+    });
+    for (const delay of [3010, 6010, 12010]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(delay);
+      });
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(adapter.refreshCalls).toHaveLength(3);
+    vi.useRealTimers();
   });
 });
