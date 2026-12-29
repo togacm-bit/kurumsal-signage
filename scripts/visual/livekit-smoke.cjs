@@ -243,12 +243,21 @@ async function main() {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-livekit-smoke-'));
   const edges = [];
   let reusedPlaceholder = false;
+  let containerImage = LIVEKIT_IMAGE;
 
   try {
     const existing = run('docker', ['ps', '--filter', 'name=^/ks-livekit$', '--format', '{{.Names}}']);
     const reused = existing.stdout.trim() === 'ks-livekit';
     reusedPlaceholder = reused;
-    if (!reused) {
+    if (reused) {
+      const inspected = run('docker', ['inspect', '--format', '{{.Config.Image}}', 'ks-livekit']);
+      containerImage = inspected.stdout.trim();
+      if (inspected.status !== 0 || containerImage !== LIVEKIT_IMAGE) {
+        throw new Error(
+          `Çalışan ks-livekit konteyneri beklenen imajla (${LIVEKIT_IMAGE}) eşleşmiyor: ${containerImage || inspected.stderr.trim()}`
+        );
+      }
+    } else {
       run('docker', ['rm', '-f', CONTAINER]);
       const started = run('docker', [
         'run',
@@ -312,7 +321,7 @@ async function main() {
     const trainer = results.get('trainer');
     const viewer = results.get('viewer');
     console.log(
-      `LIVEKIT SMOKE OK image=${LIVEKIT_IMAGE} trainer.camera=${trainer.camera} trainer.microphone=${trainer.microphone} viewer.video=${viewer.remote.video} viewer.audio=${viewer.remote.audio} floor.viewer.camera=${viewer.floorPublished.camera} floor.viewer.microphone=${viewer.floorPublished.microphone} floor.trainer.video=${trainer.floorRemote.video} floor.trainer.audio=${trainer.floorRemote.audio}`
+      `LIVEKIT SMOKE OK image=${containerImage} trainer.camera=${trainer.camera} trainer.microphone=${trainer.microphone} viewer.video=${viewer.remote.video} viewer.audio=${viewer.remote.audio} floor.viewer.camera=${viewer.floorPublished.camera} floor.viewer.microphone=${viewer.floorPublished.microphone} floor.trainer.video=${trainer.floorRemote.video} floor.trainer.audio=${trainer.floorRemote.audio}`
     );
   } finally {
     for (const edge of edges) {
