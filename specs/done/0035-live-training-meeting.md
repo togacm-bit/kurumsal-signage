@@ -1,6 +1,6 @@
 # Spec 0035 — Canlı eğitimde çift yönlü toplantı medya kanalı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0035-plan.md`
 - Self-critique: done
@@ -48,24 +48,24 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `Yönetici`/`İSG Sorumlusu` aktif eğitimde medya kanalını açar, kapatır ve aynı oturumda yeniden açar; kanal varsayılan kapalıdır; eğitmen kamerası ve mikrofonu ayrı kontrol eder; kanal hiç açılmadan sunum eğitimi 0009/0018/0014 davranışıyla tamamlanır ve kanal açıkken de sunum/katılım çalışır.
-- [ ] AC-2 — Kanal açıkken eğitmenin açık her medya türü o oturuma katılmış tüm `Katılımcılara` ve signage ekranına gerçek zamanlı ulaşır; sonradan katılan da görür/duyar; katılmamış/ayrılmış kullanıcı ve signage dışı katılımcı erişemez; eğitmen bir türü kapatınca o tür kaybolur.
-- [ ] AC-3 — Katılımcı söz isteyip geri çekebilir; eğitmen bekleyenleri görür ve bir veya birden fazla katılımcıya söz verebilir; söz verilen katılımcı kamerayı/mikrofonu ayrı açıp kapatır; katılımcı medyası yalnız eğitmene ulaşır, diğer katılımcılara ve signage'a asla gitmez; eğitmen kesince medya durur; ayrılma, oturum bitişi veya kanal kapanışında açık medya ve tüm söz durumları temizlenir.
-- [ ] AC-4 — Kamera için Görüntü, mikrofon için Ses rızası "Verildi" değilse ilgili medya türü eğitmen veya katılımcı için açılamaz; deneme Türkçe mesaj ve **Açık Rıza** yönlendirmesiyle reddedilir; diğer tür rızası varsa yalnız o tür açılabilir; mevcut `v1` `ConsentLog` olayları kullanılır; açık medya sürerken rıza geri çekilirse medya kesilir ve ilgili tür rıza yeniden verilmedikçe o oturumda yeniden açılamaz; rıza yokken medya iletilmez.
-- [ ] AC-5 — Kanal açıkken signage ekranı eğitmenin canlı görüntüsünü ve sesini sunumla birlikte gösterir/duyurur; katılımcı medyası/adı/listesi/söz durumu signage'a asla gitmez; signage salt-okunurdur; otomatik ses engelinde görüntü sessiz başlar ve "Sesi aç" denetimi görünür; öncelik sırası ve 0018 sunumu korunur; kanal/oturum kapanınca normal döngüye dönülür.
-- [ ] AC-6 — Medya kanalı ve eğitmen medya kontrolleri yalnız `Yönetici`/`İSG Sorumlusu`, söz isteme/geri çekme yalnız katılmış `Katılımcı`, söz verme/kesme yalnız eğitmen içindir (diğer roller 403, anonim 401, mutasyonlar CSRF korumalı); medya erişimi oturum/rol sınırlarını aşmaz; medya trafiği fabrika dışına çıkmaz, dış servis kullanılmaz; medya kaydedilmez/saklanmaz/dışa aktarılmaz.
-- [ ] AC-7 — Medya kanalının açılması/kapatılması, söz verme/kesme ve rıza dışı medya açma denemeleri `AuditLog`'a ekle-yalnızca aktör, eğitim oturumu, işlem ve UTC zamanla (medya içeriği olmadan) yazılır; katılımcının kendi medya açma/kapama, el kaldırma/geri çekme ve başarısız yetkilendirme olayları yazılmaz; kayıtlar mevcut Denetim Kaydı ekranında Türkçe etiketle görünür, ekran/filtre/API sözleşmesi değişmez.
-- [ ] AC-8 — Eğitmen, katılımcı ve signage için User experience bölümündeki tüm durumlar Türkçe, etiketli, klavye ve ekran okuyucu erişilebilir biçimde gösterilir; açık/kapalı durumları yalnız renkle değil metinle belirtilir; hata ve durum değişimleri canlı bölgelerle duyurulur; 390 px ve 1440 px düzenleri taşmaz.
-- [ ] AC-9 — Bağlantı kopup yeniden kurulduğunda kanal ve söz durumu korunur, yetkili medya akışı kısa sürede yeniden kurulur; medya altyapısı erişilemezse eğitim/sunum/katılım/rapor akışı çalışmaya devam eder ve Türkçe hata gösterilir; eğitim bitince tüm medya kesilir ve oturum sonrası medya erişimi kalmaz.
-- [ ] AC-10 — 0009 katılım/süre/rapor, 0018 sunum, 0014 signage önceliği, 0017 rıza/ConsentLog ve 0016 Denetim Kaydı ekranı davranışları regresyonsuzdur; yeni davranış için zorunlu adaptasyonlar dışında mevcut testler zayıflatılmadan, silinmeden veya atlanmadan geçer.
+- [x] AC-1 — `Yönetici`/`İSG Sorumlusu` aktif eğitimde medya kanalını açar, kapatır ve aynı oturumda yeniden açar; kanal varsayılan kapalıdır; eğitmen kamerası ve mikrofonu ayrı kontrol eder; kanal hiç açılmadan sunum eğitimi 0009/0018/0014 davranışıyla tamamlanır ve kanal açıkken de sunum/katılım çalışır.
+- [x] AC-2 — Kanal açıkken eğitmenin açık her medya türü o oturuma katılmış tüm `Katılımcılara` ve signage ekranına gerçek zamanlı ulaşır; sonradan katılan da görür/duyar; katılmamış/ayrılmış kullanıcı ve signage dışı katılımcı erişemez; eğitmen bir türü kapatınca o tür kaybolur.
+- [x] AC-3 — Katılımcı söz isteyip geri çekebilir; eğitmen bekleyenleri görür ve bir veya birden fazla katılımcıya söz verebilir; söz verilen katılımcı kamerayı/mikrofonu ayrı açıp kapatır; katılımcı medyası yalnız eğitmene ulaşır, diğer katılımcılara ve signage'a asla gitmez; eğitmen kesince medya durur; ayrılma, oturum bitişi veya kanal kapanışında açık medya ve tüm söz durumları temizlenir.
+- [x] AC-4 — Kamera için Görüntü, mikrofon için Ses rızası "Verildi" değilse ilgili medya türü eğitmen veya katılımcı için açılamaz; deneme Türkçe mesaj ve **Açık Rıza** yönlendirmesiyle reddedilir; diğer tür rızası varsa yalnız o tür açılabilir; mevcut `v1` `ConsentLog` olayları kullanılır; açık medya sürerken rıza geri çekilirse medya kesilir ve ilgili tür rıza yeniden verilmedikçe o oturumda yeniden açılamaz; rıza yokken medya iletilmez.
+- [x] AC-5 — Kanal açıkken signage ekranı eğitmenin canlı görüntüsünü ve sesini sunumla birlikte gösterir/duyurur; katılımcı medyası/adı/listesi/söz durumu signage'a asla gitmez; signage salt-okunurdur; otomatik ses engelinde görüntü sessiz başlar ve "Sesi aç" denetimi görünür; öncelik sırası ve 0018 sunumu korunur; kanal/oturum kapanınca normal döngüye dönülür.
+- [x] AC-6 — Medya kanalı ve eğitmen medya kontrolleri yalnız `Yönetici`/`İSG Sorumlusu`, söz isteme/geri çekme yalnız katılmış `Katılımcı`, söz verme/kesme yalnız eğitmen içindir (diğer roller 403, anonim 401, mutasyonlar CSRF korumalı); medya erişimi oturum/rol sınırlarını aşmaz; medya trafiği fabrika dışına çıkmaz, dış servis kullanılmaz; medya kaydedilmez/saklanmaz/dışa aktarılmaz.
+- [x] AC-7 — Medya kanalının açılması/kapatılması, söz verme/kesme ve rıza dışı medya açma denemeleri `AuditLog`'a ekle-yalnızca aktör, eğitim oturumu, işlem ve UTC zamanla (medya içeriği olmadan) yazılır; katılımcının kendi medya açma/kapama, el kaldırma/geri çekme ve başarısız yetkilendirme olayları yazılmaz; kayıtlar mevcut Denetim Kaydı ekranında Türkçe etiketle görünür, ekran/filtre/API sözleşmesi değişmez.
+- [x] AC-8 — Eğitmen, katılımcı ve signage için User experience bölümündeki tüm durumlar Türkçe, etiketli, klavye ve ekran okuyucu erişilebilir biçimde gösterilir; açık/kapalı durumları yalnız renkle değil metinle belirtilir; hata ve durum değişimleri canlı bölgelerle duyurulur; 390 px ve 1440 px düzenleri taşmaz.
+- [x] AC-9 — Bağlantı kopup yeniden kurulduğunda kanal ve söz durumu korunur, yetkili medya akışı kısa sürede yeniden kurulur; medya altyapısı erişilemezse eğitim/sunum/katılım/rapor akışı çalışmaya devam eder ve Türkçe hata gösterilir; eğitim bitince tüm medya kesilir ve oturum sonrası medya erişimi kalmaz.
+- [x] AC-10 — 0009 katılım/süre/rapor, 0018 sunum, 0014 signage önceliği, 0017 rıza/ConsentLog ve 0016 Denetim Kaydı ekranı davranışları regresyonsuzdur; yeni davranış için zorunlu adaptasyonlar dışında mevcut testler zayıflatılmadan, silinmeden veya atlanmadan geçer.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed (medya altyapısı ADR'si dahil)
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed (medya altyapısı ADR'si dahil)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
