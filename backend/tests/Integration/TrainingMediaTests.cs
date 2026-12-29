@@ -523,6 +523,8 @@ public sealed class TrainingMediaTests : IdentityTestBase
                 && call.Sources!.Count == 0));
         await WaitUntilAsync(async () => await CleanupJobCountAsync() == 0);
         var noSource = _media.Calls.Last(call => call.Kind == "update");
+        Assert.False(noSource.CanPublish);
+        Assert.Empty(noSource.Sources!);
 
         using (var denied = await PostTokenAsync(participant, "floor"))
         {
