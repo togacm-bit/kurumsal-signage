@@ -104,6 +104,8 @@ experience, and the headless Edge/CDP capture CLI (`capture.js`).
   from a canvas stream and WebAudio with no LiveKit server, network, camera or microphone, and
   `audioBlocked` scenarios make `HTMLMediaElement.play()` reject so the "Sesi aç" control renders
   deterministically. In normal app runs the flag is absent and the real LiveKit adapter is used.
+  The capture CLI freezes `Date.now()` (fixed signage clock) and allows video autoplay in headless
+  Edge so screenshots repeat run to run; audio blocks still come from the scenario preload.
 - Adding a scenario: append an entry to `scenarios.js` (`name` as `S-<n>-<slug>`, `state`, `role`,
   `url`, `width`, `height`, optional `mobile`, `measure`, `title`/`body`, `action.clickText`,
   `scrollTo` (selector scrolled to the top before the screenshot), `expectedText`, and for open

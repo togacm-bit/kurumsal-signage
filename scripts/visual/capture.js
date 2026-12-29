@@ -340,6 +340,12 @@ async function run(options) {
         },
         sessionId
       );
+      // Deterministik ekran görüntüsü: duvar saati sabit (signage saati) ve gerekiyorsa ses reddi.
+      await send(
+        'Page.addScriptToEvaluateOnNewDocument',
+        { source: 'Date.now = () => Date.UTC(2026, 11, 29, 9, 0, 0);' },
+        sessionId
+      );
       if (scenario.media && scenario.media.audioBlocked) {
         // Deterministik "Sesi aç": otomatik oynatma reddi tarayıcı politikasına bağlı kalmasın.
         await send(
