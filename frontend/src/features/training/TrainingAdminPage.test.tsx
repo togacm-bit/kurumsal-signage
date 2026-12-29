@@ -608,7 +608,7 @@ describe('TrainingAdminPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
     expect(screen.getByText('Eğitim sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Eğitim sona erdi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Eğitim sona erdi.'));
     expect(screen.queryByRole('heading', { name: 'Aktif eğitim oturumu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eğitimi bitir' })).not.toBeInTheDocument();
 
@@ -921,7 +921,7 @@ describe('TrainingAdminPage', () => {
     const position = within(card).getByTestId('trainer-presentation-position');
     expect(position).toHaveTextContent('1 / 3');
     expect(position).not.toHaveAttribute('aria-live');
-    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 / 3'));
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
     expect(
@@ -933,7 +933,9 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
     expect(await within(card).findByText('Slayt iki')).toBeInTheDocument();
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('2 / 3');
-    expect(screen.getByRole('status')).toHaveTextContent('Sunum içeriği güncellendi: 2 / 3');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Sunum içeriği güncellendi: 2 / 3')
+    );
     expect(within(card).getByRole('button', { name: 'Önceki' })).toBeEnabled();
     expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
 
@@ -1350,7 +1352,7 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(within(grantedAyseRow).getByRole('button', { name: 'Sözü kes' }));
     await waitFor(() => expect(screen.queryByTestId('granted-floor-user-ayse')).not.toBeInTheDocument());
     expect(screen.getByTestId('granted-floor-user-mehmet')).toBeInTheDocument();
-    expect(adapter.closeCalls).toContain('floor:user-ayse');
+    await waitFor(() => expect(adapter.closeCalls).toContain('floor:user-ayse'));
 
     media = { ...media, grantedParticipants: [] };
     await act(async () => {
