@@ -50,8 +50,8 @@ none — no user interface (geliştirme/QA aracı; ürün ekranlarının açık 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 3 (draft, approve, In progress) |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 0 / 0 (Review round 1 clean; VERIFY round 1 clean) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
