@@ -10,10 +10,10 @@ import {
   type TrainingMediaSource
 } from '../../shared/api/client';
 import {
-  LiveKitMediaAdapter,
   type MediaAdapterError,
   type MediaConnectionStatus
 } from '../../shared/media/liveKitAdapter';
+import { createMediaAdapter, type MediaAdapter } from '../../shared/media/mediaAdapter';
 import { texts } from '../../shared/texts';
 import { Button, LiveMessage, Notice } from '../../shared/ui';
 
@@ -148,7 +148,7 @@ export function TrainingMediaParticipantPanel({
   const [localVideo, setLocalVideo] = useState<MediaStreamTrack | null>(null);
   const [floorMessage, setFloorMessage] = useState<string | null>(null);
 
-  const adapterRef = useRef<LiveKitMediaAdapter | null>(null);
+  const adapterRef = useRef<MediaAdapter | null>(null);
   const desiredRef = useRef<Set<TrainingMediaSource>>(new Set());
   const previousFloorRef = useRef<string>('none');
   const selfWithdrawRef = useRef(false);
@@ -173,7 +173,7 @@ export function TrainingMediaParticipantPanel({
 
   useEffect(() => {
     mountedRef.current = true;
-    const adapter = new LiveKitMediaAdapter({
+    const adapter = createMediaAdapter({
       requestToken: fetchTrainingMediaToken,
       onRemoteTrack: (event) => {
         if (event.key !== 'main') {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SignageBroadcastMedia } from '../../shared/api/client';
-import { LiveKitMediaAdapter } from '../../shared/media/liveKitAdapter';
+import { createMediaAdapter, type MediaAdapter } from '../../shared/media/mediaAdapter';
 import { texts } from '../../shared/texts';
 import { Button, LiveMessage } from '../../shared/ui';
 
@@ -21,7 +21,7 @@ export function SignageTrainingMedia({ media }: SignageTrainingMediaProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRef = useRef(media);
-  const adapterRef = useRef<LiveKitMediaAdapter | null>(null);
+  const adapterRef = useRef<MediaAdapter | null>(null);
   const connectionLostRef = useRef(false);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -42,7 +42,7 @@ export function SignageTrainingMedia({ media }: SignageTrainingMediaProps) {
         void adapter.open('signage', { room: 'main', publishSources: [] });
       }
     };
-    const adapter = new LiveKitMediaAdapter({
+    const adapter = createMediaAdapter({
       requestToken: async () => {
         const latest = mediaRef.current;
         return {
