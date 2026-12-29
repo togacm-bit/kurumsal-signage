@@ -146,6 +146,102 @@ function trainingBlock(presentationItem) {
   };
 }
 
+const MEDIA_SCENARIO_STATES = Object.freeze([
+  'trainer-media-open',
+  'trainer-media-floor',
+  'participant-media-audio-blocked',
+  'participant-floor-granted',
+  'participant-floor-revoked',
+  'signage-media-open'
+]);
+
+function mediaPresetFor(scenario) {
+  if (!MEDIA_SCENARIO_STATES.includes(scenario)) {
+    return null;
+  }
+  const entry = scenarios.find((scenarioEntry) => scenarioEntry.state === scenario && scenarioEntry.media);
+  return entry ? entry.media : null;
+}
+
+function mediaCurrentView(scenario) {
+  const base = {
+    sessionId: 'tr-1',
+    channelOpen: false,
+    mediaAvailable: false,
+    canManageChannel: true,
+    isJoined: false,
+    floorStatus: 'none',
+    pendingRequests: [],
+    grantedParticipants: [],
+    consents: { audio: false, video: false }
+  };
+  if (scenario === 'trainer-media-open') {
+    return {
+      ...base,
+      channelOpen: true,
+      mediaAvailable: true,
+      consents: { audio: true, video: true }
+    };
+  }
+  if (scenario === 'trainer-media-floor') {
+    return {
+      ...base,
+      channelOpen: true,
+      mediaAvailable: true,
+      pendingRequests: [
+        { userId: 'user-deniz', displayName: 'Deniz Kaya' },
+        { userId: 'user-zeynep', displayName: 'Zeynep Arslan' }
+      ],
+      grantedParticipants: [
+        { userId: 'user-ayse', displayName: 'Ayşe Yılmaz' },
+        { userId: 'user-mehmet', displayName: 'Mehmet Demir' }
+      ],
+      consents: { audio: true, video: true }
+    };
+  }
+  if (scenario === 'participant-media-audio-blocked') {
+    return {
+      ...base,
+      channelOpen: true,
+      mediaAvailable: true,
+      canManageChannel: false,
+      isJoined: true,
+      floorStatus: 'pending',
+      consents: { audio: false, video: true }
+    };
+  }
+  if (scenario === 'participant-floor-granted' || scenario === 'participant-floor-revoked') {
+    return {
+      ...base,
+      channelOpen: true,
+      mediaAvailable: true,
+      canManageChannel: false,
+      isJoined: true,
+      floorStatus: 'granted',
+      consents: { audio: true, video: true }
+    };
+  }
+  if (scenario === 'signage-media-open') {
+    return {
+      ...base,
+      channelOpen: true,
+      mediaAvailable: true,
+      canManageChannel: false,
+      consents: { audio: true, video: true }
+    };
+  }
+  return base;
+}
+
+function mediaToken(scenario) {
+  return {
+    url: 'wss://livekit.visual.test',
+    room: 'training-tr-1',
+    token: `visual-${scenario}-token`,
+    expiresAtUtc: '2026-12-29T10:02:00Z'
+  };
+}
+
 function participants() {
   return [
     {
@@ -233,7 +329,9 @@ function buildTrainingCurrent(scenario, state) {
       'trainer-presentation',
       'trainer-first-content',
       'trainer-last-content',
-      'trainer-advance-error'
+      'trainer-advance-error',
+      'trainer-media-open',
+      'trainer-media-floor'
     ].includes(scenario)
   ) {
     return { status: 200, body: { active: sessionView(scenario, state), lastEnded: null } };
@@ -305,6 +403,20 @@ function buildParticipationCurrent(scenario, state) {
       lastFinished: null
     };
   }
+  if (
+    [
+      'participant-media-audio-blocked',
+      'participant-floor-granted',
+      'participant-floor-revoked'
+    ].includes(scenario)
+  ) {
+    const view = sessionView(scenario, state);
+    return {
+      activeSession: activeSession(view.presentation),
+      myParticipation: { sessionId: 'tr-1', joinedAtUtc: joinedAt, leftAtUtc: null, isOpen: true },
+      lastFinished: null
+    };
+  }
   return { activeSession: null, myParticipation: null, lastFinished: null };
 }
 
@@ -322,6 +434,14 @@ function buildSignageScreen(scenario, state) {
 
   if (scenario === 'signage-training-broadcast') {
     payload.broadcast = { quiz: null, training: trainingBlock(presentation('Image', { position: 2, total: 3 })) };
+  } else if (scenario === 'signage-media-open') {
+    payload.broadcast = {
+      quiz: null,
+      training: {
+        ...trainingBlock(presentation('Image', { position: 2, total: 3 })),
+        media: mediaToken(scenario)
+      }
+    };
   } else if (scenario === 'signage-no-presentation') {
     payload.broadcast = { quiz: null, training: trainingBlock(null) };
   } else if (scenario === 'signage-text-content') {
@@ -470,6 +590,29 @@ function createVisualServer(options = {}) {
     });
   }
 
+  // Medya senaryolarında deterministik stub'ı aynı-kökenli betikle yükler (CSP script-src 'self').
+  function serveIndex(res, filePath) {
+    if (!mediaPresetFor(state.scenario)) {
+      serveFile(res, filePath);
+      return;
+    }
+    fs.readFile(filePath, 'utf8', (error, html) => {
+      if (error) {
+        sendJson(res, 404, { title: 'Stub dosyası bulunamadı.', status: 404 });
+        return;
+      }
+      const tag = '<script src="/__visual-media.js"></script>';
+      const injected = /<\/head>/i.test(html)
+        ? html.replace(/<\/head>/i, `${tag}\n</head>`)
+        : `${tag}\n${html}`;
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(injected);
+    });
+  }
+
   async function handle(req, res) {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = url.pathname;
@@ -511,6 +654,20 @@ function createVisualServer(options = {}) {
     if (pathname === '/__stub/webpage') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(STUB_WEBPAGE);
+      return;
+    }
+
+    if (pathname === '/__visual-media.js') {
+      const preset = mediaPresetFor(state.scenario);
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(
+        preset
+          ? `window.__KS_VISUAL_MEDIA__ = ${JSON.stringify(preset).replace(/</g, '\\u003c')};\n`
+          : '/* visual media stub not active */\n'
+      );
       return;
     }
 
@@ -589,22 +746,28 @@ function createVisualServer(options = {}) {
     }
 
     if (pathname === '/api/training/media/current') {
-      sendJson(res, 200, {
-        sessionId: 'tr-1',
-        channelOpen: false,
-        mediaAvailable: false,
-        canManageChannel: true,
-        isJoined: false,
-        floorStatus: 'none',
-        pendingRequests: [],
-        grantedParticipants: [],
-        consents: { audio: false, video: false }
-      });
+      sendJson(res, 200, mediaCurrentView(state.scenario));
       return;
     }
 
     if (pathname.startsWith('/api/training/media/') && req.method !== 'GET') {
       await readJsonBody(req);
+      if (mediaPresetFor(state.scenario)) {
+        if (pathname.endsWith('/token')) {
+          sendJson(res, 200, mediaToken(state.scenario));
+          return;
+        }
+        if (pathname.endsWith('/consent/check') && state.scenario === 'participant-floor-revoked') {
+          sendJson(res, 200, { ...mediaCurrentView(state.scenario), floorStatus: 'none' });
+          return;
+        }
+        if (pathname.endsWith('/channel/close')) {
+          sendJson(res, 200, { ...mediaCurrentView(state.scenario), channelOpen: false });
+          return;
+        }
+        sendJson(res, 200, mediaCurrentView(state.scenario));
+        return;
+      }
       sendJson(res, 503, {
         title: 'Medya hizmeti şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
         status: 503,
@@ -661,13 +824,17 @@ function createVisualServer(options = {}) {
         res.end();
         return;
       }
+      if (relative === 'index.html') {
+        serveIndex(res, candidate);
+        return;
+      }
       serveFile(res, candidate);
       return;
     }
 
     // SPA fallback: uzantısız yollar index.html'e düşer.
     if (!path.extname(pathname)) {
-      serveFile(res, indexPath);
+      serveIndex(res, indexPath);
       return;
     }
 

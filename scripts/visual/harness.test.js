@@ -43,7 +43,7 @@ test('scenario catalog covers the required education and signage states', () => 
   const names = scenarios.map((scenario) => scenario.name);
   assert.equal(new Set(names).size, names.length, 'senaryo adları tekil olmalı');
   assert.deepEqual([...names].sort(), [...REQUIRED_SCENARIO_NAMES].sort());
-  assert.equal(REQUIRED_SCENARIO_NAMES.length, 23);
+  assert.equal(REQUIRED_SCENARIO_NAMES.length, 34);
   for (const scenario of scenarios) {
     assert.ok(STATE_KEYS.includes(scenario.state), `${scenario.name}: bilinmeyen state ${scenario.state}`);
     assert.ok(['Admin', 'SafetySpecialist', 'Participant', 'Viewer'].includes(scenario.role), scenario.name);
@@ -54,7 +54,162 @@ test('scenario catalog covers the required education and signage states', () => 
   assert.ok(advanceError, 'S-11 senaryosu bulunmalı');
   assert.equal(advanceError.action?.clickText, 'Sonraki');
   const measured = scenarios.filter((scenario) => scenario.measure).map((scenario) => scenario.name);
-  assert.deepEqual(measured.sort(), ['S-3-participant-mobile-390', 'S-5-participant-overflow-stress-390']);
+  assert.deepEqual(measured.sort(), [
+    'S-24-trainer-media-open-1440',
+    'S-25-trainer-media-floor-1440',
+    'S-26-trainer-media-open-390',
+    'S-27-trainer-media-floor-390',
+    'S-28-participant-media-audio-blocked-390',
+    'S-29-participant-media-audio-blocked-1440',
+    'S-3-participant-mobile-390',
+    'S-30-participant-floor-granted-390',
+    'S-31-participant-floor-granted-1440',
+    'S-32-participant-floor-revoked-390',
+    'S-33-participant-floor-revoked-1440',
+    'S-5-participant-overflow-stress-390'
+  ]);
+
+  const mediaScenarios = scenarios.filter((scenario) => /^S-(2[4-9]|3[0-4])-/.test(scenario.name));
+  assert.equal(mediaScenarios.length, 11);
+  for (const scenario of mediaScenarios) {
+    assert.ok(scenario.media && typeof scenario.media === 'object', `${scenario.name}: media tarifi yok`);
+    assert.ok(
+      scenario.width === 390 || scenario.width === 1440 || scenario.name === 'S-34-signage-media-open-1920',
+      `${scenario.name}: beklenmeyen viewport`
+    );
+  }
+  const mediaNames = new Set([
+    'S-24-trainer-media-open-1440',
+    'S-25-trainer-media-floor-1440',
+    'S-26-trainer-media-open-390',
+    'S-27-trainer-media-floor-390',
+    'S-28-participant-media-audio-blocked-390',
+    'S-29-participant-media-audio-blocked-1440',
+    'S-30-participant-floor-granted-390',
+    'S-31-participant-floor-granted-1440',
+    'S-32-participant-floor-revoked-390',
+    'S-33-participant-floor-revoked-1440',
+    'S-34-signage-media-open-1920'
+  ]);
+  assert.deepEqual(mediaScenarios.map((scenario) => scenario.name).sort(), [...mediaNames].sort());
+  for (const scenario of scenarios.filter((entry) => !mediaNames.has(entry.name))) {
+    assert.equal(scenario.media, undefined, `${scenario.name}: medya tarifi olmamalı`);
+  }
+  const trainerOpen = scenarios.filter((scenario) => scenario.state === 'trainer-media-open');
+  assert.deepEqual(trainerOpen.map((scenario) => scenario.width).sort((a, b) => a - b), [390, 1440]);
+  assert.ok(trainerOpen.every((scenario) => scenario.media.local?.key === 'main'));
+  const trainerFloor = scenarios.filter((scenario) => scenario.state === 'trainer-media-floor');
+  assert.deepEqual(trainerFloor.map((scenario) => scenario.width).sort((a, b) => a - b), [390, 1440]);
+  assert.deepEqual(
+    [...new Set(trainerFloor.flatMap((scenario) => scenario.media.remote.map((entry) => entry.key)))].sort(),
+    ['floor:user-ayse', 'floor:user-mehmet']
+  );
+  assert.deepEqual(
+    scenarios
+      .filter((scenario) => scenario.role === 'Participant' && scenario.media)
+      .map((scenario) => scenario.width)
+      .sort((a, b) => a - b),
+    [390, 390, 390, 1440, 1440, 1440]
+  );
+  const granted = scenarios.filter((scenario) => scenario.state === 'participant-floor-granted');
+  assert.deepEqual(granted.map((scenario) => scenario.width).sort((a, b) => a - b), [390, 1440]);
+  assert.ok(granted.every((scenario) => scenario.media.local?.key === 'floor'));
+  const revoked = scenarios.filter((scenario) => scenario.state === 'participant-floor-revoked');
+  assert.deepEqual(revoked.map((scenario) => scenario.width).sort((a, b) => a - b), [390, 1440]);
+  assert.ok(revoked.every((scenario) => scenario.action?.clickText === 'Kamerayı aç'));
+  const signage = scenarios.find((scenario) => scenario.name === 'S-34-signage-media-open-1920');
+  assert.ok(signage);
+  assert.equal(signage.width, 1920);
+  assert.equal(signage.height, 1080);
+  assert.equal(signage.media.remote[0].key, 'signage');
+  assert.equal(signage.media.audioBlocked, true);
+});
+
+test('mock server injects the visual media stub only for media scenarios', async () => {
+  const base = makeTempDir('ks-visual-media-test-');
+  const distDir = path.join(base, 'dist');
+  fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(distDir, 'index.html'),
+    '<!doctype html><html lang="tr"><head><meta charset="utf-8"></head><body><div id="root">stub</div></body></html>'
+  );
+
+  const instance = createVisualServer({ distDir });
+  const url = await listen(instance.server);
+  try {
+    const setState = async (key, query = '') => {
+      const response = await fetch(`${url}/__set?scenario=${key}${query}`);
+      assert.equal(response.status, 200, key);
+    };
+
+    await setState('trainer-presentation');
+    const plainIndex = await (await fetch(`${url}/`)).text();
+    assert.doesNotMatch(plainIndex, /__visual-media\.js/);
+    const plainScript = await (await fetch(`${url}/__visual-media.js`)).text();
+    assert.doesNotMatch(plainScript, /__KS_VISUAL_MEDIA__/);
+    const closedMedia = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(closedMedia.channelOpen, false);
+
+    await setState('trainer-media-open');
+    const mediaIndex = await (await fetch(`${url}/training`)).text();
+    assert.match(mediaIndex, /<script src="\/__visual-media\.js"><\/script>/);
+    const script = await (await fetch(`${url}/__visual-media.js`)).text();
+    assert.match(script, /window\.__KS_VISUAL_MEDIA__ = /);
+    assert.match(script, /"key":"main"/);
+    const openMedia = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(openMedia.channelOpen, true);
+    assert.equal(openMedia.mediaAvailable, true);
+    const trainerCurrent = await (await fetch(`${url}/api/training/sessions/current`)).json();
+    assert.ok(trainerCurrent.active.id);
+
+    await setState('trainer-media-floor');
+    const floorMedia = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(floorMedia.pendingRequests.length, 2);
+    assert.equal(floorMedia.grantedParticipants.length, 2);
+    const floorScript = await (await fetch(`${url}/__visual-media.js`)).text();
+    assert.match(floorScript, /"key":"floor:user-ayse"/);
+    assert.match(floorScript, /"key":"floor:user-mehmet"/);
+
+    await setState('participant-media-audio-blocked', '&role=Participant');
+    const pendingMedia = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(pendingMedia.isJoined, true);
+    assert.equal(pendingMedia.floorStatus, 'pending');
+    assert.equal(pendingMedia.mediaAvailable, true);
+
+    await setState('participant-floor-granted', '&role=Participant');
+    const grantedMedia = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(grantedMedia.floorStatus, 'granted');
+    const grantedScript = await (await fetch(`${url}/__visual-media.js`)).text();
+    assert.match(grantedScript, /"local":\{"key":"floor"/);
+
+    await setState('participant-floor-revoked', '&role=Participant');
+    const before = await (await fetch(`${url}/api/training/media/current`)).json();
+    assert.equal(before.floorStatus, 'granted');
+    const revoked = await (
+      await fetch(`${url}/api/training/media/consent/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaType: 'video' })
+      })
+    ).json();
+    assert.equal(revoked.floorStatus, 'none');
+    const participation = await (await fetch(`${url}/api/training/participation/current`)).json();
+    assert.equal(participation.myParticipation.isOpen, true);
+
+    await setState('signage-media-open', '&role=Viewer');
+    const screen = await (await fetch(`${url}/api/signage/screen`)).json();
+    assert.equal(screen.broadcast.training.media.token, 'visual-signage-media-open-token');
+    const token = await (
+      await fetch(`${url}/api/training/media/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room: 'main' })
+      })
+    ).json();
+    assert.match(token.token, /^visual-signage-media-open-token$/);
+  } finally {
+    await instance.close().catch(() => {});
+  }
 });
 
 test('resolveOutputDir rejects paths inside the repository and defaults to temp', () => {
