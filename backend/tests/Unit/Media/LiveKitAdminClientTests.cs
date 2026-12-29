@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using KurumsalSignage.Infrastructure.Media;
+using Microsoft.Extensions.Logging;
 
 namespace KurumsalSignage.UnitTests.Media;
 
@@ -65,6 +66,82 @@ public sealed class LiveKitAdminClientTests
         var disabled = new LiveKitAdminClient(http, Options(available: false), signer, state);
         Assert.False(await disabled.DeleteRoomAsync("room", CancellationToken.None));
         Assert.Equal(4, captured.Count);
+    }
+
+    [Fact]
+    public async Task AdminClient_LogsClientErrorsAtDebugAndServerErrorsAtWarning()
+    {
+        var options = Options();
+        var signer = new LiveKitTokenSigner(options);
+        var clock = new MutableClock(Now);
+        var logger = new CapturingLogger<LiveKitAdminClient>();
+        using var http = new HttpClient(new StubHandler(
+            [],
+            new Queue<HttpStatusCode>([HttpStatusCode.BadRequest, HttpStatusCode.InternalServerError])));
+        var client = new LiveKitAdminClient(http, options, signer, clock, logger);
+
+        Assert.False(await client.DeleteRoomAsync("room", CancellationToken.None));
+        Assert.False(await client.DeleteRoomAsync("room", CancellationToken.None));
+
+        Assert.Equal(2, logger.Entries.Count);
+        Assert.Equal(LogLevel.Debug, logger.Entries[0].Level);
+        Assert.Contains("400", logger.Entries[0].Message);
+        Assert.Equal(LogLevel.Warning, logger.Entries[1].Level);
+        Assert.Contains("500", logger.Entries[1].Message);
+    }
+
+    [Fact]
+    public async Task AdminClient_LogsTimeoutTransportAndUnexpectedFailuresAtWarning()
+    {
+        var options = Options();
+        var signer = new LiveKitTokenSigner(options);
+        var clock = new MutableClock(Now);
+        var logger = new CapturingLogger<LiveKitAdminClient>();
+        var failures = new Queue<Exception>([
+            new TaskCanceledException("timeout"),
+            new HttpRequestException("offline"),
+            new InvalidOperationException("unexpected")
+        ]);
+        using var http = new HttpClient(new ThrowingHandler(failures));
+        var client = new LiveKitAdminClient(http, options, signer, clock, logger);
+
+        Assert.False(await client.DeleteRoomAsync("room", CancellationToken.None));
+        Assert.False(await client.DeleteRoomAsync("room", CancellationToken.None));
+        Assert.False(await client.DeleteRoomAsync("room", CancellationToken.None));
+
+        Assert.Equal(3, logger.Entries.Count);
+        Assert.All(logger.Entries, entry => Assert.Equal(LogLevel.Warning, entry.Level));
+        Assert.Contains("zaman aşımına", logger.Entries[0].Message);
+        Assert.Contains("ulaşılamadı", logger.Entries[1].Message);
+        Assert.Contains("beklenmeyen", logger.Entries[2].Message);
+    }
+
+    private sealed class ThrowingHandler(Queue<Exception> failures) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            failures.TryDequeue(out var failure);
+            throw failure ?? new InvalidOperationException("empty queue");
+        }
+    }
+
+    private sealed class CapturingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
     }
 
     private sealed class StubHandler(
