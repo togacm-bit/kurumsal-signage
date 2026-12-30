@@ -116,7 +116,7 @@ function terminateEdge(edge) {
   }
 }
 
-async function waitForDebugger(port, attempts = 40) {
+async function waitForDebugger(port, attempts = 60) {
   for (let index = 0; index < attempts; index++) {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/json/version`);
@@ -126,6 +126,30 @@ async function waitForDebugger(port, attempts = 40) {
     }
   }
   return null;
+}
+
+// Headless Edge başlatma argümanları. Linux (CI) ortamında sandbox kısıtı
+// başlatmayı engelleyebilir; yalnız test tarayıcısı için --no-sandbox eklenir
+// (KS_EDGE_NO_SANDBOX=1 diğer platformlarda da açar). Ürün davranışı değişmez.
+function edgeLaunchArgs({ debugPort, profileDir, platform = process.platform, env = process.env }) {
+  const args = [
+    '--headless=new',
+    `--remote-debugging-port=${debugPort}`,
+    `--user-data-dir=${profileDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-gpu',
+    '--autoplay-policy=no-user-gesture-required',
+    '--edge-skip-compat-layer-relaunch'
+  ];
+  if (platform === 'linux' || env.KS_EDGE_NO_SANDBOX === '1') {
+    args.push('--no-sandbox');
+  }
+  if (platform === 'linux') {
+    args.push('--disable-dev-shm-usage');
+  }
+  args.push('about:blank');
+  return args;
 }
 
 // "Sesi aç" determinizmi: otomatik oynatma reddi. play() belgede click olayı
@@ -309,28 +333,33 @@ async function run(options) {
 
   const debugPort = await getFreePort();
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-smoke-profile-'));
-  const edgeArgs = [
-    '--headless=new',
-    `--remote-debugging-port=${debugPort}`,
-    `--user-data-dir=${profileDir}`,
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--disable-gpu',
-    '--autoplay-policy=no-user-gesture-required',
-    '--edge-skip-compat-layer-relaunch'
-  ];
-  if (process.env.KS_EDGE_NO_SANDBOX === '1') {
-    edgeArgs.push('--no-sandbox');
+  const edgeArgs = edgeLaunchArgs({ debugPort, profileDir });
+  let edgeStderr = '';
+  let edgeExit = '';
+  const edge = spawn(edgePath, edgeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
+  if (edge.stderr) {
+    edge.stderr.on('data', (chunk) => {
+      edgeStderr = (edgeStderr + chunk.toString('utf8')).slice(-2000);
+    });
   }
-  edgeArgs.push('about:blank');
-  const edge = spawn(edgePath, edgeArgs, { stdio: 'ignore' });
+  edge.on('error', (error) => {
+    edgeExit = `başlatma hatası: ${error && error.message ? error.message : error}`;
+  });
+  edge.on('exit', (code, signal) => {
+    if (!edgeExit) {
+      edgeExit = `Edge çıkış kodu ${code}${signal ? ` (${signal})` : ''}`;
+    }
+  });
 
   let ws = null;
   const failures = [];
   try {
     const version = await waitForDebugger(debugPort);
     if (!version || !version.webSocketDebuggerUrl) {
-      throw new Error('Edge hata ayıklama uç noktasına ulaşılamadı.');
+      const details = [edgeExit, edgeStderr.trim()].filter(Boolean).join(' — ');
+      throw new Error(
+        `Edge hata ayıklama uç noktasına ulaşılamadı.${details ? ` (${details})` : ''}`
+      );
     }
     ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
@@ -532,4 +561,4 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { parseArgs, selectRuns };
+module.exports = { parseArgs, selectRuns, edgeLaunchArgs };

@@ -376,11 +376,26 @@ test('smoke CLI rejects unknown flows and reports a missing browser in Turkish',
     assert.notEqual(missingDist.status, 0);
     assert.match(`${missingDist.stdout}${missingDist.stderr}`, /frontend\/dist bulunamadı/);
 
-    const { parseArgs, selectRuns } = require('./smoke');
+    const { parseArgs, selectRuns, edgeLaunchArgs } = require('./smoke');
     assert.deepEqual(parseArgs(['--only', 'J-4', '--edge', fakeEdge]).only, 'J-4');
     assert.equal(selectRuns('J-4').length, 3);
     assert.equal(selectRuns('J-1@390')[0].viewport.id, '390');
     assert.equal(selectRuns().length, 24);
+    const winArgs = edgeLaunchArgs({ debugPort: 9222, profileDir: 'profil', platform: 'win32', env: {} });
+    assert.ok(winArgs.includes('--remote-debugging-port=9222'));
+    assert.ok(winArgs.includes('--user-data-dir=profil'));
+    assert.ok(winArgs.includes('--autoplay-policy=no-user-gesture-required'));
+    assert.ok(!winArgs.includes('--no-sandbox'));
+    const linuxArgs = edgeLaunchArgs({ debugPort: 9222, profileDir: 'profil', platform: 'linux', env: {} });
+    assert.ok(linuxArgs.includes('--no-sandbox'));
+    assert.ok(linuxArgs.includes('--disable-dev-shm-usage'));
+    const envArgs = edgeLaunchArgs({
+      debugPort: 9222,
+      profileDir: 'profil',
+      platform: 'win32',
+      env: { KS_EDGE_NO_SANDBOX: '1' }
+    });
+    assert.ok(envArgs.includes('--no-sandbox'));
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
