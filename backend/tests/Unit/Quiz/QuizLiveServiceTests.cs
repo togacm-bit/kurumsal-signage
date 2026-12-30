@@ -102,6 +102,33 @@ public sealed class QuizLiveServiceTests
     }
 
     [Fact]
+    public async Task Mutations_QueryParticipationsAndAnswersOnce()
+    {
+        // B-19: eğitmen mutasyonu yayın için katılım/cevap listelerini ikinci kez sorgulamamalı.
+        var question = Question("Sorgu sayısı sorusu");
+        var (service, live, notifier, _, _) = CreateService(question);
+        Assert.True((await service.StartAsync(
+            Admin,
+            new QuizLiveStartRequest([question.Id]),
+            CancellationToken.None)).Succeeded);
+        Assert.True((await service.JoinAsync(ParticipantOne, CancellationToken.None)).Succeeded);
+
+        var participationsBefore = live.ListParticipationsCalls;
+        var answersBefore = live.ListAnswersCalls;
+        var trainerViewsBefore = notifier.TrainerViews.Count;
+        var participantViewsBefore = notifier.ParticipantViews.Count;
+
+        var closed = await service.CloseQuestionAsync(Admin, CancellationToken.None);
+
+        Assert.True(closed.Succeeded);
+        Assert.Equal(participationsBefore + 1, live.ListParticipationsCalls);
+        Assert.Equal(answersBefore + 1, live.ListAnswersCalls);
+        Assert.Equal(trainerViewsBefore + 1, notifier.TrainerViews.Count);
+        Assert.Equal(participantViewsBefore + 1, notifier.ParticipantViews.Count);
+        Assert.Equal(ParticipantOne.UserId, Assert.Single(notifier.ParticipantViews.TakeLast(1)).UserId);
+    }
+
+    [Fact]
     public async Task RoleGates_RejectNonManagersAndNonParticipants()
     {
         var question = Question("Yetki sorusu");
@@ -288,6 +315,10 @@ public sealed class QuizLiveServiceTests
 
         public List<QuizLiveAnswer> Answers { get; } = [];
 
+        public int ListParticipationsCalls { get; private set; }
+
+        public int ListAnswersCalls { get; private set; }
+
         public Task<QuizLiveSession?> FindActiveAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Sessions.FirstOrDefault(session => session.IsActive));
 
@@ -314,17 +345,23 @@ public sealed class QuizLiveServiceTests
 
         public Task<IReadOnlyList<QuizLiveParticipation>> ListParticipationsAsync(
             Guid sessionId,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<QuizLiveParticipation>>(Participations
+            CancellationToken cancellationToken)
+        {
+            ListParticipationsCalls += 1;
+            return Task.FromResult<IReadOnlyList<QuizLiveParticipation>>(Participations
                 .Where(participation => participation.SessionId == sessionId)
                 .ToList());
+        }
 
         public Task<IReadOnlyList<QuizLiveAnswer>> ListAnswersAsync(
             Guid sessionId,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<QuizLiveAnswer>>(Answers
+            CancellationToken cancellationToken)
+        {
+            ListAnswersCalls += 1;
+            return Task.FromResult<IReadOnlyList<QuizLiveAnswer>>(Answers
                 .Where(answer => answer.SessionId == sessionId)
                 .ToList());
+        }
 
         public Task<QuizLiveAnswer?> FindAnswerAsync(
             Guid questionId,

@@ -121,9 +121,9 @@ public sealed class QuizLiveService
                 var session = QuizLiveSession.Start(snapshots, now);
                 _repository.AddSession(session);
                 await _repository.SaveChangesAsync(cancellationToken);
-                await PublishPublicAndTrainerAsync(session, now, cancellationToken);
+                var (participations, answers) = await PublishPublicAndTrainerAsync(session, now, cancellationToken);
                 return ServiceResult<QuizLiveTrainerView>.Success(
-                    BuildTrainerView(session, [], [], null, now));
+                    BuildTrainerView(session, participations, answers, null, now));
             }
             catch (SignageConflictException)
             {
@@ -423,9 +423,7 @@ public sealed class QuizLiveService
                 }
 
                 await _repository.SaveChangesAsync(cancellationToken);
-                await PublishPublicAndTrainerAsync(active, now, cancellationToken);
-                var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
-                var answers = await _repository.ListAnswersAsync(active.Id, cancellationToken);
+                var (participations, answers) = await PublishPublicAndTrainerAsync(active, now, cancellationToken);
                 foreach (var participation in participations)
                 {
                     await _notifier.PublishParticipantAsync(
@@ -449,7 +447,8 @@ public sealed class QuizLiveService
         return ServiceResult<QuizLiveTrainerView>.Failure(QuizLiveErrors.OperationConflict());
     }
 
-    private async Task PublishPublicAndTrainerAsync(
+    private async Task<(IReadOnlyList<QuizLiveParticipation> Participations, IReadOnlyList<QuizLiveAnswer> Answers)>
+        PublishPublicAndTrainerAsync(
         QuizLiveSession session,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -460,6 +459,7 @@ public sealed class QuizLiveService
         await _notifier.PublishTrainerAsync(
             BuildTrainerView(session, participations, answers, null, now),
             cancellationToken);
+        return (participations, answers);
     }
 
     private async Task<QuizLiveTrainerSummaryView> BuildSummaryAsync(
