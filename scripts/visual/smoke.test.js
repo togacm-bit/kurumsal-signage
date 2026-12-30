@@ -376,7 +376,7 @@ test('smoke CLI rejects unknown flows and reports a missing browser in Turkish',
     assert.notEqual(missingDist.status, 0);
     assert.match(`${missingDist.stdout}${missingDist.stderr}`, /frontend\/dist bulunamadı/);
 
-    const { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint } = require('./smoke');
+    const { parseArgs, selectRuns, edgeLaunchArgs } = require('./smoke');
     assert.deepEqual(parseArgs(['--only', 'J-4', '--edge', fakeEdge]).only, 'J-4');
     assert.equal(selectRuns('J-4').length, 3);
     assert.equal(selectRuns('J-1@390')[0].viewport.id, '390');
@@ -395,19 +395,117 @@ test('smoke CLI rejects unknown flows and reports a missing browser in Turkish',
       env: { KS_EDGE_NO_SANDBOX: '1' }
     });
     assert.ok(envArgs.includes('--no-sandbox'));
-
-    const profileDir = path.join(base, 'profile');
-    fs.mkdirSync(profileDir, { recursive: true });
-    assert.equal(readDevToolsEndpoint(profileDir), null);
-    fs.writeFileSync(path.join(profileDir, 'DevToolsActivePort'), '9222\n/devtools/browser/abc-123\n');
-    assert.deepEqual(readDevToolsEndpoint(profileDir), {
-      port: 9222,
-      wsPath: '/devtools/browser/abc-123'
-    });
-    fs.writeFileSync(path.join(profileDir, 'DevToolsActivePort'), 'bozuk\n');
-    assert.equal(readDevToolsEndpoint(profileDir), null);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('readDevToolsEndpoint reads the CDP endpoint and rejects malformed DevToolsActivePort files', () => {
+  const { readDevToolsEndpoint } = require('./smoke');
+  const dir = makeTempDir('ks-smoke-devtools-test-');
+  try {
+    const file = path.join(dir, 'DevToolsActivePort');
+    const write = (content) => fs.writeFileSync(file, content);
+
+    assert.equal(readDevToolsEndpoint(dir), null, 'dosya yokken null dönmeli');
+    write('9222\n/devtools/browser/abc-123\n');
+    assert.deepEqual(
+      readDevToolsEndpoint(dir),
+      { port: 9222, wsPath: '/devtools/browser/abc-123' },
+      'geçerli dosyada port ve WebSocket yolu okunmalı'
+    );
+    write('9222\n');
+    assert.equal(readDevToolsEndpoint(dir), null, 'eksik ikinci satır reddedilmeli');
+    write('bozuk\n/devtools/browser/abc\n');
+    assert.equal(readDevToolsEndpoint(dir), null, 'sayısal olmayan port reddedilmeli');
+    write('0\n/devtools/browser/abc\n');
+    assert.equal(readDevToolsEndpoint(dir), null, 'port 0 reddedilmeli');
+    write('-5\n/devtools/browser/abc\n');
+    assert.equal(readDevToolsEndpoint(dir), null, 'negatif port reddedilmeli');
+    write('9222\ndevtools/browser/abc\n');
+    assert.equal(readDevToolsEndpoint(dir), null, '/ ile başlamayan WebSocket yolu reddedilmeli');
+    write('9222\n/devtools/browser/abc\n');
+    assert.deepEqual(
+      readDevToolsEndpoint(dir),
+      { port: 9222, wsPath: '/devtools/browser/abc' },
+      'geçersiz içerikten sonra geçerli dosya yine okunmalı'
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('waitForDevTools returns the endpoint, stops on early exit and gives up on timeout', async () => {
+  const { waitForDevTools } = require('./smoke');
+  const endpoint = { port: 9222, wsPath: '/devtools/browser/abc' };
+
+  let reads = 0;
+  let waits = 0;
+  const delayed = await waitForDevTools('profil', () => false, {
+    attempts: 5,
+    intervalMs: 10,
+    sleep: async () => {
+      waits++;
+    },
+    readEndpoint: () => {
+      reads++;
+      return reads === 2 ? endpoint : null;
+    }
+  });
+  assert.deepEqual(delayed, endpoint, 'ikinci yoklamada beliren uç nokta döndürülmeli');
+  assert.equal(reads, 2, 'uç nokta belirdiği yoklamada dönmeli');
+  assert.equal(waits, 1, 'ilk yoklamadan sonra bir kez beklenmeli');
+
+  let exitReads = 0;
+  let exitWaits = 0;
+  const earlyExit = await waitForDevTools('profil', () => true, {
+    attempts: 120,
+    intervalMs: 500,
+    sleep: async () => {
+      exitWaits++;
+    },
+    readEndpoint: () => {
+      exitReads++;
+      return null;
+    }
+  });
+  assert.equal(earlyExit, null, 'erken çıkışta null dönmeli');
+  assert.equal(exitReads, 1, 'erken çıkışta tek okumadan sonra dönmeli');
+  assert.equal(exitWaits, 0, 'erken çıkışta beklenmemeli');
+
+  let timeoutReads = 0;
+  let timeoutWaits = 0;
+  const timedOut = await waitForDevTools('profil', () => false, {
+    attempts: 3,
+    intervalMs: 100,
+    sleep: async () => {
+      timeoutWaits++;
+    },
+    readEndpoint: () => {
+      timeoutReads++;
+      return null;
+    }
+  });
+  assert.equal(timedOut, null, 'zaman aşımında null dönmeli');
+  assert.equal(timeoutReads, 3, 'yoklama sınırı kadar okumalı');
+  assert.equal(timeoutWaits, 2, 'son yoklamadan sonra beklenmemeli');
+
+  const emptyDir = makeTempDir('ks-smoke-devtools-default-');
+  try {
+    const intervals = [];
+    const defaulted = await waitForDevTools(emptyDir, () => false, {
+      sleep: async (ms) => {
+        intervals.push(ms);
+      }
+    });
+    assert.equal(defaulted, null, 'varsayılan değerlerle boş dizinde null dönmeli');
+    assert.equal(intervals.length, 119, 'varsayılan 120 yoklamada 119 bekleme olmalı');
+    assert.ok(
+      intervals.every((ms) => ms === 500),
+      'varsayılan bekleme aralığı 500 ms olmalı'
+    );
+  } finally {
+    fs.rmSync(emptyDir, { recursive: true, force: true });
   }
 });
 
