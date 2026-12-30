@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\KurumsalSignage.Domain\KurumsalSignage.Domain.csproj" />
     <ProjectReference Include="..\..\src\KurumsalSignage.Application\KurumsalSignage.Application.csproj" />
+    <ProjectReference Include="..\..\src\KurumsalSignage.Infrastructure\KurumsalSignage.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -24,15 +24,18 @@ public sealed class ConsentService
     private readonly IConsentLogRepository _consents;
     private readonly IUserRepository _users;
     private readonly TimeProvider _clock;
+    private readonly IConsentChangeObserver? _observer;
 
     public ConsentService(
         IConsentLogRepository consents,
         IUserRepository users,
-        TimeProvider clock)
+        TimeProvider clock,
+        IConsentChangeObserver? observer = null)
     {
         _consents = consents;
         _users = users;
         _clock = clock;
+        _observer = observer;
     }
 
     public async Task<ServiceResult<MyConsentView>> GetMyConsentAsync(
@@ -89,7 +92,18 @@ public sealed class ConsentService
             eventName!,
             ConsentLogTexts.VersionFor(type!),
             _clock.GetUtcNow());
+        var granted = eventName == ConsentLogEntry.EventGranted;
+        if (_observer is not null)
+        {
+            // Outbox satırı rıza kaydıyla aynı SaveChanges'te yazılır (spec 0035 R-4).
+            await _observer.PrepareChangeAsync(userId, actorRole, type!, granted, cancellationToken);
+        }
+
         await _consents.AppendAsync(entry, cancellationToken);
+        if (_observer is not null)
+        {
+            await _observer.OnCommittedAsync(userId, actorRole, type!, granted, cancellationToken);
+        }
 
         var updated = new List<ConsentLogEntry>(entries) { entry };
         return ServiceResult<MyConsentView>.Success(BuildMyConsent(userId, updated));

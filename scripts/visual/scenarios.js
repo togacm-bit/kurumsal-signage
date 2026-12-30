@@ -24,7 +24,13 @@ const STATE_KEYS = Object.freeze([
   'signage-alert-priority',
   'participant-overflow',
   'weather-settings-location',
-  'signage-weather-content'
+  'signage-weather-content',
+  'trainer-media-open',
+  'trainer-media-floor',
+  'participant-media-audio-blocked',
+  'participant-floor-granted',
+  'participant-floor-revoked',
+  'signage-media-open'
 ]);
 
 // One scenario per screen/state in the spec's User experience. `state` selects
@@ -252,6 +258,202 @@ const scenarios = [
     width: 1920,
     height: 1080,
     expectedText: 'Parçalı bulutlu'
+  },
+  {
+    name: 'S-24-trainer-media-open-1440',
+    state: 'trainer-media-open',
+    role: 'Admin',
+    url: '/training',
+    width: 1440,
+    height: 900,
+    measure: true,
+    expectedText: 'Kamera açık',
+    scrollTo: '[data-testid="training-media-admin"]',
+    media: { local: { key: 'main', kinds: ['video', 'audio'] } }
+  },
+  {
+    name: 'S-25-trainer-media-floor-1440',
+    state: 'trainer-media-floor',
+    role: 'Admin',
+    url: '/training',
+    width: 1440,
+    height: 900,
+    measure: true,
+    expectedText: 'Söz verilen katılımcılar',
+    scrollTo: '[data-testid="training-media-admin"]',
+    media: {
+      remote: [
+        { key: 'floor:user-ayse', kind: 'video' },
+        { key: 'floor:user-ayse', kind: 'audio' },
+        { key: 'floor:user-mehmet', kind: 'video' },
+        { key: 'floor:user-mehmet', kind: 'audio' }
+      ]
+    }
+  },
+  {
+    name: 'S-26-trainer-media-open-390',
+    state: 'trainer-media-open',
+    role: 'Admin',
+    url: '/training',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    expectedText: 'Kamera açık',
+    scrollTo: '[data-testid="training-media-admin"]',
+    media: { local: { key: 'main', kinds: ['video', 'audio'] } }
+  },
+  {
+    name: 'S-27-trainer-media-floor-390',
+    state: 'trainer-media-floor',
+    role: 'Admin',
+    url: '/training',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    expectedText: 'Söz verilen katılımcılar',
+    scrollTo: '[data-testid="training-media-admin"]',
+    media: {
+      remote: [
+        { key: 'floor:user-ayse', kind: 'video' },
+        { key: 'floor:user-ayse', kind: 'audio' },
+        { key: 'floor:user-mehmet', kind: 'video' },
+        { key: 'floor:user-mehmet', kind: 'audio' }
+      ]
+    }
+  },
+  {
+    name: 'S-28-participant-media-audio-blocked-390',
+    state: 'participant-media-audio-blocked',
+    role: 'Participant',
+    url: '/training/join',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-29-participant-media-audio-blocked-1440',
+    state: 'participant-media-audio-blocked',
+    role: 'Participant',
+    url: '/training/join',
+    width: 1440,
+    height: 900,
+    measure: true,
+    expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-30-participant-floor-granted-390',
+    state: 'participant-floor-granted',
+    role: 'Participant',
+    url: '/training/join',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    expectedText: 'Söz verildi',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      local: { key: 'floor', kinds: ['video'] },
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-31-participant-floor-granted-1440',
+    state: 'participant-floor-granted',
+    role: 'Participant',
+    url: '/training/join',
+    width: 1440,
+    height: 900,
+    measure: true,
+    expectedText: 'Söz verildi',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      local: { key: 'floor', kinds: ['video'] },
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-32-participant-floor-revoked-390',
+    state: 'participant-floor-revoked',
+    role: 'Participant',
+    url: '/training/join',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    action: { clickText: 'Kamerayı aç' },
+    expectedText: 'Sözünüz kesildi.',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-33-participant-floor-revoked-1440',
+    state: 'participant-floor-revoked',
+    role: 'Participant',
+    url: '/training/join',
+    width: 1440,
+    height: 900,
+    measure: true,
+    action: { clickText: 'Kamerayı aç' },
+    expectedText: 'Sözünüz kesildi.',
+    scrollTo: '[data-testid="training-media-participant"]',
+    media: {
+      remote: [
+        { key: 'main', kind: 'video' },
+        { key: 'main', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
+  },
+  {
+    name: 'S-34-signage-media-open-1920',
+    state: 'signage-media-open',
+    role: 'Viewer',
+    url: '/screen',
+    width: 1920,
+    height: 1080,
+    expectedText: 'Sesi aç',
+    scrollTo: '[data-testid="signage-trainer-media"]',
+    media: {
+      remote: [
+        { key: 'signage', kind: 'video' },
+        { key: 'signage', kind: 'audio' }
+      ],
+      audioBlocked: true
+    }
   }
 ];
 
@@ -280,7 +482,18 @@ const REQUIRED_SCENARIO_NAMES = Object.freeze([
   'S-20-signage-quiz-priority',
   'S-21-signage-alert-priority',
   'S-22-weather-settings-location',
-  'S-23-signage-weather'
+  'S-23-signage-weather',
+  'S-24-trainer-media-open-1440',
+  'S-25-trainer-media-floor-1440',
+  'S-26-trainer-media-open-390',
+  'S-27-trainer-media-floor-390',
+  'S-28-participant-media-audio-blocked-390',
+  'S-29-participant-media-audio-blocked-1440',
+  'S-30-participant-floor-granted-390',
+  'S-31-participant-floor-granted-1440',
+  'S-32-participant-floor-revoked-390',
+  'S-33-participant-floor-revoked-1440',
+  'S-34-signage-media-open-1920'
 ]);
 
 module.exports = { scenarios, REQUIRED_SCENARIO_NAMES, STATE_KEYS };

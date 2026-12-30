@@ -73,7 +73,8 @@ function makeHandlers() {
     onSessionChanged: vi.fn(),
     onParticipantsChanged: vi.fn(),
     onReconnected: vi.fn(),
-    onDisconnected: vi.fn()
+    onDisconnected: vi.fn(),
+    onMediaChanged: vi.fn()
   };
 }
 
@@ -191,6 +192,27 @@ describe('createTrainingConnection', () => {
 
     signalr.reconnected?.();
     expect(handlers.onReconnected).toHaveBeenCalledTimes(1);
+
+    await connection.stop();
+  });
+
+  it('delivers MediaChanged and resyncs after reconnect', async () => {
+    const handlers = makeHandlers();
+
+    const connection = createTrainingConnection(handlers);
+    await connection.start();
+
+    signalr.handlers.get('MediaChanged')?.();
+    expect(handlers.onMediaChanged).toHaveBeenCalledTimes(1);
+    expect(handlers.onSessionChanged).not.toHaveBeenCalled();
+
+    signalr.state = 'Disconnected';
+    signalr.onclose?.(new Error('network'));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(handlers.onReconnected).toHaveBeenCalledTimes(1);
+
+    signalr.handlers.get('MediaChanged')?.();
+    expect(handlers.onMediaChanged).toHaveBeenCalledTimes(2);
 
     await connection.stop();
   });

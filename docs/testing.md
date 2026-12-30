@@ -83,7 +83,7 @@ A screenshot proves a criterion only against the spec's "User experience": every
 ## Visual gallery harness
 `scripts/visual/` holds the reusable, deterministic capture harness for the education and signage
 screens: a local mock server (`mock-server.js`) that serves `frontend/dist` and stubs every API per
-scenario state, a scenario catalog (`scenarios.js`, S-1…S-21) covering the states in the spec's User
+scenario state, a scenario catalog (`scenarios.js`, S-1…S-34) covering the states in the spec's User
 experience, and the headless Edge/CDP capture CLI (`capture.js`).
 
 - `node --test scripts/visual/harness.test.js` runs in `./scripts/check` (`visual-harness`, fast)
@@ -93,13 +93,25 @@ experience, and the headless Edge/CDP capture CLI (`capture.js`).
   headless, and writes one PNG per scenario to a temporary directory (default under the OS temp
   directory, deleted after the SHIP gate). It prints `TEXT <name> | …` (fails when a scenario's
   expected marker text is missing) and `MEASURE <name> {…}` overflow metrics for the measured
-  mobile scenarios. It never writes inside the repository and refuses an `--out` inside it.
+  scenarios (390 px mobile and 1440 px desktop). It never writes inside the repository and refuses
+  an `--out` inside it.
 - Requires Node 22+ (global WebSocket) and a local Microsoft Edge (`--edge` or `EDGE_PATH` override
   the default lookup).
+- **Open media channel scenarios (S-24…S-34):** the mock server serves the open channel API state
+  and, only for those scenarios, injects the same-origin `/__visual-media.js` script that sets
+  `window.__KS_VISUAL_MEDIA__`. The frontend adapter factory (`createMediaAdapter`) then returns
+  the deterministic visual stub instead of the LiveKit adapter: synthetic video/audio tracks come
+  from a canvas stream and WebAudio with no LiveKit server, network, camera or microphone, and
+  `audioBlocked` scenarios make `HTMLMediaElement.play()` reject so the "Sesi aç" control renders
+  deterministically. In normal app runs the flag is absent and the real LiveKit adapter is used.
+  The capture CLI freezes `Date.now()` (fixed signage clock) and allows video autoplay in headless
+  Edge so screenshots repeat run to run; audio blocks still come from the scenario preload.
 - Adding a scenario: append an entry to `scenarios.js` (`name` as `S-<n>-<slug>`, `state`, `role`,
   `url`, `width`, `height`, optional `mobile`, `measure`, `title`/`body`, `action.clickText`,
-  `expectedText`), add its state key to `STATE_KEYS`, and add the matching response branch in
-  `mock-server.js`; `harness.test.js` fails if a scenario's `state` is missing from `STATE_KEYS`.
+  `scrollTo` (selector scrolled to the top before the screenshot), `expectedText`, and for open
+  media `media` with `local { key, kinds }`, `remote [{ key, kind }]` and `audioBlocked`), add its
+  state key to `STATE_KEYS`, and add the matching response branch in `mock-server.js`;
+  `harness.test.js` fails if a scenario's `state` is missing from `STATE_KEYS`.
 
 ## Evidence policy
 1. **Evidence is referenced, not stored.** Each acceptance criterion's evidence is a pointer: the

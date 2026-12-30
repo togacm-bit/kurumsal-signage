@@ -16,15 +16,18 @@ public sealed class SignageBroadcastService
     private readonly ITrainingSessionRepository _trainingRepository;
     private readonly IQuizLiveSessionRepository _quizRepository;
     private readonly TimeProvider _clock;
+    private readonly ITrainingMediaServer? _mediaServer;
 
     public SignageBroadcastService(
         ITrainingSessionRepository trainingRepository,
         IQuizLiveSessionRepository quizRepository,
-        TimeProvider clock)
+        TimeProvider clock,
+        ITrainingMediaServer? mediaServer = null)
     {
         _trainingRepository = trainingRepository;
         _quizRepository = quizRepository;
         _clock = clock;
+        _mediaServer = mediaServer;
     }
 
     public async Task<SignageBroadcast?> GetCurrentAsync(UserRole actorRole, CancellationToken cancellationToken)
@@ -101,12 +104,34 @@ public sealed class SignageBroadcastService
                     : TrainingPresentationUrls.File(session.Id, item.Position));
         }
 
+        SignageBroadcastMedia? media = null;
+        if (actorRole != UserRole.Participant
+            && session.MediaChannelOpen
+            && _mediaServer is { IsAvailable: true })
+        {
+            var now = _clock.GetUtcNow().ToUniversalTime();
+            var expires = now.AddSeconds(_mediaServer.TokenTtlSeconds);
+            var room = TrainingMediaRooms.Main(session.Id);
+            var issued = _mediaServer.IssueToken(new TrainingMediaTokenGrant(
+                room,
+                $"signage-{Guid.NewGuid():N}",
+                "Signage",
+                false,
+                true,
+                [],
+                false,
+                now,
+                expires));
+            media = new SignageBroadcastMedia(_mediaServer.Url, room, issued.Token, issued.ExpiresAtUtc);
+        }
+
         return new SignageBroadcastTraining(
             session.Id,
             session.Title,
             session.Description,
             equipmentNames,
             session.StartedAtUtc,
-            presentation);
+            presentation,
+            media);
     }
 }

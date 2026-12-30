@@ -18,6 +18,13 @@ public sealed class AuditLogEntry
     public const string TrainingReportExport = "training_report_export";
     public const string TrainingReportEntityType = "TrainingSession";
 
+    public const string TrainingSessionEntityType = "TrainingSession";
+    public const string TrainingMediaChannelOpen = "training_media_channel_open";
+    public const string TrainingMediaChannelClose = "training_media_channel_close";
+    public const string TrainingFloorGrant = "training_floor_grant";
+    public const string TrainingFloorRevoke = "training_floor_revoke";
+    public const string TrainingMediaConsentBlocked = "training_media_consent_blocked";
+
     private AuditLogEntry()
     {
     }

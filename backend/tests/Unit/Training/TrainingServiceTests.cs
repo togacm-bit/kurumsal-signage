@@ -27,8 +27,26 @@ public sealed class TrainingServiceTests
         public FakeSignageContentRepository Contents { get; } = new();
         public FakeContentFileStorage Storage { get; } = new();
         public FakeTrainingNotifier Notifier { get; } = new();
+        public FakeTrainingMediaLifecycle MediaLifecycle { get; } = new();
         public FixedClock Clock { get; } = new(Now);
-        public TrainingService Service => new(Sessions, Notifier, Contents, Storage, Clock);
+        public TrainingService Service => new(Sessions, Notifier, Contents, Storage, Clock, MediaLifecycle);
+    }
+
+    private sealed class FakeTrainingMediaLifecycle : ITrainingMediaLifecycle
+    {
+        public bool MediaWasOpenOnEnd { get; set; }
+
+        public Task PrepareParticipantLeftAsync(TrainingSession session, Guid userId, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task AfterParticipantLeftAsync(Guid sessionId, Guid userId, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task<bool> PrepareSessionEndingAsync(TrainingSession session, CancellationToken cancellationToken) =>
+            Task.FromResult(MediaWasOpenOnEnd);
+
+        public Task AfterSessionEndedAsync(Guid sessionId, TrainingActor actor, bool mediaWasOpen, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     private static SignageContent NewContent(
@@ -405,6 +423,8 @@ public sealed class TrainingServiceTests
 
         public List<IReadOnlyList<TrainingParticipantView>> ParticipantPushes { get; } = [];
 
+        public int MediaPushes { get; private set; }
+
         public Task PublishSessionChangedAsync(TrainingSessionSnapshot? active, CancellationToken cancellationToken)
         {
             SessionSnapshots.Add(active);
@@ -416,6 +436,12 @@ public sealed class TrainingServiceTests
             CancellationToken cancellationToken)
         {
             ParticipantPushes.Add(participants);
+            return Task.CompletedTask;
+        }
+
+        public Task PublishMediaChangedAsync(CancellationToken cancellationToken)
+        {
+            MediaPushes += 1;
             return Task.CompletedTask;
         }
     }
@@ -461,6 +487,31 @@ public sealed class TrainingServiceTests
         public void AddSession(TrainingSession session) => _pending = session;
 
         public void AddParticipation(TrainingParticipation participation) => Participations.Add(participation);
+
+        public Task<IReadOnlyList<TrainingFloorParticipant>> ListFloorAsync(Guid sessionId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TrainingFloorParticipant>>([]);
+
+        public Task<TrainingFloorParticipant?> FindFloorAsync(Guid sessionId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<TrainingFloorParticipant?>(null);
+
+        public void AddFloor(TrainingFloorParticipant floor)
+        {
+        }
+
+        public void RemoveFloor(TrainingFloorParticipant floor)
+        {
+        }
+
+        public Task<IReadOnlyList<TrainingMediaCleanupJob>> ListCleanupJobsAsync(int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TrainingMediaCleanupJob>>([]);
+
+        public void AddCleanupJob(TrainingMediaCleanupJob job)
+        {
+        }
+
+        public void RemoveCleanupJob(TrainingMediaCleanupJob job)
+        {
+        }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {

@@ -23,6 +23,131 @@ vi.mock('../../shared/api/trainingHub', () => ({
   })
 }));
 
+const adapterMock = vi.hoisted(() => {
+  interface AdapterOptions {
+    onLocalTrack?: (event: unknown) => void;
+    onRemoteTrack?: (event: unknown) => void;
+    onRemoteTrackRemoved?: (event: unknown) => void;
+    onState?: (event: unknown) => void;
+    onStateConflict?: (event: unknown) => void;
+    onError?: (error: unknown) => void;
+  }
+  class FakeAdapter {
+    options: AdapterOptions;
+    openKeys = new Set<string>();
+    openCalls: Array<{ key: string; spec: Record<string, unknown> }> = [];
+    setSourcesCalls: Array<{ key: string; sources: string[] }> = [];
+    closeCalls: string[] = [];
+    callLog: string[] = [];
+    refreshCalls: string[] = [];
+    refreshStatus: 'connected' | 'disconnected' = 'connected';
+    refreshAllCalls = 0;
+    closeAllCalls = 0;
+
+    constructor(options: AdapterOptions) {
+      this.options = options;
+      state.instances.push(this);
+    }
+
+    isOpen(key: string) {
+      return this.openKeys.has(key);
+    }
+
+    keys() {
+      return [...this.openKeys];
+    }
+
+    async open(key: string, spec: Record<string, unknown>) {
+      this.openCalls.push({ key, spec });
+      this.openKeys.add(key);
+      this.options.onState?.({ key, status: 'connected' });
+    }
+
+    async refresh(key: string) {
+      this.refreshCalls.push(key);
+      this.callLog.push(`refresh:${key}`);
+      if (this.refreshStatus === 'disconnected') {
+        this.options.onState?.({ key, status: 'connecting' });
+      }
+      this.options.onState?.({ key, status: this.refreshStatus });
+    }
+
+    nextSetSourcesError: unknown = null;
+    sourcesByKey = new Map<string, string[]>();
+
+    async setSources(key: string, sources: string[]) {
+      this.setSourcesCalls.push({ key, sources });
+      if (this.nextSetSourcesError) {
+        const error = this.nextSetSourcesError;
+        this.nextSetSourcesError = null;
+        this.options.onError?.(error);
+        return;
+      }
+      const previous = this.sourcesByKey.get(key) ?? [];
+      for (const source of ['camera', 'microphone']) {
+        const kind = source === 'camera' ? 'video' : 'audio';
+        if (sources.includes(source) && !previous.includes(source)) {
+          this.options.onLocalTrack?.({
+            key,
+            kind,
+            track: { id: `${source}-track` } as unknown as MediaStreamTrack
+          });
+        } else if (!sources.includes(source) && previous.includes(source)) {
+          this.options.onLocalTrack?.({ key, kind, track: null });
+        }
+      }
+      this.sourcesByKey.set(key, [...sources]);
+    }
+
+    async refreshAll() {
+      this.refreshAllCalls += 1;
+      this.callLog.push('refreshAll');
+    }
+
+    async close(key: string) {
+      this.closeCalls.push(key);
+      this.callLog.push(`close:${key}`);
+      this.openKeys.delete(key);
+    }
+
+    async closeAll() {
+      this.closeAllCalls += 1;
+      this.openKeys.clear();
+      this.options.onState?.({ key: 'main', status: 'disconnected' });
+    }
+
+    emitError(error: unknown) {
+      this.options.onError?.(error);
+    }
+
+    emitState(event: unknown) {
+      this.options.onState?.(event);
+    }
+
+    emitStateConflict(key: string) {
+      this.options.onStateConflict?.({ key });
+    }
+
+    emitLocalTrack(event: unknown) {
+      this.options.onLocalTrack?.(event);
+    }
+
+    emitRemoteTrack(event: unknown) {
+      this.options.onRemoteTrack?.(event);
+    }
+
+    emitRemoteTrackRemoved(event: unknown) {
+      this.options.onRemoteTrackRemoved?.(event);
+    }
+  }
+  const state = { instances: [] as FakeAdapter[] };
+  return { FakeAdapter, state };
+});
+
+vi.mock('../../shared/media/liveKitAdapter', () => ({
+  LiveKitMediaAdapter: adapterMock.FakeAdapter
+}));
+
 function expectTabOrder(expected: HTMLElement[]) {
   for (const element of expected) {
     expect(element).toBeVisible();
@@ -109,7 +234,25 @@ interface ApiHandlers {
   end?: () => Response | Promise<Response>;
   advance?: () => Response | Promise<Response>;
   retreat?: () => Response | Promise<Response>;
+  mediaCurrent?: () => Response | Promise<Response>;
+  openChannel?: () => Response | Promise<Response>;
+  closeChannel?: () => Response | Promise<Response>;
+  grantFloor?: (userId: string) => Response | Promise<Response>;
+  revokeFloor?: (userId: string) => Response | Promise<Response>;
+  consentCheck?: (mediaType: string) => Response | Promise<Response>;
 }
+
+const closedMedia = {
+  sessionId: null,
+  channelOpen: false,
+  mediaAvailable: true,
+  canManageChannel: true,
+  isJoined: false,
+  floorStatus: 'none',
+  pendingRequests: [],
+  grantedParticipants: [],
+  consents: { audio: false, video: false }
+};
 
 function stubApi(handlers: ApiHandlers) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -138,6 +281,27 @@ function stubApi(handlers: ApiHandlers) {
     if (url.endsWith('/api/training/sessions/active/presentation/previous') && method === 'POST') {
       return handlers.retreat?.() ?? jsonResponse({}, 500);
     }
+    if (url.endsWith('/api/training/media/current') && method === 'GET') {
+      return handlers.mediaCurrent?.() ?? jsonResponse(closedMedia);
+    }
+    if (url.endsWith('/api/training/media/channel/open') && method === 'POST') {
+      return handlers.openChannel?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/channel/close') && method === 'POST') {
+      return handlers.closeChannel?.() ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/floor/grant') && method === 'POST') {
+      const body = JSON.parse(String(init?.body)) as { userId: string };
+      return handlers.grantFloor?.(body.userId) ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/floor/revoke') && method === 'POST') {
+      const body = JSON.parse(String(init?.body)) as { userId: string };
+      return handlers.revokeFloor?.(body.userId) ?? jsonResponse({}, 500);
+    }
+    if (url.endsWith('/api/training/media/consent/check') && method === 'POST') {
+      const body = JSON.parse(String(init?.body)) as { mediaType: string };
+      return handlers.consentCheck?.(body.mediaType) ?? jsonResponse({}, 500);
+    }
     return jsonResponse({}, 404);
   });
 }
@@ -147,6 +311,7 @@ describe('TrainingAdminPage', () => {
     hub.handlers = null;
     hub.starts = 0;
     hub.stops = 0;
+    adapterMock.state.instances = [];
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -443,7 +608,7 @@ describe('TrainingAdminPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Eğitim özeti' })).toBeInTheDocument();
     expect(screen.getByText('Eğitim sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Eğitim sona erdi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Eğitim sona erdi.'));
     expect(screen.queryByRole('heading', { name: 'Aktif eğitim oturumu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eğitimi bitir' })).not.toBeInTheDocument();
 
@@ -756,7 +921,7 @@ describe('TrainingAdminPage', () => {
     const position = within(card).getByTestId('trainer-presentation-position');
     expect(position).toHaveTextContent('1 / 3');
     expect(position).not.toHaveAttribute('aria-live');
-    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 / 3'));
     expect(within(card).getByRole('heading', { name: 'Slayt bir' })).toBeInTheDocument();
     expect(within(card).getByText('Gövde bir')).toBeInTheDocument();
     expect(
@@ -768,7 +933,9 @@ describe('TrainingAdminPage', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Sonraki' }));
     expect(await within(card).findByText('Slayt iki')).toBeInTheDocument();
     expect(within(card).getByTestId('trainer-presentation-position')).toHaveTextContent('2 / 3');
-    expect(screen.getByRole('status')).toHaveTextContent('Sunum içeriği güncellendi: 2 / 3');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Sunum içeriği güncellendi: 2 / 3')
+    );
     expect(within(card).getByRole('button', { name: 'Önceki' })).toBeEnabled();
     expect(within(card).getByRole('button', { name: 'Sonraki' })).toBeEnabled();
 
@@ -1061,5 +1228,395 @@ describe('TrainingAdminPage', () => {
     expect(
       within(freshSelection).queryByTestId('presentation-selected-list')
     ).not.toBeInTheDocument();
+  });
+
+  it('opens and closes media channel with consent-gated camera and microphone controls', async () => {
+    let media: Record<string, unknown> = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      canManageChannel: true
+    };
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+      mediaCurrent: () => jsonResponse(media),
+      openChannel: () => {
+        media = {
+          ...media,
+          channelOpen: true,
+          consents: { audio: false, video: true }
+        };
+        return jsonResponse(media);
+      },
+      closeChannel: () => {
+        media = { ...closedMedia, sessionId: 'session-1' };
+        return jsonResponse(media);
+      },
+      consentCheck: (mediaType) => {
+        if (mediaType === 'video') {
+          return jsonResponse({ ...media, consents: { audio: false, video: true } });
+        }
+        return jsonResponse(
+          {
+            title: 'Bu medya türü için açık rıza gerekli. Açık Rıza ekranından izin verin.',
+            code: 'media_consent_required'
+          },
+          409
+        );
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    expect(await screen.findByTestId('media-channel-status')).toHaveTextContent(
+      'Medya kanalı kapalı'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Kanalı aç' }));
+    await waitFor(() => expect(screen.getByTestId('media-channel-status')).toHaveTextContent('Medya kanalı açık'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Medya kanalı açık'));
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() => expect(screen.getByTestId('trainer-camera-status')).toHaveTextContent('Kamera açık'));
+    expect(adapter.setSourcesCalls.at(-1)?.sources).toContain('camera');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mikrofonu aç' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Ses açık rızası gerekli/));
+    expect(screen.getByRole('link', { name: 'Açık Rıza ekranına git' })).toHaveAttribute(
+      'href',
+      '/consent'
+    );
+    expect(adapter.setSourcesCalls.at(-1)?.sources).not.toContain('microphone');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı kapat' }));
+    await waitFor(() => expect(screen.getByTestId('trainer-camera-status')).toHaveTextContent('Kamera kapalı'));
+    expect(adapter.setSourcesCalls.at(-1)?.sources).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kanalı kapat' }));
+    await waitFor(() => expect(screen.getByTestId('media-channel-status')).toHaveTextContent('Medya kanalı kapalı'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Medya kanalı kapalı'));
+    expect(adapter.closeAllCalls).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('trainer-media-controls')).not.toBeInTheDocument();
+  });
+
+  it('shows pending floor requests, grants multiple and revokes floor', async () => {
+    const ayse = { userId: 'user-ayse', displayName: 'Ayşe Yılmaz' };
+    const mehmet = { userId: 'user-mehmet', displayName: 'Mehmet Kaya' };
+    let media: Record<string, unknown> = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      pendingRequests: [ayse, mehmet],
+      grantedParticipants: []
+    };
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+      mediaCurrent: () => jsonResponse(media),
+      grantFloor: (userId) => {
+        const person = userId === ayse.userId ? ayse : mehmet;
+        const pending = (media.pendingRequests as Array<typeof ayse>).filter((item) => item.userId !== userId);
+        const granted = [...(media.grantedParticipants as Array<typeof ayse>), person];
+        media = { ...media, pendingRequests: pending, grantedParticipants: granted };
+        return jsonResponse(media);
+      },
+      revokeFloor: (userId) => {
+        media = {
+          ...media,
+          grantedParticipants: (media.grantedParticipants as Array<typeof ayse>).filter(
+            (item) => item.userId !== userId
+          )
+        };
+        return jsonResponse(media);
+      }
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<TrainingAdminPage />);
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeInTheDocument();
+    expect(screen.getByText('Mehmet Kaya')).toBeInTheDocument();
+
+    const ayseRow = screen.getByText('Ayşe Yılmaz').closest('li')!;
+    fireEvent.click(within(ayseRow).getByRole('button', { name: 'Söz ver' }));
+    await waitFor(() => expect(screen.getByTestId('granted-floor-user-ayse')).toHaveTextContent('Ayşe Yılmaz'));
+    const mehmetRow = screen.getByText('Mehmet Kaya').closest('li')!;
+    fireEvent.click(within(mehmetRow).getByRole('button', { name: 'Söz ver' }));
+    await waitFor(() => expect(screen.getByTestId('granted-floor-user-mehmet')).toBeInTheDocument());
+    expect(screen.getByTestId('granted-floor-user-ayse')).toBeInTheDocument();
+
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.map((call) => call.key)).toEqual(
+      expect.arrayContaining(['floor:user-ayse', 'floor:user-mehmet'])
+    ));
+
+    const grantedAyseRow = screen.getByTestId('granted-floor-user-ayse');
+    fireEvent.click(within(grantedAyseRow).getByRole('button', { name: 'Sözü kes' }));
+    await waitFor(() => expect(screen.queryByTestId('granted-floor-user-ayse')).not.toBeInTheDocument());
+    expect(screen.getByTestId('granted-floor-user-mehmet')).toBeInTheDocument();
+    await waitFor(() => expect(adapter.closeCalls).toContain('floor:user-ayse'));
+
+    media = { ...media, grantedParticipants: [] };
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    await waitFor(() => expect(adapter.closeCalls).toContain('floor:user-mehmet'));
+    const closeIndex = adapter.callLog.lastIndexOf('close:floor:user-mehmet');
+    const refreshIndex = adapter.callLog.lastIndexOf('refreshAll');
+    expect(closeIndex).toBeGreaterThanOrEqual(0);
+    expect(refreshIndex).toBeGreaterThan(closeIndex);
+    expect(screen.queryByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).not.toBeInTheDocument();
+  });
+
+  it('renders muted local preview and trainer floor previews, removing them when tracks end', async () => {
+    const ayse = { userId: 'user-ayse', displayName: 'Ayşe Yılmaz' };
+    const media = {
+      ...closedMedia,
+      sessionId: 'session-1',
+      channelOpen: true,
+      canManageChannel: true,
+      grantedParticipants: [ayse],
+      consents: { audio: true, video: true }
+    };
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () => jsonResponse(media),
+        consentCheck: () => jsonResponse(media)
+      })
+    );
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() =>
+      expect(adapter.openCalls.some((call) => call.key === 'floor:user-ayse')).toBe(true)
+    );
+
+    expect(screen.queryByTestId('trainer-local-preview')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    await waitFor(() => expect(screen.getByTestId('trainer-local-preview')).toBeInTheDocument());
+    expect((screen.getByTestId('trainer-local-preview') as HTMLVideoElement).muted).toBe(true);
+
+    act(() => {
+      adapter.emitRemoteTrack({
+        key: 'floor:user-ayse',
+        identity: 'user-ayse',
+        kind: 'video',
+        track: { id: 'floor-video-track' }
+      });
+      adapter.emitRemoteTrack({
+        key: 'floor:user-ayse',
+        identity: 'user-ayse',
+        kind: 'audio',
+        track: { id: 'floor-audio-track' }
+      });
+    });
+    expect(await screen.findByTestId('floor-video-user-ayse')).toBeInTheDocument();
+    expect(screen.getByTestId('floor-audio-user-ayse')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'floor:user-ayse', kind: 'video' });
+    });
+    await waitFor(() => expect(screen.queryByTestId('floor-video-user-ayse')).not.toBeInTheDocument());
+    expect(screen.getByTestId('floor-audio-user-ayse')).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitRemoteTrackRemoved({ key: 'floor:user-ayse', kind: 'audio' });
+    });
+    await waitFor(() => expect(screen.queryByTestId('floor-audio-user-ayse')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı kapat' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('trainer-local-preview')).not.toBeInTheDocument()
+    );
+  });
+
+  it('shows device permission, connection and media error states', async () => {
+    const fetchMock = stubApi({
+      current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+      mediaCurrent: () =>
+        jsonResponse({
+          ...closedMedia,
+          sessionId: 'session-1',
+          channelOpen: true,
+          consents: { audio: true, video: true }
+        }),
+      consentCheck: () =>
+        jsonResponse({
+          ...closedMedia,
+          sessionId: 'session-1',
+          channelOpen: true,
+          consents: { audio: true, video: true }
+        })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+
+    adapter.nextSetSourcesError = { key: 'main', code: 'permission_denied', source: 'camera' };
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    expect(await screen.findByText(/Kamera\/mikrofon izni reddedildi/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+    expect(screen.getByTestId('trainer-camera-status')).toHaveTextContent('Kamera kapalı');
+    expect(screen.getByRole('button', { name: 'Kamerayı aç' })).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitError({ key: 'main', code: 'device_busy', source: 'microphone' });
+    });
+    expect(await screen.findByText(/başka bir uygulama tarafından kullanılıyor/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+
+    act(() => {
+      adapter.emitError({ key: 'floor:user-ayse', code: 'connection_failed' });
+    });
+    expect(await screen.findByText(/Medya bağlantısı kurulamadı/, { selector: 'p.ks-notice' })).toBeInTheDocument();
+    view.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({ ...closedMedia, sessionId: 'session-1', mediaAvailable: false })
+      })
+    );
+    render(<TrainingAdminPage />);
+    expect(
+      await screen.findByText('Medya hizmeti şu an kullanılamıyor. Eğitim sunumla devam ediyor.', {
+        selector: 'p.ks-notice'
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kanalı aç' })).toBeDisabled();
+  });
+
+  it('refreshes media connections when the hub reconnects', async () => {
+    let mediaCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () => {
+          mediaCalls += 1;
+          return jsonResponse({ ...closedMedia, sessionId: 'session-1', channelOpen: true });
+        }
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+    const callsBefore = mediaCalls;
+
+    await act(async () => {
+      hub.handlers!.onReconnected?.();
+    });
+    await waitFor(() => expect(adapter.refreshAllCalls).toBeGreaterThan(0));
+    expect(mediaCalls).toBeGreaterThan(callsBefore);
+  });
+
+  it('shows non-consent media conflicts with the server message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          }),
+        consentCheck: () =>
+          jsonResponse(
+            { title: 'Medya kanalı kapalı.', code: 'media_channel_closed' },
+            409
+          )
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kamerayı aç' }));
+    expect(await screen.findByText('Medya kanalı kapalı.', { selector: 'p.ks-notice' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Açık Rıza ekranına git' })).not.toBeInTheDocument();
+  });
+
+  it('does not retry media connections after a state conflict', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    vi.useFakeTimers();
+    const openCount = adapter.openCalls.length;
+    act(() => {
+      adapter.emitStateConflict('main');
+      adapter.emitState({ key: 'main', status: 'disconnected' });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(adapter.openCalls.length).toBe(openCount);
+    expect(adapter.refreshCalls).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
+  it('bounds automatic media reconnection retries with increasing delay', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubApi({
+        current: () => jsonResponse({ active: activeSession(), lastEnded: null }),
+        mediaCurrent: () =>
+          jsonResponse({
+            ...closedMedia,
+            sessionId: 'session-1',
+            channelOpen: true,
+            consents: { audio: true, video: true }
+          })
+      })
+    );
+    render(<TrainingAdminPage />);
+    await screen.findByTestId('trainer-media-controls');
+    const adapter = adapterMock.state.instances[0];
+    await waitFor(() => expect(adapter.openCalls.some((call) => call.key === 'main')).toBe(true));
+
+    vi.useFakeTimers();
+    adapter.refreshStatus = 'disconnected';
+    act(() => {
+      adapter.emitState({ key: 'main', status: 'disconnected' });
+    });
+    for (const delay of [3010, 6010, 12010]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(delay);
+      });
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(adapter.refreshCalls).toHaveLength(3);
+
+    adapter.refreshStatus = 'connected';
+    await act(async () => {
+      hub.handlers!.onMediaChanged?.();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3010);
+    });
+    expect(adapter.refreshCalls).toHaveLength(4);
+    vi.useRealTimers();
   });
 });

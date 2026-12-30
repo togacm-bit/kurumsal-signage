@@ -326,7 +326,58 @@ public sealed class ConsentServiceTests
         public override DateTimeOffset GetUtcNow() => start.AddMinutes(_calls++);
     }
 
-    private sealed class FakeConsentLogRepository : IConsentLogRepository
+    private sealed class FakeConsentChangeObserver(List<string> log) : IConsentChangeObserver
+    {
+        public Task PrepareChangeAsync(
+            Guid userId,
+            UserRole role,
+            string consentType,
+            bool granted,
+            CancellationToken cancellationToken)
+        {
+            log.Add($"prepare:{consentType}:{granted}");
+            return Task.CompletedTask;
+        }
+
+        public Task OnCommittedAsync(
+            Guid userId,
+            UserRole role,
+            string consentType,
+            bool granted,
+            CancellationToken cancellationToken)
+        {
+            log.Add($"committed:{consentType}:{granted}");
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task SubmitEvent_PreparesOutboxBeforeAppend_AndNotifiesAfter()
+    {
+        var user = NewUser("user-observer", "Kullanıcı", UserRole.Participant);
+        var log = new List<string>();
+        var consents = new FakeConsentLogRepository(log);
+        var service = new ConsentService(
+            consents,
+            new FakeUserRepository([user]),
+            new SequentialClock(Now),
+            new FakeConsentChangeObserver(log));
+        consents.Entries.Add(Entry(user.Id, ConsentLogEntry.TypeAudio, ConsentLogEntry.EventGranted));
+
+        var result = await service.SubmitEventAsync(
+            user.Id,
+            UserRole.Participant,
+            ConsentLogEntry.TypeAudio,
+            ConsentLogEntry.EventWithdrawn,
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            ["prepare:audio:False", "append", "committed:audio:False"],
+            log);
+    }
+
+    private sealed class FakeConsentLogRepository(List<string>? log = null) : IConsentLogRepository
     {
         public List<ConsentLogEntry> Entries { get; } = [];
 
@@ -337,6 +388,7 @@ public sealed class ConsentServiceTests
         public Task AppendAsync(ConsentLogEntry entry, CancellationToken cancellationToken)
         {
             AppendCalls++;
+            log?.Add("append");
             Entries.Add(entry);
             return Task.CompletedTask;
         }

@@ -24,19 +24,22 @@ public sealed class TrainingService
     private readonly ISignageContentRepository _contentRepository;
     private readonly IContentFileStorage _storage;
     private readonly TimeProvider _clock;
+    private readonly ITrainingMediaLifecycle _mediaLifecycle;
 
     public TrainingService(
         ITrainingSessionRepository repository,
         ITrainingNotifier notifier,
         ISignageContentRepository contentRepository,
         IContentFileStorage storage,
-        TimeProvider clock)
+        TimeProvider clock,
+        ITrainingMediaLifecycle mediaLifecycle)
     {
         _repository = repository;
         _notifier = notifier;
         _contentRepository = contentRepository;
         _storage = storage;
         _clock = clock;
+        _mediaLifecycle = mediaLifecycle;
     }
 
     public ServiceResult<IReadOnlyList<TrainingEquipmentView>> GetEquipment(UserRole actorRole)
@@ -365,6 +368,7 @@ public sealed class TrainingService
 
                 var now = _clock.GetUtcNow().ToUniversalTime();
                 var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
+                var mediaWasOpen = await _mediaLifecycle.PrepareSessionEndingAsync(active, cancellationToken);
                 foreach (var participation in participations)
                 {
                     participation.Close(now);
@@ -383,6 +387,7 @@ public sealed class TrainingService
                 var summary = ToSummary(active, participations, now);
                 await _notifier.PublishSessionChangedAsync(null, cancellationToken);
                 await _notifier.PublishParticipantsChangedAsync([], cancellationToken);
+                await _mediaLifecycle.AfterSessionEndedAsync(active.Id, actor, mediaWasOpen, cancellationToken);
                 return ServiceResult<TrainingSessionSummary>.Success(summary);
             }
             catch (SignageConflictException)
@@ -470,10 +475,12 @@ public sealed class TrainingService
 
                 var now = _clock.GetUtcNow().ToUniversalTime();
                 participation.Leave(now);
+                await _mediaLifecycle.PrepareParticipantLeftAsync(active, actor.UserId, cancellationToken);
                 await _repository.SaveChangesAsync(cancellationToken);
 
                 var participations = await _repository.ListParticipationsAsync(active.Id, cancellationToken);
                 await _notifier.PublishParticipantsChangedAsync(LiveParticipants(participations), cancellationToken);
+                await _mediaLifecycle.AfterParticipantLeftAsync(active.Id, actor.UserId, cancellationToken);
                 return ServiceResult<TrainingMyParticipationView>.Success(ToMyParticipation(participation));
             }
             catch (SignageConflictException)

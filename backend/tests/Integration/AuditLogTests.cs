@@ -376,4 +376,33 @@ public sealed class AuditLogTests : IdentityTestBase
         Assert.Equal("custom_action", unknown.GetProperty("actionLabel").GetString());
         Assert.Equal("CustomEntity", unknown.GetProperty("entityTypeLabel").GetString());
     }
+
+    [Fact]
+    public async Task MediaActions_ShowTurkishLabels_AndAreFilterable()
+    {
+        var admin = await CreateAdminAtNowAsync();
+        var adminId = await GetUserIdAsync(admin);
+        await InsertAuditAsync(
+            adminId,
+            AuditLogEntry.TrainingMediaChannelOpen,
+            AuditLogEntry.TrainingSessionEntityType,
+            Now);
+        await InsertAuditAsync(
+            adminId,
+            AuditLogEntry.TrainingFloorGrant,
+            AuditLogEntry.TrainingSessionEntityType,
+            Now.AddMinutes(-1));
+
+        using var filtered = await GetLogsAsync(admin, "?action=training_media_channel_open");
+        var items = filtered.RootElement.GetProperty("items").EnumerateArray().ToList();
+        Assert.Single(items);
+        Assert.Equal("Eğitim medya kanalı açma", items[0].GetProperty("actionLabel").GetString());
+        Assert.Equal("Eğitim Oturumu", items[0].GetProperty("entityTypeLabel").GetString());
+
+        using var all = await GetLogsAsync(admin, "?entityType=TrainingSession");
+        Assert.Equal(2, all.RootElement.GetProperty("items").GetArrayLength());
+        Assert.Contains(
+            all.RootElement.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("actionLabel").GetString() == "Katılımcıya söz verme");
+    }
 }

@@ -66,6 +66,9 @@ public sealed class TrainingSession
 
     public DateTimeOffset? EndedAtUtc { get; private set; }
 
+    /// <summary>İsteğe bağlı toplantı medya kanalı açık mı (spec 0035); varsayılan kapalı.</summary>
+    public bool MediaChannelOpen { get; private set; }
+
     public List<TrainingSessionEquipment> Equipment { get; private set; } = [];
 
     public IReadOnlyList<string> EquipmentIds => Equipment.Select(entry => entry.EquipmentId).ToList();
@@ -206,6 +209,17 @@ public sealed class TrainingSession
         }
     }
 
+    public void OpenMediaChannel()
+    {
+        EnsureActive();
+        MediaChannelOpen = true;
+    }
+
+    public void CloseMediaChannel()
+    {
+        MediaChannelOpen = false;
+    }
+
     public void End(DateTimeOffset endedAtUtc)
     {
         if (!IsActive)
@@ -220,6 +234,7 @@ public sealed class TrainingSession
         }
 
         EndedAtUtc = utc;
+        MediaChannelOpen = false;
     }
 }
 

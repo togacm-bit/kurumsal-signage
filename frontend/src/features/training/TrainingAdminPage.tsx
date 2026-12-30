@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { createTrainingConnection } from '../../shared/api/trainingHub';
 import {
   advanceTrainingPresentation,
@@ -16,6 +17,7 @@ import {
   type TrainingSessionView
 } from '../../shared/api/client';
 import { PresentationContent } from '../../shared/components/PresentationContent';
+import { TrainingMediaAdminPanel } from './TrainingMediaAdminPanel';
 import { Button, FormField, LiveMessage, Notice, PageHeader } from '../../shared/ui';
 import { texts } from '../../shared/texts';
 
@@ -62,6 +64,7 @@ export function TrainingAdminPage() {
   const [ending, setEnding] = useState(false);
   const [presentationError, setPresentationError] = useState<string | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  const [mediaSignal, setMediaSignal] = useState(0);
 
   const reloadCurrent = useCallback(async () => {
     try {
@@ -160,9 +163,13 @@ export function TrainingAdminPage() {
       onParticipantsChanged: (participants: TrainingParticipant[]) => {
         setActive((previous) => (previous ? { ...previous, participants } : previous));
       },
+      onMediaChanged: () => {
+        setMediaSignal((previous) => previous + 1);
+      },
       onReconnected: () => {
         stopPolling();
         void reloadCurrent();
+        setMediaSignal((previous) => previous + 1);
       },
       onDisconnected: () => {
         void reloadCurrent();
@@ -236,14 +243,16 @@ export function TrainingAdminPage() {
         direction === 'next'
           ? await advanceTrainingPresentation()
           : await retreatTrainingPresentation();
-      setActive(updated);
-      if (updated.presentation) {
-        setStatusMessage(
-          texts.presentationUpdatedStatus
-            .replace('{position}', String(updated.presentation.position))
-            .replace('{total}', String(updated.presentation.total))
-        );
-      }
+      flushSync(() => {
+        setActive(updated);
+        if (updated.presentation) {
+          setStatusMessage(
+            texts.presentationUpdatedStatus
+              .replace('{position}', String(updated.presentation.position))
+              .replace('{total}', String(updated.presentation.total))
+          );
+        }
+      });
     } catch (caught) {
       setPresentationError(messageOf(caught));
       if (caught instanceof ApiError && caught.status === 409) {
@@ -263,9 +272,11 @@ export function TrainingAdminPage() {
 
     try {
       const summary = await endTrainingSession();
-      setActive(null);
-      setLastEnded(summary);
-      setStatusMessage(texts.trainingEndedStatus);
+      flushSync(() => {
+        setActive(null);
+        setLastEnded(summary);
+        setStatusMessage(texts.trainingEndedStatus);
+      });
     } catch (caught) {
       setEndError(messageOf(caught));
     } finally {
@@ -457,6 +468,7 @@ export function TrainingAdminPage() {
                   </div>
                 </section>
               )}
+              <TrainingMediaAdminPanel sessionId={active.id} mediaSignal={mediaSignal} />
               <h3>{texts.trainingParticipantsHeading}</h3>
               {active.participants.length === 0 ? (
                 <div className="ks-empty-state">

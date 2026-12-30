@@ -27,5 +27,26 @@ public interface ITrainingSessionRepository
 
     void AddParticipation(TrainingParticipation participation);
 
+    Task<IReadOnlyList<TrainingFloorParticipant>> ListFloorAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken);
+
+    Task<TrainingFloorParticipant?> FindFloorAsync(
+        Guid sessionId,
+        Guid userId,
+        CancellationToken cancellationToken);
+
+    void AddFloor(TrainingFloorParticipant floor);
+
+    void RemoveFloor(TrainingFloorParticipant floor);
+
+    Task<IReadOnlyList<TrainingMediaCleanupJob>> ListCleanupJobsAsync(
+        int limit,
+        CancellationToken cancellationToken);
+
+    void AddCleanupJob(TrainingMediaCleanupJob job);
+
+    void RemoveCleanupJob(TrainingMediaCleanupJob job);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
