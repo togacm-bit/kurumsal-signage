@@ -1,6 +1,6 @@
 # Spec 0037 — tarayıcı smoke adımı (full profil)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0037-plan.md`
 - Self-critique: done
@@ -42,28 +42,28 @@ none — no user interface (geliştirme/QA aracı; ürün ekranlarını gerçek 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `./scripts/check` full profili `browser-smoke` adımını içerir ve yeşil bitirir; `--fast` profili bu adımı koşmaz. Adımın kırmızısı check'i kırmızı yapar; gereken tarayıcı bulunamayan ortamda check adımı atlamaz, kırmızı olur (prerequisite davranışı ve adım sözleşmesi testiyle kanıtlanır).
-- [ ] AC-2 — Smoke kataloğu 8 kritik akışı 3 viewport'un her birinde (toplam 24 koşu) tanımlar; `visual-harness` testi her koşunun viewport, URL, başlangıç durumu, beklenen işaretçi ve etkileşimini ve zorunlu akış/viewport listesini doğrular; bir akış veya viewport katalogdan çıkarılırsa test kırmızıya döner.
-- [ ] AC-3 — 24 koşunun her biri yatay taşma olmadığını (`scrollWidth <= innerWidth`, 1 px toleransı) ve viewport sağ kenarını aşan görünür öğe olmadığını kanıtlar; taşma değerlendirmesi birim testiyle ve kırmızı bir ölçümle kanıtlanır (hata viewport'u, ölçümü ve taşan öğeleri adlandırır).
-- [ ] AC-4 — 24 koşunun her biri akışın beklenen işaretçi metnini/denetimini görünür bir öğede doğrular; eksik veya gizli işaretçi kırmızıya döner ve koşu ile aranan işaretçiyi adlandırır (birim testi ve kırmızı yol kanıtıyla).
-- [ ] AC-5 — Etkileşimli yedi akışta (giriş, sunum ilerletme, oturum başlatma, katıl/ayrıl, sınav cevabı, katılımcı "Sesi aç", signage "Sesi aç") tıklama/yazma sonrası beklenen durum değişimi gerçek tarayıcıda gerçekleşir ve doğrulanır; hedef bulunamazsa veya değişim olmazsa koşu kırmızıya döner. Etkileşimsiz signage canlı yayın akışı ekranın etkileşim denetimi sunmadığını doğrular; her koşu temiz durumdan başlar.
-- [ ] AC-6 — Smoke adımı gerçek headless tarayıcıda derlenmiş `frontend/dist`'i yerel stub API ile açar, dış ağa/gerçek backend'e çıkmaz, sabit saat/durumla iki ardışık koşuda aynı sonucu verir ve `./scripts/residue` iki profilde de temiz kalır (tarayıcı/sunucu süreci ve geçici profil kalmaz).
-- [ ] AC-7 — Yeni npm/.NET bağımlılığı veya dış servis eklenmez (`frontend/package.json`, `frontend/package-lock.json` ve backend proje dosyaları değişmez); adım kurulu sistem tarayıcısını kullanır, `--edge`/`EDGE_PATH` ile başka tarayıcı yolu verilebilir ve tarayıcı yokken adım anlaşılır Türkçe hata verir.
-- [ ] AC-8 — `scripts/check --fast` adım listesi değişmez (yeni tarayıcı adımı fast'te koşmaz); `visual-harness` fast adımı yeni tarayıcısız smoke birim testlerini `scripts/visual/*.test.js` seçicisiyle kapsar ve süre yalnız bu testlerin saniyesi kadar uzar (ölçülen fark raporlanır); mevcut `harness.test.js` testleri, S-1…S-34 senaryoları, `capture.js` davranışı ve ürün testleri değişmeden yeşil kalır; `docs/testing.md` (ve ilgili komut/doküman girişleri) tarayıcı smoke adımını, matrisini, tarayıcı gereksinimini ve CI/ADR sınırını anlatır.
+- [x] AC-1 — `./scripts/check` full profili `browser-smoke` adımını içerir ve yeşil bitirir; `--fast` profili bu adımı koşmaz. Adımın kırmızısı check'i kırmızı yapar; gereken tarayıcı bulunamayan ortamda check adımı atlamaz, kırmızı olur (prerequisite davranışı ve adım sözleşmesi testiyle kanıtlanır).
+- [x] AC-2 — Smoke kataloğu 8 kritik akışı 3 viewport'un her birinde (toplam 24 koşu) tanımlar; `visual-harness` testi her koşunun viewport, URL, başlangıç durumu, beklenen işaretçi ve etkileşimini ve zorunlu akış/viewport listesini doğrular; bir akış veya viewport katalogdan çıkarılırsa test kırmızıya döner.
+- [x] AC-3 — 24 koşunun her biri yatay taşma olmadığını (`scrollWidth <= innerWidth`, 1 px toleransı) ve viewport sağ kenarını aşan görünür öğe olmadığını kanıtlar; taşma değerlendirmesi birim testiyle ve kırmızı bir ölçümle kanıtlanır (hata viewport'u, ölçümü ve taşan öğeleri adlandırır).
+- [x] AC-4 — 24 koşunun her biri akışın beklenen işaretçi metnini/denetimini görünür bir öğede doğrular; eksik veya gizli işaretçi kırmızıya döner ve koşu ile aranan işaretçiyi adlandırır (birim testi ve kırmızı yol kanıtıyla).
+- [x] AC-5 — Etkileşimli yedi akışta (giriş, sunum ilerletme, oturum başlatma, katıl/ayrıl, sınav cevabı, katılımcı "Sesi aç", signage "Sesi aç") tıklama/yazma sonrası beklenen durum değişimi gerçek tarayıcıda gerçekleşir ve doğrulanır; hedef bulunamazsa veya değişim olmazsa koşu kırmızıya döner. Etkileşimsiz signage canlı yayın akışı ekranın etkileşim denetimi sunmadığını doğrular; her koşu temiz durumdan başlar.
+- [x] AC-6 — Smoke adımı gerçek headless tarayıcıda derlenmiş `frontend/dist`'i yerel stub API ile açar, dış ağa/gerçek backend'e çıkmaz, sabit saat/durumla iki ardışık koşuda aynı sonucu verir ve `./scripts/residue` iki profilde de temiz kalır (tarayıcı/sunucu süreci ve geçici profil kalmaz).
+- [x] AC-7 — Yeni npm/.NET bağımlılığı veya dış servis eklenmez (`frontend/package.json`, `frontend/package-lock.json` ve backend proje dosyaları değişmez); adım kurulu sistem tarayıcısını kullanır, `--edge`/`EDGE_PATH` ile başka tarayıcı yolu verilebilir ve tarayıcı yokken adım anlaşılır Türkçe hata verir.
+- [x] AC-8 — `scripts/check --fast` adım listesi değişmez (yeni tarayıcı adımı fast'te koşmaz); `visual-harness` fast adımı yeni tarayıcısız smoke birim testlerini `scripts/visual/*.test.js` seçicisiyle kapsar ve süre yalnız bu testlerin saniyesi kadar uzar (ölçülen fark raporlanır); mevcut `harness.test.js` testleri, S-1…S-34 senaryoları, `capture.js` davranışı ve ürün testleri değişmeden yeşil kalır; `docs/testing.md` (ve ilgili komut/doküman girişleri) tarayıcı smoke adımını, matrisini, tarayıcı gereksinimini ve CI/ADR sınırını anlatır.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 4 (taslak, onay, In progress, R-08 R-7/AC-8 netleştirmesi) |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 0 / 0 (Review round 1 clean; VERIFY round 1 clean) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
