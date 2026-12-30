@@ -7,7 +7,6 @@
 
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -71,17 +70,6 @@ function selectRuns(only) {
   return selected;
 }
 
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer();
-    probe.on('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
-
 function removeDirWithRetry(dir) {
   return (async () => {
     for (let attempt = 0; attempt < 15; attempt++) {
@@ -116,14 +104,41 @@ function terminateEdge(edge) {
   }
 }
 
-async function waitForDebugger(port, attempts = 60) {
-  for (let index = 0; index < attempts; index++) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-      return await response.json();
-    } catch {
-      await sleep(500);
+// Edge `--remote-debugging-port=0` ile boş bir port seçip gerçek uç noktayı
+// profil dizinindeki DevToolsActivePort dosyasına yazar (satır 1: port,
+// satır 2: WebSocket yolu). Sabit port seçip kapatma yarışı yoktur.
+function readDevToolsEndpoint(profileDir) {
+  const file = path.join(profileDir, 'DevToolsActivePort');
+  try {
+    const lines = fs
+      .readFileSync(file, 'utf8')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length < 2) {
+      return null;
     }
+    const port = Number(lines[0]);
+    const wsPath = lines[1];
+    if (!Number.isInteger(port) || port <= 0 || !wsPath.startsWith('/')) {
+      return null;
+    }
+    return { port, wsPath };
+  } catch {
+    return null;
+  }
+}
+
+async function waitForDevTools(profileDir, isExited, attempts = 120) {
+  for (let index = 0; index < attempts; index++) {
+    const endpoint = readDevToolsEndpoint(profileDir);
+    if (endpoint) {
+      return endpoint;
+    }
+    if (isExited()) {
+      return null;
+    }
+    await sleep(500);
   }
   return null;
 }
@@ -131,10 +146,10 @@ async function waitForDebugger(port, attempts = 60) {
 // Headless Edge başlatma argümanları. Linux (CI) ortamında sandbox kısıtı
 // başlatmayı engelleyebilir; yalnız test tarayıcısı için --no-sandbox eklenir
 // (KS_EDGE_NO_SANDBOX=1 diğer platformlarda da açar). Ürün davranışı değişmez.
-function edgeLaunchArgs({ debugPort, profileDir, platform = process.platform, env = process.env }) {
+function edgeLaunchArgs({ profileDir, platform = process.platform, env = process.env }) {
   const args = [
     '--headless=new',
-    `--remote-debugging-port=${debugPort}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${profileDir}`,
     '--no-first-run',
     '--no-default-browser-check',
@@ -331,21 +346,30 @@ async function run(options) {
   const { port: httpPort } = serverInstance.server.address();
   const baseUrl = `http://127.0.0.1:${httpPort}`;
 
-  const debugPort = await getFreePort();
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-smoke-profile-'));
-  const edgeArgs = edgeLaunchArgs({ debugPort, profileDir });
+  const edgeArgs = edgeLaunchArgs({ profileDir });
   let edgeStderr = '';
   let edgeExit = '';
+  let edgeExited = false;
   const edge = spawn(edgePath, edgeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
   if (edge.stderr) {
     edge.stderr.on('data', (chunk) => {
-      edgeStderr = (edgeStderr + chunk.toString('utf8')).slice(-2000);
+      // dbus gürültüsü Linux CI'da her satırı doldurur; tanılamada elenir.
+      const lines = chunk
+        .toString('utf8')
+        .split(/\r?\n/)
+        .filter((line) => line.trim() && !/dbus|Failed to connect to the bus/i.test(line));
+      if (lines.length > 0) {
+        edgeStderr = `${edgeStderr}${lines.join('\n')}\n`.slice(-2000);
+      }
     });
   }
   edge.on('error', (error) => {
+    edgeExited = true;
     edgeExit = `başlatma hatası: ${error && error.message ? error.message : error}`;
   });
   edge.on('exit', (code, signal) => {
+    edgeExited = true;
     if (!edgeExit) {
       edgeExit = `Edge çıkış kodu ${code}${signal ? ` (${signal})` : ''}`;
     }
@@ -354,14 +378,14 @@ async function run(options) {
   let ws = null;
   const failures = [];
   try {
-    const version = await waitForDebugger(debugPort);
-    if (!version || !version.webSocketDebuggerUrl) {
+    const endpoint = await waitForDevTools(profileDir, () => edgeExited);
+    if (!endpoint) {
       const details = [edgeExit, edgeStderr.trim()].filter(Boolean).join(' — ');
       throw new Error(
         `Edge hata ayıklama uç noktasına ulaşılamadı.${details ? ` (${details})` : ''}`
       );
     }
-    ws = new WebSocket(version.webSocketDebuggerUrl);
+    ws = new WebSocket(`ws://127.0.0.1:${endpoint.port}${endpoint.wsPath}`);
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;
       ws.onerror = () => reject(new Error('CDP WebSocket bağlantısı kurulamadı.'));
@@ -561,4 +585,4 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { parseArgs, selectRuns, edgeLaunchArgs };
+module.exports = { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint };

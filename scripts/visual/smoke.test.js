@@ -376,26 +376,36 @@ test('smoke CLI rejects unknown flows and reports a missing browser in Turkish',
     assert.notEqual(missingDist.status, 0);
     assert.match(`${missingDist.stdout}${missingDist.stderr}`, /frontend\/dist bulunamadı/);
 
-    const { parseArgs, selectRuns, edgeLaunchArgs } = require('./smoke');
+    const { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint } = require('./smoke');
     assert.deepEqual(parseArgs(['--only', 'J-4', '--edge', fakeEdge]).only, 'J-4');
     assert.equal(selectRuns('J-4').length, 3);
     assert.equal(selectRuns('J-1@390')[0].viewport.id, '390');
     assert.equal(selectRuns().length, 24);
-    const winArgs = edgeLaunchArgs({ debugPort: 9222, profileDir: 'profil', platform: 'win32', env: {} });
-    assert.ok(winArgs.includes('--remote-debugging-port=9222'));
+    const winArgs = edgeLaunchArgs({ profileDir: 'profil', platform: 'win32', env: {} });
+    assert.ok(winArgs.includes('--remote-debugging-port=0'));
     assert.ok(winArgs.includes('--user-data-dir=profil'));
     assert.ok(winArgs.includes('--autoplay-policy=no-user-gesture-required'));
     assert.ok(!winArgs.includes('--no-sandbox'));
-    const linuxArgs = edgeLaunchArgs({ debugPort: 9222, profileDir: 'profil', platform: 'linux', env: {} });
+    const linuxArgs = edgeLaunchArgs({ profileDir: 'profil', platform: 'linux', env: {} });
     assert.ok(linuxArgs.includes('--no-sandbox'));
     assert.ok(linuxArgs.includes('--disable-dev-shm-usage'));
     const envArgs = edgeLaunchArgs({
-      debugPort: 9222,
       profileDir: 'profil',
       platform: 'win32',
       env: { KS_EDGE_NO_SANDBOX: '1' }
     });
     assert.ok(envArgs.includes('--no-sandbox'));
+
+    const profileDir = path.join(base, 'profile');
+    fs.mkdirSync(profileDir, { recursive: true });
+    assert.equal(readDevToolsEndpoint(profileDir), null);
+    fs.writeFileSync(path.join(profileDir, 'DevToolsActivePort'), '9222\n/devtools/browser/abc-123\n');
+    assert.deepEqual(readDevToolsEndpoint(profileDir), {
+      port: 9222,
+      wsPath: '/devtools/browser/abc-123'
+    });
+    fs.writeFileSync(path.join(profileDir, 'DevToolsActivePort'), 'bozuk\n');
+    assert.equal(readDevToolsEndpoint(profileDir), null);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
