@@ -129,16 +129,23 @@ function readDevToolsEndpoint(profileDir) {
   }
 }
 
-async function waitForDevTools(profileDir, isExited, attempts = 120) {
+async function waitForDevTools(profileDir, isExited, options = {}) {
+  const attempts = options.attempts === undefined ? 120 : options.attempts;
+  const intervalMs = options.intervalMs === undefined ? 500 : options.intervalMs;
+  const wait = options.sleep === undefined ? sleep : options.sleep;
+  const readEndpoint = options.readEndpoint === undefined ? readDevToolsEndpoint : options.readEndpoint;
   for (let index = 0; index < attempts; index++) {
-    const endpoint = readDevToolsEndpoint(profileDir);
+    const endpoint = readEndpoint(profileDir);
     if (endpoint) {
       return endpoint;
     }
     if (isExited()) {
       return null;
     }
-    await sleep(500);
+    // Son yoklamadan sonra uyumadan null döner; uç nokta gelmezse sınır ~59.5 sn.
+    if (index < attempts - 1) {
+      await wait(intervalMs);
+    }
   }
   return null;
 }
@@ -585,4 +592,4 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint };
+module.exports = { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint, waitForDevTools };

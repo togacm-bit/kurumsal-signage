@@ -1,6 +1,6 @@
 # Spec 0038 — tarayıcı smoke Edge başlatma keşfinin birim testleri (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0038-plan.md`
 - Self-critique: done
