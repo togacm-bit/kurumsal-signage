@@ -1216,6 +1216,51 @@ public sealed class SignageContentTests : IdentityTestBase
     }
 
     [Fact]
+    public async Task ContentLimits_OverflowingConfig_IsClampedToSpecMaxima()
+    {
+        // B-10: long.MaxValue MB değeri OneMegabyte ile çarpılırken taşıp negatif limite dönüşmemeli.
+        Factory.Dispose();
+        Factory = new SignageApiFactory(ConnectionString)
+        {
+            SignageSettings = new Dictionary<string, string?>
+            {
+                ["Signage:Content:ImageMaxMb"] = "9223372036854775807",
+                ["Signage:Content:VideoMaxMb"] = "9223372036854775807",
+                ["Signage:Content:PdfMaxMb"] = "9223372036854775807"
+            }
+        };
+
+        var admin = await CreateAdminClientAsync();
+
+        var imageFields = new Dictionary<string, string?>
+        {
+            ["type"] = "Image",
+            ["title"] = "Taşma sınırı görseli",
+            ["durationSeconds"] = "10",
+            ["isActive"] = "true"
+        };
+
+        // Taşan yapılandırma 5 MB olarak kırpılır: 5 MB + 1 bayt reddedilir.
+        using var oversize = await SendContentFormAsync(
+            admin,
+            HttpMethod.Post,
+            ContentsUrl,
+            imageFields,
+            ("file", "big.png", "image/png", PngBytes(5 * 1024 * 1024 + 1)));
+        Assert.Equal(HttpStatusCode.BadRequest, oversize.StatusCode);
+        Assert.Contains("5 MB", await ReadTitleAsync(oversize));
+
+        // Tam 5 MB kabul edilir.
+        using var atLimit = await SendContentFormAsync(
+            admin,
+            HttpMethod.Post,
+            ContentsUrl,
+            imageFields,
+            ("file", "limit.png", "image/png", PngBytes(5 * 1024 * 1024)));
+        Assert.Equal(HttpStatusCode.Created, atLimit.StatusCode);
+    }
+
+    [Fact]
     public async Task ContentLimits_InvalidConfig_PreventsStartup()
     {
         Factory.Dispose();
