@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const { STATE_KEYS } = require('./scenarios');
 const {
@@ -337,4 +338,70 @@ test('mock server serves deterministic smoke states and transitions', async () =
     await instance.close().catch(() => {});
     fs.rmSync(base, { recursive: true, force: true });
   }
+});
+
+test('smoke CLI rejects unknown flows and reports a missing browser in Turkish', () => {
+  const smokePath = path.join(__dirname, 'smoke.js');
+  const base = makeTempDir('ks-smoke-cli-test-');
+  try {
+    const fakeEdge = path.join(base, 'msedge-stub');
+    fs.writeFileSync(fakeEdge, 'stub');
+    const missingEdge = path.join(base, 'missing-edge');
+    const emptyDist = path.join(base, 'empty-dist');
+    fs.mkdirSync(emptyDist, { recursive: true });
+    const runCli = (args, env = {}) =>
+      spawnSync(process.execPath, [smokePath, ...args], {
+        encoding: 'utf8',
+        timeout: 15000,
+        env: { ...process.env, ...env }
+      });
+
+    const missing = runCli(['--check'], { EDGE_PATH: missingEdge });
+    assert.notEqual(missing.status, 0);
+    assert.match(`${missing.stdout}${missing.stderr}`, /Edge bulunamadı/);
+
+    const found = runCli(['--check'], { EDGE_PATH: fakeEdge });
+    assert.equal(found.status, 0);
+    assert.match(found.stdout, /ok tarayıcı/);
+
+    const unknownFlow = runCli(['--only', 'J-99'], { EDGE_PATH: fakeEdge });
+    assert.notEqual(unknownFlow.status, 0);
+    assert.match(`${unknownFlow.stdout}${unknownFlow.stderr}`, /Bilinmeyen akış: J-99/);
+
+    const unknownArg = runCli(['--bilinmeyen'], { EDGE_PATH: fakeEdge });
+    assert.notEqual(unknownArg.status, 0);
+    assert.match(`${unknownArg.stdout}${unknownArg.stderr}`, /Bilinmeyen argüman/);
+
+    const missingDist = runCli(['--dist', emptyDist, '--edge', fakeEdge]);
+    assert.notEqual(missingDist.status, 0);
+    assert.match(`${missingDist.stdout}${missingDist.stderr}`, /frontend\/dist bulunamadı/);
+
+    const { parseArgs, selectRuns } = require('./smoke');
+    assert.deepEqual(parseArgs(['--only', 'J-4', '--edge', fakeEdge]).only, 'J-4');
+    assert.equal(selectRuns('J-4').length, 3);
+    assert.equal(selectRuns('J-1@390')[0].viewport.id, '390');
+    assert.equal(selectRuns().length, 24);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('check config declares browser-smoke as a full-only step with a browser prerequisite', () => {
+  const confPath = path.join(__dirname, '..', 'check.conf');
+  const lines = fs.readFileSync(confPath, 'utf8').split(/\r?\n/);
+  const smokeLine = lines.find((line) => /^browser-smoke:/.test(line));
+  assert.ok(smokeLine, 'browser-smoke adımı check.conf içinde olmalı');
+  assert.doesNotMatch(smokeLine, /\[fast\]/, 'browser-smoke fast etiketli olmamalı');
+  assert.match(smokeLine, /^browser-smoke: node scripts\/visual\/smoke\.js$/);
+  assert.ok(
+    lines.includes('requires browser-smoke: node scripts/visual/smoke.js --check'),
+    'requires browser-smoke satırı olmalı'
+  );
+  assert.ok(
+    lines.includes('visual-harness [fast]: node --test "scripts/visual/*.test.js"'),
+    'visual-harness adımı scripts/visual/*.test.js seçicisini kullanmalı'
+  );
+  const buildIndex = lines.findIndex((line) => /^frontend-build:/.test(line));
+  const smokeIndex = lines.indexOf(smokeLine);
+  assert.ok(buildIndex >= 0 && smokeIndex > buildIndex, 'browser-smoke frontend-build sonrasında olmalı');
 });

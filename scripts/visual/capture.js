@@ -443,4 +443,4 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { resolveOutputDir, resolveEdgePath, parseArgs, selectScenarios };
+module.exports = { resolveOutputDir, resolveEdgePath, parseArgs, selectScenarios, MEASURE_EXPRESSION };
