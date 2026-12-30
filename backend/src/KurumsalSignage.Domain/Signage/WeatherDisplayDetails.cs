@@ -15,6 +15,10 @@ public static class WeatherDisplayDetails
     public const string WindDirection = "wind-direction";
     public const string Precipitation = "precipitation";
 
+    // B-25: sağlayıcıdan gelebilecek aşırı büyük sonlu değerler int cast'ini taşırmasın;
+    // fiziksel olarak anlamsız değer yalnız kendi detayını atlar (spec 0015 R-5).
+    private const double MaxPlausibleMagnitude = 10_000;
+
     private static readonly (string Key, string Label)[] OrderedKeys =
     [
         (FeelsLike, "Hissedilen"),
@@ -101,13 +105,15 @@ public static class WeatherDisplayDetails
     private static string? FormatValue(WeatherReading reading, string key) => key switch
     {
         FeelsLike => WeatherFormatting.IsFinite(reading.ApparentTemperatureC) is { } feels
+            && feels is >= -MaxPlausibleMagnitude and <= MaxPlausibleMagnitude
             ? $"{WeatherFormatting.RoundCelsius(feels)}°C"
             : null,
         Humidity => WeatherFormatting.IsFinite(reading.RelativeHumidityPercent) is { } humidity
             && humidity is >= 0 and <= 100
             ? $"%{WeatherFormatting.RoundToWhole(humidity)}"
             : null,
-        WindSpeed => WeatherFormatting.IsFinite(reading.WindSpeedKmh) is { } windSpeed && windSpeed >= 0
+        WindSpeed => WeatherFormatting.IsFinite(reading.WindSpeedKmh) is { } windSpeed
+            && windSpeed is >= 0 and <= MaxPlausibleMagnitude
             ? $"{WeatherFormatting.RoundToWhole(windSpeed)} km/sa"
             : null,
         WindDirection => WeatherFormatting.IsFinite(reading.WindDirectionDegrees) is { } windDirection

@@ -79,6 +79,48 @@ public sealed class WeatherDisplayDetailsTests
     }
 
     [Fact]
+    public void BuildDetails_HugeDetailValues_AreOmittedWithoutOverflow()
+    {
+        // B-25: int aralığını aşan sonlu değerler cast taşmasıyla ekran yanıtını 500'e düşürmemeli;
+        // yalnız kendi detayları atlanır, geçerli detaylar korunur.
+        var extreme = new WeatherReading(
+            "Açık",
+            20,
+            ApparentTemperatureC: 3_000_000_000,
+            RelativeHumidityPercent: 50,
+            WindSpeedKmh: 4_294_967_296,
+            WindDirectionDegrees: 90,
+            PrecipitationMm: 0.5);
+
+        var details = WeatherDisplayDetails.BuildDetails(extreme, WeatherDisplayDetails.AllKeys);
+
+        Assert.Equal(
+            [
+                new WeatherDetailDisplay("humidity", "Nem", "%50"),
+                new WeatherDetailDisplay("wind-direction", "Rüzgâr yönü", "D"),
+                new WeatherDetailDisplay("precipitation", "Yağış", "0,5 mm")
+            ],
+            details);
+
+        var negativeExtreme = new WeatherReading(
+            "Açık",
+            20,
+            ApparentTemperatureC: -3_000_000_000,
+            WindSpeedKmh: 9_999.6);
+        var boundary = WeatherDisplayDetails.BuildDetails(
+            negativeExtreme,
+            [WeatherDisplayDetails.FeelsLike, WeatherDisplayDetails.WindSpeed]);
+        Assert.Equal(
+            [new WeatherDetailDisplay("wind-speed", "Rüzgâr", "10000 km/sa")],
+            boundary);
+
+        var aboveBoundary = WeatherDisplayDetails.BuildDetails(
+            FullReading() with { WindSpeedKmh = 10_000.4 },
+            [WeatherDisplayDetails.WindSpeed]);
+        Assert.Empty(aboveBoundary);
+    }
+
+    [Fact]
     public void TryNormalize_RejectsUnknownDeduplicatesAndAllowsEmpty()
     {
         Assert.True(WeatherDisplayDetails.TryNormalize(null, out var emptyFromNull));
