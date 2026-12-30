@@ -16,7 +16,7 @@
 ## What must be tested
 - Tüm iş kuralları (`BR-1`…`BR-7`), domain değişmezleri (özellikle `Görüntüleyici` mutasyon reddi, `ConsentLog` / `AuditLog` append-only davranışı, `Kazasız Gün Sayacı` hesaplaması) ve yasak bağımlılık kuralları.
 - UI kabul kriterleri bileşen testleriyle kanıtlanır (signage yatay/dikey yerleşim, mobil katılımcı soru yanıtlama, KVKK onay akışı).
-- İlk etapta E2E testi yoktur; ileride yalnızca 1-2 kritik yolculuk için bütçeli Playwright duman testi eklenebilir.
+- E2E testi yoktur; bunun yerine full profilde ince bir tarayıcı smoke adımı (`browser-smoke`, spec 0037) gerçek headless Edge'de 8 kritik akışı 3 viewport'ta stub API ile koşar (aşağıda "Tarayıcı smoke adımı"). Playwright veya başka bir tarayıcı kütüphanesi eklenmez; CI'da tarayıcı yoksa gereksinim ADR ile karara bağlanır.
 
 ## Test layers
 1. **The cheapest test that proves the criterion.** Unit first, then component or integration
@@ -86,8 +86,9 @@ screens: a local mock server (`mock-server.js`) that serves `frontend/dist` and 
 scenario state, a scenario catalog (`scenarios.js`, S-1…S-34) covering the states in the spec's User
 experience, and the headless Edge/CDP capture CLI (`capture.js`).
 
-- `node --test scripts/visual/harness.test.js` runs in `./scripts/check` (`visual-harness`, fast)
-  and needs no browser.
+- `node --test "scripts/visual/*.test.js"` runs in `./scripts/check` (`visual-harness`, fast)
+  and needs no browser; the selector picks up every `*.test.js` in `scripts/visual/` (`harness.test.js`,
+  `smoke.test.js`).
 - `node scripts/visual/capture.js [--only name1,name2] [--out <dir outside the repo>] [--edge <path>]`
   builds on `frontend/dist`, starts the mock server on an ephemeral `127.0.0.1` port, launches Edge
   headless, and writes one PNG per scenario to a temporary directory (default under the OS temp
@@ -112,6 +113,33 @@ experience, and the headless Edge/CDP capture CLI (`capture.js`).
   media `media` with `local { key, kinds }`, `remote [{ key, kind }]` and `audioBlocked`), add its
   state key to `STATE_KEYS`, and add the matching response branch in `mock-server.js`;
   `harness.test.js` fails if a scenario's `state` is missing from `STATE_KEYS`.
+
+## Tarayıcı smoke adımı (full profil)
+
+`./scripts/check` full profili `browser-smoke` adımını koşar (`--fast` profili bu adımı koşmaz).
+Adım derlenmiş `frontend/dist`'i yerel stub API ile gerçek headless Edge'de açar ve
+`scripts/visual/smoke-catalog.js` kataloğundaki 8 kritik akışı 3 viewport'un her birinde
+(1440×900 pano, 390×844 mobil, 1920×1080 signage) — 24 koşu — çalıştırır: J-1 giriş ve rol ana
+sayfası, J-2 eğitmen canlı eğitim sunumu ("Sonraki"/"Önceki"), J-3 eğitmen yeni oturum başlatma,
+J-4 katılımcı eğitime katıl/ayrıl, J-5 katılımcı canlı sınav cevabı, J-6 katılımcı medyası
+"Sesi aç", J-7 signage canlı yayın görünümü (salt-okunur), J-8 signage medyası "Sesi aç".
+
+- Her koşuda yatay taşma olmadığı (`scrollWidth <= innerWidth`, 1 px tolerans, sağ kenarı aşan
+  görünür öğe yok; başlangıç ve son durum), beklenen metin/seçici işaretçilerin görünür olduğu ve
+  etkileşimli akışlarda temel etkileşimin (doldur, etiketle seç, tıkla) beklenen durumu
+  ürettiği doğrulanır; J-7 ekranın etkileşim denetimi sunmadığı da kanıtlanır. Koşu başına temiz
+  tarayıcı bağlamı açılır (`localStorage`/cookie sızmaz), saat sabitlenir; medya akışlarında
+  sesi otomatik başlatma deterministik olarak engellenir, "Sesi aç" tıklamasıyla açılır.
+- Çalıştırma: `node scripts/visual/smoke.js [--only J-1,J-4] [--edge <msedge yolu>] [--dist <dizin>]`
+  (Edge yolu `EDGE_PATH` ile de verilebilir; Node 22+ gerekir). Kırmızıda `FAIL J-n@<viewport> — <sebep>`
+  satırları basılır ve adım exit 1 döner; geçerli koşu `PASS J-n@<viewport> iw=… sw=… son_sw=…` yazar.
+  `--check` yalnız tarayıcı bulunabilirliğini sınar; `scripts/check.conf` ön koşulu
+  `requires browser-smoke: node scripts/visual/smoke.js --check` budur — tarayıcı yoksa adım
+  atlanmaz, check kırmızı olur (ortam boşluğu, R-13). Yeni bağımlılık yoktur; CI ortamında
+  tarayıcı bulunmuyorsa Playwright ekleme veya CI'a tarayıcı kurma kararı ADR'ye bağlıdır.
+- Katalog ve yargı kuralları (`smoke-rules.js`) tarayıcısız olarak `smoke.test.js` ile
+  `visual-harness` adımında kanıtlanır; `STATE_KEYS` katalog durumlarına ek olarak smoke
+  state'leri `smoke-catalog.js` içindeki `SMOKE_STATE_KEYS`'ten gelir.
 
 ## Evidence policy
 1. **Evidence is referenced, not stored.** Each acceptance criterion's evidence is a pointer: the

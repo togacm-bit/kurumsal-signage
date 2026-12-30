@@ -133,7 +133,7 @@ test('browser smoke catalog covers 8 critical flows at 3 viewports', () => {
   }
 });
 
-test('browser smoke rules reject overflow, missing markers and failed interactions', () => {
+test('browser smoke rules reject overflow, missing markers and failed interactions with named details', () => {
   const cleanMetrics = { iw: 1440, sw: 1440, offenders: [] };
   assert.deepEqual(evaluateOverflow(cleanMetrics), []);
   assert.deepEqual(evaluateOverflow({ iw: 1440, sw: 1441, offenders: [] }), []);

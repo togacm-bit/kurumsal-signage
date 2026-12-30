@@ -83,5 +83,9 @@
 
 - `LiveKitMediaAdapter` 409 durum çakışmasını (`media_consent_required`, `media_channel_closed`, `floor_not_granted`, …) `onStateConflict` ile bildirir ve panel otomatik yeniden bağlanma zamanlayıcısını yalnız taşıma/kopma hatalarında çalıştırır; aksi halde `media_consent_required` 409'u her turda yeni `training_media_consent_blocked` audit satırı ve istek üretir (spec 0035, review round 2 M-1).
 
+- Tarayıcı smoke adımında (`scripts/visual/smoke.js`, spec 0037) controlled React alanları `el.value = …` ile değil native `value` setter + `new Event('input', { bubbles: true })` ile doldurulur; aksi halde React state'i güncellenmez.
+- Tarayıcı smoke adımında "Sesi aç" tıklamasının deterministik çalışması için `HTMLMediaElement.prototype.play` preload'u click dinleyicisini **capture** fazında kurar (React `onClick`'ten önce izin bayrağı dönsün diye) ve Edge `--autoplay-policy=no-user-gesture-required` ile başlatılır; CDP `element.click()` güvenilir kullanıcı etkinliği üretmez.
+- `scripts/check.conf` içindeki `node --test "scripts/visual/*.test.js"` glob'u `sh -c` altında tırnaklı verilir; tırnaksız genişletme kabuğa kalır ve Windows/CI kabuklarında farklı davranır (plan 0037).
+
 ## Enforced by tooling
 - TypeScript strict mode (`tsc --noEmit`), ESLint, `dotnet format --verify-no-changes` ve `dotnet build` uyarıları (hazırlandıkça `scripts/check.conf` içine bağlanacaktır).
