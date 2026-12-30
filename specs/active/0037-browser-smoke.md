@@ -1,6 +1,6 @@
 # Spec 0037 — tarayıcı smoke adımı (full profil)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0037-plan.md`
 - Self-critique: done
