@@ -422,7 +422,7 @@ describe('QuizLiveAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sınavı bitir' }));
     expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
     expect(screen.getByText('Sınav sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.'));
     expect(screen.queryByRole('heading', { name: 'Aktif canlı sınav' })).not.toBeInTheDocument();
     const table = screen.getByRole('table');
     const cells = within(within(table).getAllByRole('row')[1])
@@ -640,7 +640,7 @@ describe('QuizLiveAdminPage', () => {
     resolveEnd!(jsonResponse(summary));
     expect(await screen.findByRole('heading', { name: 'Sınav özeti' })).toBeInTheDocument();
     expect(screen.getByText('Sınav sona erdi.', { selector: 'p.ks-notice--success' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sınav sona erdi.'));
   });
 
   it('shows a Turkish alert when a live quiz action fails and re-enables the actions', async () => {

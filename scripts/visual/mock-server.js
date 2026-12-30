@@ -4,6 +4,10 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { STATE_KEYS, scenarios } = require('./scenarios');
+const { SMOKE_STATE_KEYS } = require('./smoke-catalog');
+
+// Katalog senaryoları + tarayıcı smoke state'leri (spec 0037).
+const VALID_STATE_KEYS = Object.freeze([...STATE_KEYS, ...SMOKE_STATE_KEYS]);
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_DIST = path.join(REPO_ROOT, 'frontend', 'dist');
@@ -259,6 +263,42 @@ function participants() {
   ];
 }
 
+function freshSmokeState() {
+  return {
+    loggedIn: false,
+    position: 2,
+    started: false,
+    joined: false,
+    left: false,
+    quizJoined: false,
+    quizAnswerIndex: null
+  };
+}
+
+const SMOKE_QUIZ_QUESTION = Object.freeze({
+  id: 'q-1',
+  order: 1,
+  totalQuestions: 1,
+  text: 'Yüksekte çalışmada ilk adım nedir?',
+  options: ['Yaşam hattına bağlanmak', 'Hızlı hareket etmek', 'Eldiven çıkarmak'],
+  isOpen: true,
+  durationSeconds: 20,
+  remainingSeconds: 20,
+  correctAnswer: null
+});
+
+function smokeQuizView(state) {
+  return {
+    activeSessionId: 'qz-1',
+    activeStartedAtUtc: '2026-12-27T09:00:00Z',
+    hasJoined: state.smoke.quizJoined,
+    currentQuestion: state.smoke.quizJoined ? { ...SMOKE_QUIZ_QUESTION } : null,
+    myAnswerOptionIndex: state.smoke.quizAnswerIndex,
+    myAnswerCorrect: state.smoke.quizAnswerIndex === null ? null : true,
+    lastFinished: null
+  };
+}
+
 function sessionView(scenario, state, overrides = {}) {
   const session = {
     id: 'tr-1',
@@ -272,7 +312,9 @@ function sessionView(scenario, state, overrides = {}) {
     participants: participants(),
     presentation: presentation('Text')
   };
-  if (scenario === 'trainer-first-content') {
+  if (scenario === 'smoke-trainer-presentation') {
+    session.presentation = presentation('Text', { position: state.smoke.position, total: 3 });
+  } else if (scenario === 'trainer-first-content') {
     session.presentation = presentation('Text', { position: 1, total: 3 });
   } else if (scenario === 'trainer-last-content') {
     session.presentation = presentation('Text', { position: 3, total: 3 });
@@ -300,6 +342,15 @@ function sessionView(scenario, state, overrides = {}) {
 function buildTrainingCurrent(scenario, state) {
   if (scenario === 'trainer-server-error') {
     return { status: 500, body: { title: 'Sunucu hatası (görsel doğrulama stub).', status: 500 } };
+  }
+  if (scenario === 'smoke-trainer-start') {
+    return {
+      status: 200,
+      body: { active: state.smoke.started ? sessionView(scenario, state) : null, lastEnded: null }
+    };
+  }
+  if (scenario === 'smoke-trainer-presentation') {
+    return { status: 200, body: { active: sessionView(scenario, state), lastEnded: null } };
   }
   if (scenario === 'trainer-start-form') {
     return { status: 200, body: { active: null, lastEnded: null } };
@@ -353,6 +404,21 @@ function buildParticipationCurrent(scenario, state) {
     presentation: presentationItem
   });
 
+  if (scenario === 'smoke-participant-join') {
+    const joinedView = state.smoke.joined && !state.smoke.left;
+    return {
+      activeSession: activeSession(joinedView ? presentation('Text') : null),
+      myParticipation: state.smoke.joined
+        ? {
+            sessionId: 'tr-1',
+            joinedAtUtc: joinedAt,
+            leftAtUtc: state.smoke.left ? '2026-12-27T08:15:00Z' : null,
+            isOpen: !state.smoke.left
+          }
+        : null,
+      lastFinished: null
+    };
+  }
   if (scenario === 'participant-nojoin') {
     return { activeSession: activeSession(null), myParticipation: null, lastFinished: null };
   }
@@ -508,22 +574,24 @@ function createVisualServer(options = {}) {
     scenario: (options.state && options.state.scenario) || firstScenario.state,
     role: (options.state && options.state.role) || null,
     title: (options.state && options.state.title) || null,
-    body: (options.state && options.state.body) || null
+    body: (options.state && options.state.body) || null,
+    smoke: freshSmokeState()
   };
-  if (!STATE_KEYS.includes(state.scenario)) {
+  if (!VALID_STATE_KEYS.includes(state.scenario)) {
     throw new Error(`Bilinmeyen senaryo durumu: ${state.scenario}`);
   }
 
   const pendingTimers = new Set();
 
   function setState(key, overrides = {}) {
-    if (!STATE_KEYS.includes(key)) {
+    if (!VALID_STATE_KEYS.includes(key)) {
       return false;
     }
     state.scenario = key;
     state.title = overrides.title || null;
     state.body = overrides.body || null;
     state.role = overrides.role || null;
+    state.smoke = freshSmokeState();
     return true;
   }
 
@@ -629,7 +697,7 @@ function createVisualServer(options = {}) {
           sendJson(res, 400, {
             title: `Bilinmeyen senaryo: ${scenarioParam}`,
             status: 400,
-            allowed: STATE_KEYS
+            allowed: VALID_STATE_KEYS
           });
           return;
         }
@@ -671,7 +739,31 @@ function createVisualServer(options = {}) {
       return;
     }
 
+    if (pathname === '/api/auth/login' && req.method === 'POST') {
+      await readJsonBody(req);
+      if (state.scenario === 'smoke-login') {
+        state.smoke.loggedIn = true;
+        sendJson(res, 200, {
+          user: {
+            id: 'verify-1',
+            username: 'verify',
+            displayName: 'Verify Kullanıcısı',
+            role: state.role || 'Admin',
+            mustChangePassword: false
+          },
+          mustChangePassword: false
+        });
+        return;
+      }
+      sendJson(res, 404, { title: `Stub uç noktası yok: ${pathname}`, status: 404 });
+      return;
+    }
+
     if (pathname === '/api/auth/me') {
+      if (state.scenario === 'smoke-login' && !state.smoke.loggedIn) {
+        sendJson(res, 401, { title: 'Oturum açık değil.', status: 401 });
+        return;
+      }
       const role = state.role || 'Admin';
       sendJson(res, 200, {
         id: 'verify-1',
@@ -717,6 +809,17 @@ function createVisualServer(options = {}) {
       return;
     }
 
+    if (pathname === '/api/training/sessions' && req.method === 'POST') {
+      await readJsonBody(req);
+      if (state.scenario === 'smoke-trainer-start') {
+        state.smoke.started = true;
+        sendJson(res, 200, sessionView(state.scenario, state));
+        return;
+      }
+      sendJson(res, 404, { title: `Stub uç noktası yok: ${pathname}`, status: 404 });
+      return;
+    }
+
     if (
       pathname === '/api/training/sessions/active/presentation/next' ||
       pathname === '/api/training/sessions/active/presentation/previous'
@@ -728,6 +831,10 @@ function createVisualServer(options = {}) {
           status: 409
         });
         return;
+      }
+      if (state.scenario === 'smoke-trainer-presentation') {
+        const direction = pathname.endsWith('/next') ? 1 : -1;
+        state.smoke.position = Math.min(3, Math.max(1, state.smoke.position + direction));
       }
       const view = sessionView(state.scenario, state);
       sendJson(res, 200, view);
@@ -742,6 +849,56 @@ function createVisualServer(options = {}) {
         return;
       }
       sendJson(res, 200, buildParticipationCurrent(state.scenario, state));
+      return;
+    }
+
+    if (
+      (pathname === '/api/training/participation/join' ||
+        pathname === '/api/training/participation/leave') &&
+      req.method === 'POST'
+    ) {
+      await readJsonBody(req);
+      if (state.scenario === 'smoke-participant-join') {
+        const join = pathname.endsWith('/join');
+        state.smoke.joined = true;
+        state.smoke.left = !join;
+        sendJson(res, 200, {
+          sessionId: 'tr-1',
+          joinedAtUtc: '2026-12-27T08:05:00Z',
+          leftAtUtc: join ? null : '2026-12-27T08:15:00Z',
+          isOpen: join
+        });
+        return;
+      }
+      sendJson(res, 404, { title: `Stub uç noktası yok: ${pathname}`, status: 404 });
+      return;
+    }
+
+    if (pathname === '/api/quiz/live/participant/current' && state.scenario === 'smoke-participant-quiz') {
+      sendJson(res, 200, smokeQuizView(state));
+      return;
+    }
+
+    if (
+      pathname === '/api/quiz/live/participant/join' &&
+      req.method === 'POST' &&
+      state.scenario === 'smoke-participant-quiz'
+    ) {
+      await readJsonBody(req);
+      state.smoke.quizJoined = true;
+      sendJson(res, 200, smokeQuizView(state));
+      return;
+    }
+
+    if (
+      pathname === '/api/quiz/live/participant/answers' &&
+      req.method === 'POST' &&
+      state.scenario === 'smoke-participant-quiz'
+    ) {
+      const body = await readJsonBody(req);
+      state.smoke.quizAnswerIndex =
+        typeof body.selectedOptionIndex === 'number' ? body.selectedOptionIndex : 0;
+      sendJson(res, 200, smokeQuizView(state));
       return;
     }
 
