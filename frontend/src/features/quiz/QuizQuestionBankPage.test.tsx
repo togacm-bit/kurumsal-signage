@@ -522,7 +522,7 @@ describe('QuizQuestionBankPage', () => {
 
     const statusRegion = screen.getByRole('status');
     const alertRegion = screen.getByRole('alert');
-    expect(statusRegion).toBeEmptyDOMElement();
+    await waitFor(() => expect(statusRegion).toBeEmptyDOMElement());
     expect(alertRegion).toBeEmptyDOMElement();
 
     fireEvent.click(screen.getByRole('button', { name: 'Yeni soru' }));
