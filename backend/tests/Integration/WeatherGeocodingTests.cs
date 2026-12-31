@@ -55,16 +55,26 @@ public sealed class WeatherGeocodingTests : IdentityTestBase
         var (viewer, _) = await CreateActiveUserAsync(admin, "viewer-geocode", UserRole.Viewer);
         var (participant, _) = await CreateActiveUserAsync(admin, "participant-geocode", UserRole.Participant);
 
+        const string invalidQueryTitle = "Arama metni en az 2, en fazla 80 karakter olmalıdır.";
         using (var shortQuery = await admin.GetAsync($"{LocationsUrl}?query=a"))
         {
             Assert.Equal(HttpStatusCode.BadRequest, shortQuery.StatusCode);
             using var problem = JsonDocument.Parse(await shortQuery.Content.ReadAsStringAsync());
-            Assert.False(string.IsNullOrWhiteSpace(problem.RootElement.GetProperty("title").GetString()));
+            Assert.Equal(invalidQueryTitle, problem.RootElement.GetProperty("title").GetString());
+        }
+
+        using (var blankQuery = await admin.GetAsync($"{LocationsUrl}?query=%20%20"))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, blankQuery.StatusCode);
+            using var problem = JsonDocument.Parse(await blankQuery.Content.ReadAsStringAsync());
+            Assert.Equal(invalidQueryTitle, problem.RootElement.GetProperty("title").GetString());
         }
 
         using (var longQuery = await admin.GetAsync($"{LocationsUrl}?query={new string('a', 81)}"))
         {
             Assert.Equal(HttpStatusCode.BadRequest, longQuery.StatusCode);
+            using var problem = JsonDocument.Parse(await longQuery.Content.ReadAsStringAsync());
+            Assert.Equal(invalidQueryTitle, problem.RootElement.GetProperty("title").GetString());
         }
 
         using (var viewerSearch = await viewer.GetAsync($"{LocationsUrl}?query=İstanbul"))
@@ -96,6 +106,41 @@ public sealed class WeatherGeocodingTests : IdentityTestBase
         Assert.Equal(41.0083, first.GetProperty("latitude").GetDouble(), 4);
         Assert.Equal(28.9784, first.GetProperty("longitude").GetDouble(), 4);
         Assert.Equal(["İstanbul"], geocoding.Queries);
+    }
+
+    [Fact]
+    public async Task Search_TruncatesProviderResultsToFive()
+    {
+        Clock.Set(Now);
+        Factory.WeatherSettings = new Dictionary<string, string?>
+        {
+            ["Weather:BaseAddress"] = "https://weather.test/v1/forecast",
+            ["Weather:GeocodingBaseAddress"] = "https://geocoding.test/v1/search",
+            ["Weather:RefreshIntervalMinutes"] = "30"
+        };
+        Factory.WeatherProvider = new TestWeatherProvider();
+        var geocoding = new TestGeocodingProvider();
+        geocoding.SetHandler(_ => Enumerable.Range(1, 8)
+            .Select(index => new WeatherGeocodingResult(
+                $"Şehir {index}",
+                $"Bölge {index}",
+                "Türkiye",
+                40.0 + index,
+                30.0 + index))
+            .ToList());
+        Factory.GeocodingProvider = geocoding;
+        var admin = await CreateAdminClientAsync();
+
+        using var response = await admin.GetAsync($"{LocationsUrl}?query={Uri.EscapeDataString("Şehir")}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var results = json.RootElement.GetProperty("results");
+        Assert.Equal(JsonValueKind.Array, results.ValueKind);
+        Assert.Equal(5, results.GetArrayLength());
+        Assert.Equal(
+            ["Şehir 1", "Şehir 2", "Şehir 3", "Şehir 4", "Şehir 5"],
+            results.EnumerateArray().Select(item => item.GetProperty("name").GetString()!).ToArray());
     }
 
     [Fact]

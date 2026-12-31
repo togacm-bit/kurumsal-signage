@@ -1213,6 +1213,13 @@ describe('SignageScreenPage', () => {
     expect(screen.getByTestId('live-quiz-option-B')).toHaveAttribute('data-correct', 'true');
     expect(screen.getByTestId('live-quiz-option-A')).toHaveAttribute('data-correct', 'false');
     expect(within(screen.getByTestId('live-quiz-option-B')).getByText('Doğru cevap')).toBeInTheDocument();
+    // AC-2: doğru seçenek renkten bağımsız biçimsel olarak da ayrışır (4px çerçeve + kalın yazı).
+    const correctStyle = screen.getByTestId('live-quiz-option-B').getAttribute('style') ?? '';
+    const wrongStyle = screen.getByTestId('live-quiz-option-A').getAttribute('style') ?? '';
+    expect(correctStyle).toContain('border: 4px solid var(--ks-color-feedback-success-border)');
+    expect(correctStyle).toContain('font-weight: var(--ks-font-weight-bold)');
+    expect(wrongStyle).toContain('border: 2px solid var(--ks-color-border-control)');
+    expect(wrongStyle).toContain('font-weight: var(--ks-font-weight-regular)');
     expect(screen.queryByTestId('live-quiz-remaining')).not.toBeInTheDocument();
   });
 

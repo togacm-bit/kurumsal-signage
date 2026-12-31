@@ -54,6 +54,27 @@ public sealed class OpenMeteoGeocodingProviderTests
     }
 
     [Fact]
+    public async Task FetchResults_TruncatesToFiveWhenUpstreamReturnsMore()
+    {
+        var items = string.Join(
+            ",",
+            Enumerable.Range(1, 7).Select(index =>
+                $$"""{ "name": "Şehir {{index}}", "country": "Türkiye", "latitude": 40.{{index}}, "longitude": 30.{{index}} }"""));
+        var json = $$"""{ "results": [{{items}}] }""";
+        var provider = new OpenMeteoGeocodingProvider(
+            new FakeHttpClientFactory(_ => JsonResponse(json)),
+            Options());
+
+        var results = await provider.SearchAsync("Şehir", CancellationToken.None);
+
+        Assert.NotNull(results);
+        Assert.Equal(OpenMeteoGeocodingProvider.MaxResults, results!.Count);
+        Assert.Equal(
+            ["Şehir 1", "Şehir 2", "Şehir 3", "Şehir 4", "Şehir 5"],
+            results.Select(result => result.Name).ToArray());
+    }
+
+    [Fact]
     public async Task FetchResults_ReturnsNullOnUpstreamFailureOrInvalidPayload()
     {
         var serverError = new OpenMeteoGeocodingProvider(

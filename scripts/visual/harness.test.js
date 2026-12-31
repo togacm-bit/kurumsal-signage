@@ -43,7 +43,7 @@ test('scenario catalog covers the required education and signage states', () => 
   const names = scenarios.map((scenario) => scenario.name);
   assert.equal(new Set(names).size, names.length, 'senaryo adları tekil olmalı');
   assert.deepEqual([...names].sort(), [...REQUIRED_SCENARIO_NAMES].sort());
-  assert.equal(REQUIRED_SCENARIO_NAMES.length, 34);
+  assert.equal(REQUIRED_SCENARIO_NAMES.length, 35);
   for (const scenario of scenarios) {
     assert.ok(STATE_KEYS.includes(scenario.state), `${scenario.name}: bilinmeyen state ${scenario.state}`);
     assert.ok(['Admin', 'SafetySpecialist', 'Participant', 'Viewer'].includes(scenario.role), scenario.name);
@@ -66,6 +66,7 @@ test('scenario catalog covers the required education and signage states', () => 
     'S-31-participant-floor-granted-1440',
     'S-32-participant-floor-revoked-390',
     'S-33-participant-floor-revoked-1440',
+    'S-35-weather-settings-location-390',
     'S-5-participant-overflow-stress-390'
   ]);
 
