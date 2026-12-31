@@ -206,6 +206,14 @@ builder.Services.AddScoped<IHealthCheckService>(sp =>
 
 var app = builder.Build();
 
+// B-2: ters proxy arkasında gerçek istemci IP'si yalnız güvenilir proxy'lerden gelen
+// X-Forwarded-For başlığından alınır; yapılandırma yoksa katman eklenmez.
+var forwardedHeaders = ForwardedProxyTrust.FromConfiguration(builder.Configuration);
+if (forwardedHeaders is not null)
+{
+    app.UseForwardedHeaders(forwardedHeaders);
+}
+
 app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
