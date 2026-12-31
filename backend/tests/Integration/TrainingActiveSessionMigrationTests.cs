@@ -33,7 +33,10 @@ public sealed class TrainingActiveSessionMigrationTests : IAsyncLifetime
             await db.GetService<IMigrator>().MigrateAsync(BeforeMigration);
         }
 
-        var keeperId = Guid.NewGuid();
+        // Keeper ile aynı started_at_utc'li ama daha büyük uuid'li satır tie-break kuralını
+        // (ORDER BY started_at_utc, id: en küçük id kalır) sınar (B-30).
+        var keeperId = Guid.Parse("018f0000-0000-7000-8000-000000000001");
+        var tiebreakSupersededId = Guid.Parse("018f0000-0000-7000-8000-000000000002");
         var firstSupersededId = Guid.NewGuid();
         var secondSupersededId = Guid.NewGuid();
         await using (var connection = new NpgsqlConnection(_connectionString))
@@ -42,12 +45,14 @@ public sealed class TrainingActiveSessionMigrationTests : IAsyncLifetime
             await using var command = new NpgsqlCommand(
                 """
                 INSERT INTO training_sessions (id, title, started_at_utc, ended_at_utc)
-                VALUES (@keeper, 'İlk aktif', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
+                VALUES (@tiebreak, 'Eşzamanlı ikinci aktif', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
+                       (@keeper, 'İlk aktif', TIMESTAMPTZ '2026-12-18T08:00:00Z', NULL),
                        (@first, 'İkinci aktif', TIMESTAMPTZ '2026-12-18T09:00:00Z', NULL),
                        (@second, 'Üçüncü aktif', TIMESTAMPTZ '2026-12-18T10:00:00Z', NULL);
                 """,
                 connection);
             command.Parameters.AddWithValue("keeper", keeperId);
+            command.Parameters.AddWithValue("tiebreak", tiebreakSupersededId);
             command.Parameters.AddWithValue("first", firstSupersededId);
             command.Parameters.AddWithValue("second", secondSupersededId);
             await command.ExecuteNonQueryAsync();
@@ -62,6 +67,7 @@ public sealed class TrainingActiveSessionMigrationTests : IAsyncLifetime
         {
             await connection.OpenAsync();
             Assert.False(await IsEndedAsync(connection, keeperId));
+            Assert.True(await IsEndedAsync(connection, tiebreakSupersededId));
             Assert.True(await IsEndedAsync(connection, firstSupersededId));
             Assert.True(await IsEndedAsync(connection, secondSupersededId));
 

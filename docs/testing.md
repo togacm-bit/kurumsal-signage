@@ -83,7 +83,7 @@ A screenshot proves a criterion only against the spec's "User experience": every
 ## Visual gallery harness
 `scripts/visual/` holds the reusable, deterministic capture harness for the education and signage
 screens: a local mock server (`mock-server.js`) that serves `frontend/dist` and stubs every API per
-scenario state, a scenario catalog (`scenarios.js`, S-1…S-34) covering the states in the spec's User
+scenario state, a scenario catalog (`scenarios.js`, S-1…S-35) covering the states in the spec's User
 experience, and the headless Edge/CDP capture CLI (`capture.js`).
 
 - `node --test "scripts/visual/*.test.js"` runs in `./scripts/check` (`visual-harness`, fast)
@@ -133,9 +133,10 @@ J-4 katılımcı eğitime katıl/ayrıl, J-5 katılımcı canlı sınav cevabı,
 - Çalıştırma: `node scripts/visual/smoke.js [--only J-1,J-4] [--edge <msedge yolu>] [--dist <dizin>]`
   (Edge yolu `EDGE_PATH` ile de verilebilir; Node 22+ gerekir). Kırmızıda `FAIL J-n@<viewport> — <sebep>`
   satırları basılır ve adım exit 1 döner; geçerli koşu `PASS J-n@<viewport> iw=… sw=… son_sw=…` yazar.
-  `--check` yalnız tarayıcı bulunabilirliğini sınar; `scripts/check.conf` ön koşulu
-  `requires browser-smoke: node scripts/visual/smoke.js --check` budur — tarayıcı yoksa adım
-  atlanmaz, check kırmızı olur (ortam boşluğu, R-13). Yeni bağımlılık yoktur; CI ortamında
+  `--check` Node 22+ (global `WebSocket`) desteğini ve tarayıcı bulunabilirliğini sınar;
+  `scripts/check.conf` ön koşulu
+  `requires browser-smoke: node scripts/visual/smoke.js --check` budur — Node 22+ veya tarayıcı
+  yoksa adım atlanmaz, check kırmızı olur (ortam boşluğu, R-13). Yeni bağımlılık yoktur; CI ortamında
   tarayıcı bulunmuyorsa Playwright ekleme veya CI'a tarayıcı kurma kararı ADR'ye bağlıdır.
 - Katalog ve yargı kuralları (`smoke-rules.js`) tarayıcısız olarak `smoke.test.js` ile
   `visual-harness` adımında kanıtlanır; `STATE_KEYS` katalog durumlarına ek olarak smoke

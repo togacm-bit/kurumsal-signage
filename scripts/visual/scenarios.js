@@ -251,6 +251,17 @@ const scenarios = [
     expectedText: 'Seçili konum: İstanbul'
   },
   {
+    name: 'S-35-weather-settings-location-390',
+    state: 'weather-settings-location',
+    role: 'Admin',
+    url: '/signage/weather',
+    width: 390,
+    height: 844,
+    mobile: true,
+    measure: true,
+    expectedText: 'Seçili konum: İstanbul'
+  },
+  {
     name: 'S-23-signage-weather',
     state: 'signage-weather-content',
     role: 'Viewer',
@@ -493,7 +504,8 @@ const REQUIRED_SCENARIO_NAMES = Object.freeze([
   'S-31-participant-floor-granted-1440',
   'S-32-participant-floor-revoked-390',
   'S-33-participant-floor-revoked-1440',
-  'S-34-signage-media-open-1920'
+  'S-34-signage-media-open-1920',
+  'S-35-weather-settings-location-390'
 ]);
 
 module.exports = { scenarios, REQUIRED_SCENARIO_NAMES, STATE_KEYS };

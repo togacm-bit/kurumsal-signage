@@ -37,6 +37,30 @@ function contrast(first: string, second: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+const ALLOWED_FONT_WEIGHT_TOKEN = /['"]?var\(--ks-font-weight-[a-z-]+\)['"]?/g;
+// Rakam ve anahtar kelimelerin yanında kalan `var(` veya `${` da ihlaldir: izinli token'lar
+// çıkarıldıktan sonra bunlar hesaplanmış/şablon dizgeli bir değere işaret eder (B-55).
+const LITERAL_FONT_WEIGHT =
+  /\d|\b(?:bold|bolder|normal|lighter|inherit|initial|unset|revert)\b|var\s*\(|\$\{/i;
+
+/**
+ * Inline `fontWeight` değerleri yalnız `--ks-font-weight-*` token'larından oluşmalı (spec 0033,
+ * B-43). Değer satır sonuna yayılabilir; bu yüzden virgül/kapanış küme parantezine kadar tamamı
+ * taranır ve sayısal değerlerin yanında `bold`/`normal` gibi anahtar kelimeler, artakalan `var(`
+ * veya `${` (şablon dizgeli hesaplanmış değer) de yasaklanır (B-55).
+ */
+function findFontWeightViolations(source: string): string[] {
+  const violations: string[] = [];
+  for (const match of source.matchAll(/fontWeight\s*:\s*([^,}]+)/g)) {
+    const value = match[1];
+    const rest = value.replace(ALLOWED_FONT_WEIGHT_TOKEN, '');
+    if (LITERAL_FONT_WEIGHT.test(rest)) {
+      violations.push(value.trim());
+    }
+  }
+  return violations;
+}
+
 describe('design tokens', () => {
   it('defines semantic color tokens', () => {
     for (const name of [
@@ -163,10 +187,10 @@ describe('design tokens', () => {
       expect(source, `${file}: hex renk`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(source, `${file}: rgb/hsl renk`).not.toMatch(/\b(?:rgba?|hsla?)\s*\(/);
 
-      for (const match of source.matchAll(/fontWeight\s*:\s*([^,}\n]+)/g)) {
-        const rest = match[1].replace(/['"]?var\(--ks-font-weight-[a-z-]+\)['"]?/g, '');
-        expect(rest, `${file}: sayısal fontWeight (${match[1].trim()})`).not.toMatch(/\d/);
-      }
+      expect(
+        findFontWeightViolations(source),
+        `${file}: sayısal veya anahtar kelimeli fontWeight`
+      ).toEqual([]);
 
       for (const match of source.matchAll(/fontFamily\s*:\s*([^,}\n]+)/g)) {
         const value = match[1].replace(/['"]/g, '').trim();
@@ -179,6 +203,30 @@ describe('design tokens', () => {
     const signageSource = featureSources['../../features/signage/SignageScreenPage.tsx'];
     expect(signageSource).toBeDefined();
     expect(signageSource).toContain('className="ks-visually-hidden"');
+  });
+
+  it('flags literal and keyword inline fontWeight values, including multi-line ones (B-43)', () => {
+    expect(findFontWeightViolations("style={{ fontWeight: 'bold' }}")).toHaveLength(1);
+    expect(findFontWeightViolations("style={{ fontWeight: 'normal' }}")).toHaveLength(1);
+    expect(findFontWeightViolations('style={{ fontWeight: 700 }}')).toHaveLength(1);
+    // Değer satır sonuna yayılsa da tarama tamamı yakalar.
+    expect(
+      findFontWeightViolations(
+        "fontWeight: isCorrect\n ? 'var(--ks-font-weight-bold)'\n : 'bold',"
+      )
+    ).toHaveLength(1);
+    expect(
+      findFontWeightViolations(
+        "fontWeight: isCorrect\n ? 'var(--ks-font-weight-bold)'\n : 'var(--ks-font-weight-regular)',"
+      )
+    ).toHaveLength(0);
+    expect(findFontWeightViolations("style={{ fontWeight: 'var(--ks-font-weight-bold)' }}")).toHaveLength(0);
+  });
+
+  it('flags computed or template-literal fontWeight token values (B-55)', () => {
+    expect(findFontWeightViolations('fontWeight: `${weight}`,')).toHaveLength(1);
+    expect(findFontWeightViolations('fontWeight: `var(--ks-font-weight-${weight})`,')).toHaveLength(1);
+    expect(findFontWeightViolations("fontWeight: 'var(--ks-font-weight-' + weight,")).toHaveLength(1);
   });
 
   it('defines a display typeface with local fallbacks only', () => {

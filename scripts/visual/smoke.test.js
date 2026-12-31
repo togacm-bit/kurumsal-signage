@@ -364,6 +364,15 @@ test('smoke CLI rejects unknown flows and reports a missing browser in Turkish',
     assert.equal(found.status, 0);
     assert.match(found.stdout, /ok tarayıcı/);
 
+    // B-49: Node 22+ (global WebSocket) yoksa --check tarayıcı bulunmuş olsa bile kırmızı olmalı.
+    // NODE_OPTIONS boşluktan böldüğü için dosya yolu yok; data: import boşluklu temp dizinlerde de çalışır.
+    const unsupportedNode = runCli(['--check'], {
+      EDGE_PATH: fakeEdge,
+      NODE_OPTIONS: '--import data:text/javascript,delete%20globalThis.WebSocket'
+    });
+    assert.notEqual(unsupportedNode.status, 0, 'Node 22+ yokken --check başarısız olmalı');
+    assert.match(`${unsupportedNode.stdout}${unsupportedNode.stderr}`, /Node 22\+ gerekli/);
+
     const unknownFlow = runCli(['--only', 'J-99'], { EDGE_PATH: fakeEdge });
     assert.notEqual(unknownFlow.status, 0);
     assert.match(`${unknownFlow.stdout}${unknownFlow.stderr}`, /Bilinmeyen akış: J-99/);

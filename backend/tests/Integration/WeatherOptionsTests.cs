@@ -98,6 +98,9 @@ public sealed class WeatherOptionsTests
     [InlineData(null, "29")]
     [InlineData("90.1", "29")]
     [InlineData("abc", "29")]
+    [InlineData("41", "180.1")]
+    [InlineData("41", "-181")]
+    [InlineData("41", "abc")]
     public void MissingOrInvalidEnvironmentCoordinates_KeepWeatherEnabledWithoutEnvironmentLocation(
         string? latitude,
         string? longitude)

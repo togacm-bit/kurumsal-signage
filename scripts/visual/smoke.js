@@ -332,7 +332,16 @@ async function runStep(evaluate, sessionId, step) {
   return { step, ok: result.ok, detail: result.detail || '' };
 }
 
+// Node 22+ (global WebSocket) hem --check ön koşulunda hem koşuda aranır (B-49): eski Node'da
+// ön koşul geçip adım çalışma anında kırmızıya dönmesin.
+function ensureWebSocketSupport(webSocket = globalThis.WebSocket) {
+  if (typeof webSocket === 'undefined') {
+    throw new Error('Node 22+ gerekli: global WebSocket yok.');
+  }
+}
+
 async function run(options) {
+  ensureWebSocketSupport();
   const selected = selectRuns(options.only);
   const edgePath = resolveEdgePath(options.edge, process.env);
   const distDir = path.resolve(options.dist || DEFAULT_DIST);
@@ -340,9 +349,6 @@ async function run(options) {
     throw new Error(
       `frontend/dist bulunamadı (index.html yok): ${distDir}. Önce "npm --prefix frontend run build" çalıştırın.`
     );
-  }
-  if (typeof WebSocket === 'undefined') {
-    throw new Error('Node 22+ gerekli: global WebSocket yok.');
   }
 
   const serverInstance = createVisualServer({ distDir });
@@ -580,6 +586,7 @@ if (require.main === module) {
         return;
       }
       if (args.check) {
+        ensureWebSocketSupport();
         const edgePath = resolveEdgePath(args.edge, process.env);
         console.log(`ok tarayıcı: ${edgePath}`);
         return;
@@ -592,4 +599,11 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { parseArgs, selectRuns, edgeLaunchArgs, readDevToolsEndpoint, waitForDevTools };
+module.exports = {
+  parseArgs,
+  selectRuns,
+  edgeLaunchArgs,
+  readDevToolsEndpoint,
+  waitForDevTools,
+  ensureWebSocketSupport
+};
